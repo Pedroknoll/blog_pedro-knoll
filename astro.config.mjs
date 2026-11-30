@@ -138,7 +138,10 @@ export default defineConfig({
     mdx({
       processor: unified({ remarkPlugins, rehypePlugins }),
     }),
-    sitemap(),
+    // A página da inscrição confirmada é noindex e fica fora (RF-24, T-116).
+    sitemap({
+      filter: (page) => new URL(page).pathname !== "/inscricao-confirmada/",
+    }),
     svelte(),
     headersIntegration(),
     pagefindIntegration(),

@@ -116,3 +116,21 @@ export const heatFigure = {
   width: 216,
   height: 248,
 };
+
+// Newsletter (RF-24, T-116, BRAND §9.14).
+export const newsletterTitle = "Toda segunda, 1-1-1.";
+export const newsletterButton = "Assinar grátis";
+export const newsletterItems = [
+  "conceito de IA, sem enrolação.",
+  "experimento prático para tirar do papel.",
+  "achado da semana para ampliar o repertório.",
+];
+export const newsletterPlaceholder = "Seu melhor e-mail";
+export const newsletterAction =
+  "https://app.kit.com/forms/10260766/subscriptions";
+
+// Inscrição confirmada (RF-24, T-116, BRAND §9.14).
+export const confirmedPath = "/inscricao-confirmada/";
+export const confirmedHeading = "Inscrição confirmada.";
+export const confirmedIntro =
+  "Pronto, seu e-mail está confirmado. O próximo post chega na sua caixa de entrada assim que sair. Enquanto isso, dá para começar por aqui:";

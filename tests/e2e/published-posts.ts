@@ -62,6 +62,7 @@ export async function pagesForTheme(page: Page): Promise<string[]> {
     ...posts.map((post) => post.href),
     tag,
     "/comece-aqui/",
+    "/inscricao-confirmada/",
     "/blog/",
   ];
   expect(paths[0]).toBe("/");

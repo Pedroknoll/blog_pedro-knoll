@@ -8,6 +8,7 @@ import "~/styles/katex-metric.css";
 import CodeCopy from "~/components/ui/CodeCopy.astro";
 import PostActions from "~/components/ui/PostActions.astro";
 import PostAppendix from "~/components/ui/PostAppendix.astro";
+import Newsletter from "~/components/ui/Newsletter.astro";
 import PostComments from "~/components/ui/PostComments.astro";
 import PostHeader from "~/components/ui/PostHeader.astro";
 import PostRail from "~/components/ui/PostRail.astro";
@@ -128,6 +129,9 @@ const jsonLd = blogPostingJsonLd({
     {hasCode && <CodeCopy />}
   </article>
   {appendix && <PostAppendix appendix={appendix} />}
+  <div class="mx-auto w-full max-w-site px-4 pb-12 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-16">
+    <Newsletter class="max-w-[65ch] text-lg lg:col-start-2" />
+  </div>
   {related.length > 0 && <PostRelated posts={related} />}
   <PostComments slug={post.id} description={description} url={postUrl} />
 </BaseLayout>

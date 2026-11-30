@@ -3,6 +3,7 @@ import Greeting from "~/components/ui/Greeting.astro";
 import HomeColumns from "~/components/ui/HomeColumns.astro";
 import HomeSection from "~/components/ui/HomeSection.astro";
 import Listing from "~/components/ui/Listing.astro";
+import Newsletter from "~/components/ui/Newsletter.astro";
 import TopVoted from "~/components/ui/TopVoted.astro";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import { getPublishedPosts } from "~/lib/getPublishedPosts";
@@ -66,6 +67,9 @@ const paired = prototypes.length > 0;
           <Listing posts={prototypes} listLabel="Posts" layout="prototype" />
         </HomeSection>
       )}
+    </div>
+    <div class="px-4 pb-10">
+      <Newsletter class="mx-auto max-w-[52rem]" />
     </div>
   </HomeColumns>
 </BaseLayout>

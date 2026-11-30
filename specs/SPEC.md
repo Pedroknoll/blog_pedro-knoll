@@ -1,6 +1,8 @@
 # Spec — Blog técnico estilo Hugging Face (Astro + marimo + Cloudflare)
 
-Oct 6, 2026 · @Pedro Knoll · revisado em 27/11/2026
+Oct 6, 2026 · @Pedro Knoll · revisado em 30/11/2026
+
+**Revisão de 30/11/2026:** a T-116 entrega a newsletter no Kit (RF-24). O formulário do próprio site posta em `https://app.kit.com/forms/10260766/subscriptions`, sem o script do Kit, no post depois do apêndice e antes dos relacionados (pedido do autor, que muda a ordem da Q22 item 7) e na home depois das faixas; o Kit responde 302 para `https://app.kit.com/forms/success`, na mesma origem, medido na tarefa. O `form-action` passa de `'none'` a `https://app.kit.com` (RNF-06). A página `/inscricao-confirmada/` entra na árvore da §9, fora do sitemap. Mudam o RNF-06, a §9, a §10 e a §11.
 
 **Revisão 4 de 27/11/2026:** a T-28 entrega os comentários pelo Giscus (RF-19). Pelas decisões do autor, sem as reações do giscus (o voto é o RF-25), o script é do próprio site, sem o `client.js` do giscus; a única origem nova da CSP é `frame-src https://giscus.app`, e o `script-src`, o `style-src` e o `check:js` não mudam. As discussões ficam na categoria `Comentários`, do tipo Announcement, com o slug do post como termo. O widget usa os temas embutidos `noborder_light` e `noborder_dark`. A seção fica depois dos relacionados. Mudam o RF-19, o RNF-06, a árvore da §9, a §10 e a §11. A forma está na BRAND §9.14.
 
@@ -247,7 +249,7 @@ Cada RNF tem um número verificável no CI; o que não dá para medir automatica
 | RNF-03 | Performance      | Nenhuma página do blog requisita Pyodide nem o runtime do marimo: o caderno abre no molab (Q18)                                                                         | Teste E2E da §11: post sem caderno e post com caderno não requisitam `/pyodide\|marimo/` (T-74)                                                                                                                                             |
 | RNF-04 | Acessibilidade   | WCAG 2.2 AA; gráficos D3 com `role="img"`, `aria-label` e tabela de dados alternativa. Animações da marca respeitam `prefers-reduced-motion`. Lápis não é texto menor que 24 px sobre folha clara | axe-core no Playwright, zero violações serious/critical em cada página publicada do build de teste, que tem também as fixtures (a home, cada post, uma tag, `/comece-aqui/` e `/blog/`), no tema claro (`tests/e2e/quality.spec.ts`) e no escuro (T4 de `tests/e2e/theme.spec.ts`); E2E com `prefers-reduced-motion: reduce` nas animações da marca |
 | RNF-05 | SEO              | HTML semântico, um `h1` por página, URLs estáveis `/blog/[slug]`                                                                                                        | Teste de build + Lighthouse SEO ≥ 95                                                                                                                                                                                                       |
-| RNF-06 | Segurança        | Headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`. Na CSP das páginas, o `script-src` admite `'self'`, `'wasm-unsafe-eval'`, os hashes do build e só a origem `https://static.cloudflareinsights.com` (Web Analytics, T-27), e o `frame-src` só admite `https://giscus.app`, o iframe dos comentários (RF-19, T-28). A resposta de `/api/*` não lê o `_headers`: o Worker repete o HSTS, o nosniff, a Referrer-Policy e a Permissions-Policy do `buildHeaders()`, e acrescenta `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Robots-Tag: noindex` e `Cache-Control: no-store` (T-121)                                                                                   | `dist/_headers` gerado no build e conferido por teste de artefato; securityheaders.com em produção. Os quatro headers da API são comparados ao `buildHeaders()` no Vitest, e o Playwright da API lê a resposta do `wrangler dev`                                                                                                                                         |
+| RNF-06 | Segurança        | Headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`. Na CSP das páginas, o `script-src` admite `'self'`, `'wasm-unsafe-eval'`, os hashes do build e só a origem `https://static.cloudflareinsights.com` (Web Analytics, T-27), e o `frame-src` só admite `https://giscus.app`, o iframe dos comentários (RF-19, T-28). O `form-action` só admite `https://app.kit.com`, para onde a newsletter posta e onde o Kit redireciona depois do envio (RF-24, T-116). A resposta de `/api/*` não lê o `_headers`: o Worker repete o HSTS, o nosniff, a Referrer-Policy e a Permissions-Policy do `buildHeaders()`, e acrescenta `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Robots-Tag: noindex` e `Cache-Control: no-store` (T-121)                                                                                   | `dist/_headers` gerado no build e conferido por teste de artefato; securityheaders.com em produção. Os quatro headers da API são comparados ao `buildHeaders()` no Vitest, e o Playwright da API lê a resposta do `wrangler dev`                                                                                                                                         |
 | RNF-07 | Segurança        | O `script-src` de todas as rotas inclui `'wasm-unsafe-eval'`, porque a busca roda no cliente (T-22). O blog não hospeda caderno e não admite as origens do Pyodide (Q18). O `dist/_headers` gerado tem no máximo 100 regras (limite da Cloudflare) | Teste de artefato: o `script-src` de cada rota contém `'wasm-unsafe-eval'`; o build falha acima de 100 regras                                                                                                                                                 |
 | RNF-08 | Build            | Build completo < 5 min com 200 posts                                                                                                                                   | Medido no CI                                                                                                                                                                                                                              |
 | RNF-09 | Confiabilidade   | Build falha se frontmatter for inválido, link interno quebrar, notebook falhar no `marimo check` ou dado pré-calculado não bater com o `data.lock`                                   | Zod + `astro check` + verificador de links + `marimo check` + `pnpm check:data`                                                                                                                                                            |
@@ -654,6 +656,7 @@ Um único repositório com dois ambientes (Node e Python) que se encontram no `p
 │   ├── site.config.ts        # título, URL (SITE_URL) e autor
 │   ├── content.config.ts
 │   ├── content/comece-aqui.mdx   # página Comece aqui; editar é mudar só este MDX
+│   ├── content/inscricao-confirmada.mdx   # texto da página de inscrição confirmada; editar é mudar só este MDX (T-116)
 │   ├── content/posts/
 │   ├── assets/avatar.jpg     # foto do autor; o astro:assets gera 176 px para a home e 56 px para o post (T-134)
 │   ├── assets/fonts/         # IBM Plex local (woff2 das páginas, ttf da OG) e OFL.txt (T-95)
@@ -669,6 +672,7 @@ Um único repositório com dois ambientes (Node e Python) que se encontram no `p
 │   ├── pages/
 │   │   ├── index.astro
 │   │   ├── comece-aqui.astro
+│   │   ├── inscricao-confirmada.astro   # depois do double opt-in do Kit; noindex, fora do sitemap e do RSS (RF-24, T-116)
 │   │   ├── page/[page].astro
 │   │   ├── blog/[slug].astro
 │   │   ├── blog/[slug]/og.png.ts   # ficha OG do post sem capa (RF-16, T-23)
@@ -677,7 +681,7 @@ Um único repositório com dois ambientes (Node e Python) que se encontram no `p
 │   │   ├── rss.xml.ts
 │   │   ├── robots.txt.ts
 │   │   └── api/catalogo.json.ts   # catálogo dos posts publicados; o público recebe 404 (T-121)
-│   ├── lib/                  # getPublishedPosts, readingTime, seo, reading-list, og e og-image (T-23), giscus e post-comments (T-28); viz/ (geometria pura)
+│   ├── lib/                  # getPublishedPosts, readingTime, seo, reading-list, og e og-image (T-23), giscus e post-comments (T-28), newsletter (T-116); viz/ (geometria pura)
 │   └── styles/
 │       ├── global.css
 │       └── shiki/            # pk-claro.json, pk-escuro.json
@@ -791,7 +795,7 @@ A [doc da Cloudflare](https://developers.cloudflare.com/workers/static-assets/he
 
 Por isso o `_headers` é **gerado no build** pela integração `src/integrations/headers.ts`, no hook `astro:build:done`, escrevendo em `dist/_headers`:
 
-1. Regra `/*` com `Strict-Transport-Security: max-age=63072000; includeSubDomains` (sem `preload`; decidir depois, Q4b), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` e a CSP do site: `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com` mais os hashes; `style-src 'self' 'unsafe-inline'; style-src-elem 'self'` mais os hashes; `style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self' data:; connect-src 'self'; frame-src https://giscus.app; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`. Não usar `X-Frame-Options: DENY`. O `frame-src` é o iframe dos comentários (RF-19, T-28): o script que o cria é do site, e giscus.app não entra no `script-src` nem no `style-src`. Os hashes `sha256` saem do `dist/` no próprio hook: todo `<script>` inline de JavaScript (clássico ou `module`; o `application/ld+json` não executa e fica fora) e todo `<style>` dos `.html` e dos `.svg` (o `favicon.svg` tem um, com o modo escuro). Um post novo com island ou script inline entra no build seguinte, sem lista à mão (RNF-14). Os atributos `style` do Shiki e do KaTeX mudam a cada post e passam por `style-src-attr 'unsafe-inline'`: `'unsafe-hashes'` não cabe na linha, porque o build de teste tem 106 valores distintos. O `'unsafe-inline'` do `style-src` só vale em navegador que não conhece `style-src-elem` e `style-src-attr`. O `font-src` tem `data:` porque o Vite embute o `KaTeX_Size3` no CSS. O `Permissions-Policy` nega os recursos que o site não usa e deixa o clipboard e o fullscreen no padrão do navegador: o botão de copiar usa `navigator.clipboard.writeText`. A origem `https://static.cloudflareinsights.com` é a do beacon do Web Analytics automático, que a Cloudflare injeta como `/beacon.min.js/v<versão>`: vai a origem, sem caminho, e o `connect-src` fica `'self'`, porque o beacon automático manda os dados para o `/cdn-cgi/rum` do próprio domínio (T-27).
+1. Regra `/*` com `Strict-Transport-Security: max-age=63072000; includeSubDomains` (sem `preload`; decidir depois, Q4b), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` e a CSP do site: `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com` mais os hashes; `style-src 'self' 'unsafe-inline'; style-src-elem 'self'` mais os hashes; `style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self' data:; connect-src 'self'; frame-src https://giscus.app; base-uri 'none'; form-action https://app.kit.com; frame-ancestors 'self'`. Não usar `X-Frame-Options: DENY`. O `frame-src` é o iframe dos comentários (RF-19, T-28): o script que o cria é do site, e giscus.app não entra no `script-src` nem no `style-src`. O `form-action` é o envio da newsletter (RF-24, T-116): o POST vai a `app.kit.com/forms/<id>/subscriptions`, que responde 302 para `app.kit.com/forms/success`, a mesma origem; o clique no link de confirmação do e-mail não passa pelo `form-action`. Os hashes `sha256` saem do `dist/` no próprio hook: todo `<script>` inline de JavaScript (clássico ou `module`; o `application/ld+json` não executa e fica fora) e todo `<style>` dos `.html` e dos `.svg` (o `favicon.svg` tem um, com o modo escuro). Um post novo com island ou script inline entra no build seguinte, sem lista à mão (RNF-14). Os atributos `style` do Shiki e do KaTeX mudam a cada post e passam por `style-src-attr 'unsafe-inline'`: `'unsafe-hashes'` não cabe na linha, porque o build de teste tem 106 valores distintos. O `'unsafe-inline'` do `style-src` só vale em navegador que não conhece `style-src-elem` e `style-src-attr`. O `font-src` tem `data:` porque o Vite embute o `KaTeX_Size3` no CSS. O `Permissions-Policy` nega os recursos que o site não usa e deixa o clipboard e o fullscreen no padrão do navegador: o botão de copiar usa `navigator.clipboard.writeText`. A origem `https://static.cloudflareinsights.com` é a do beacon do Web Analytics automático, que a Cloudflare injeta como `/beacon.min.js/v<versão>`: vai a origem, sem caminho, e o `connect-src` fica `'self'`, porque o beacon automático manda os dados para o `/cdn-cgi/rum` do próprio domínio (T-27).
 2. O blog não hospeda caderno (Q18): nenhuma regra de `/notebooks/` e nenhuma origem do Pyodide. O `wasm-unsafe-eval` está no `script-src` do site todo, para a busca (T-22).
 3. A regra de cache `/_astro/:file` (abaixo, T-91) e a regra `https://:version.:subdomain.workers.dev/*` com `X-Robots-Tag: noindex` (`robotsHeaders()`, T-27), que vale para a produção e os previews no `workers.dev`, e não para o domínio próprio.
 4. O build falha se o arquivo passar de 100 regras (RNF-07) ou se uma linha passar de 2.000 caracteres.
@@ -930,6 +934,24 @@ Funcionalidade: Comentários [RF-19, RNF-06]
     Dado o iframe dos comentários carregado no tema claro
     Quando o leitor escolhe a lua
     Então o widget recebe setConfig com o tema noborder_dark
+
+Funcionalidade: Newsletter [RF-24, RNF-06]
+  Cenário: formulário sem o script do Kit
+    Dado a home ou um post
+    Quando a página carrega
+    Então há um formulário POST para https://app.kit.com/forms/<id>/subscriptions com um só campo, email_address
+    E nenhum pedido vai a um domínio do Kit
+
+  Cenário: envio sob a CSP
+    Dado a CSP efetiva do dist/_headers
+    Quando o leitor envia um e-mail
+    Então o POST vai ao Kit sem violação de CSP
+
+  Cenário: inscrição confirmada
+    Dado /inscricao-confirmada/?ck_subscriber_id=123
+    Quando a página carrega
+    Então ela mostra Inscrição confirmada. com noindex, sem canonical e sem script próprio
+    E a página não está no sitemap nem no RSS
 
 ```
 

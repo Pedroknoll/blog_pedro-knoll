@@ -63,6 +63,43 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
   }
+
+  /*
+   * Paleta do tema oposto (card da newsletter, T-116): no claro, as cores do
+   * escuro, e vice-versa. Troca só os neutros; o accent é o da página, para o
+   * foco seguir a §9.10 da BRAND.
+   */
+  .palette-inverse {
+    --color-surface: #0e2236;
+    --color-sheet: #163250;
+    --color-ink: #e8eef3;
+    --color-muted: #a9bacb;
+    --color-pencil: #869eb6;
+    --color-line: rgba(232, 238, 243, 0.18);
+    color-scheme: dark;
+  }
+
+  :root[data-theme="dark"] .palette-inverse {
+    --color-surface: #faf9f5;
+    --color-sheet: #f0eee6;
+    --color-ink: #2a2118;
+    --color-muted: #5e5345;
+    --color-pencil: #7b6f5a;
+    --color-line: rgba(60, 40, 20, 0.16);
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .palette-inverse {
+      --color-surface: #faf9f5;
+      --color-sheet: #f0eee6;
+      --color-ink: #2a2118;
+      --color-muted: #5e5345;
+      --color-pencil: #7b6f5a;
+      --color-line: rgba(60, 40, 20, 0.16);
+      color-scheme: light;
+    }
+  }
 }
 
 @utility prose-site {

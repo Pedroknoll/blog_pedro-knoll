@@ -7,7 +7,7 @@ import {
   fixtureMdx,
   fixtureSemTitulos,
 } from "./fixtures";
-import { homeGreeting } from "./site-literals";
+import { homeGreeting, newsletterTitle } from "./site-literals";
 
 const PIXELS_TO_SIGNIFICANCE = 3;
 const WIDTHS = [360, 1280] as const;
@@ -199,8 +199,9 @@ test.describe("home [RF-01]", () => {
         exact: true,
       }),
     ).toHaveCount(1);
-    await expect(page.locator("h2")).toHaveCount(3);
-    for (const label of [RECENT, VOTED, PROTO]) {
+    // As três faixas e o título da newsletter (RF-24, T-116).
+    await expect(page.locator("h2")).toHaveCount(4);
+    for (const label of [RECENT, VOTED, PROTO, newsletterTitle]) {
       await expect(
         page.getByRole("heading", { level: 2, name: label, exact: true }),
       ).toHaveCount(1);

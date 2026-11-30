@@ -1,0 +1,32 @@
+---
+import { Content, frontmatter } from "~/content/inscricao-confirmada.mdx";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import { pageTitle } from "~/lib/seo";
+import { site } from "~/site.config";
+
+// Para onde o Kit leva o leitor depois da confirmação do double opt-in
+// (RF-24, T-116, BRAND §9.14). O texto está em
+// src/content/inscricao-confirmada.mdx: editar a página é mudar só o MDX.
+// Aqui fica o comportamento: estática e sem script próprio; noindex, sem
+// canonical (como o 404), fora do sitemap (astro.config.mjs) e do RSS. Nada
+// aqui lê a query string que o Kit acrescenta.
+
+const heading = frontmatter.title.replace(/\.$/, "");
+---
+
+<BaseLayout
+  title={pageTitle({ page: heading }, site)}
+  description={frontmatter.description}
+  ogTitle={heading}
+  ogType="website"
+>
+  <meta slot="head" name="robots" content="noindex" />
+  <div class="mx-auto w-full max-w-[52rem] px-4 py-10 lg:py-14">
+    <h1 class="font-display text-4xl font-semibold leading-tight text-balance text-ink sm:text-[2.75rem]">
+      {frontmatter.title}
+    </h1>
+    <div class="prose prose-site mt-4 min-w-0 [--tw-prose-body:var(--color-muted)]">
+      <Content />
+    </div>
+  </div>
+</BaseLayout>
