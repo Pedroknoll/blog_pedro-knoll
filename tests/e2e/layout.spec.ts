@@ -128,11 +128,13 @@ test("home, listas e tags só com o script do item [RNF-02]", async ({
         // impede o Astro de juntar os scripts que vêm do MDX. As listas
         // inteiras somam o módulo da ordenação (T-133): 3 na página de tag,
         // 4 em /blog/, com o do filtro. O tema (T-24) soma 2 em toda página:
-        // o script inline do <head> e o módulo do controle.
+        // o script inline do <head> e o módulo do controle. A inscrição
+        // confirmada (T-116) não tem script próprio: só o tema e a busca.
         const scripts: Record<string, number> = {
           "/": 5,
           "/comece-aqui/": 5,
           "/blog/": 6,
+          "/inscricao-confirmada/": 3,
         };
         await expect(executable).toHaveCount(
           scripts[path] ?? (path.startsWith("/tags/") ? 5 : 4),

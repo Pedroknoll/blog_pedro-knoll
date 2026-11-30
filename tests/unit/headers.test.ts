@@ -105,7 +105,7 @@ describe("buildHeaders", () => {
       "connect-src": "'self'",
       "frame-src": "https://giscus.app",
       "base-uri": "'none'",
-      "form-action": "'none'",
+      "form-action": "https://app.kit.com",
       "frame-ancestors": "'self'",
     });
   });

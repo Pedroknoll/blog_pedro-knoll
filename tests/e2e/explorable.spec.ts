@@ -160,7 +160,8 @@ test.describe("exploráveis sem JavaScript", () => {
     for (const island of await islands.all()) {
       await expect(island).toHaveAttribute("client", "visible");
     }
-    await expect(page.getByRole("button")).toHaveCount(4);
+    // Os 4 controles das figuras e o Assinar grátis da newsletter (RF-24, T-116).
+    await expect(page.getByRole("button")).toHaveCount(5);
 
     const stepIsland = islandWith(page, stepFigure.summary);
     await expect(
