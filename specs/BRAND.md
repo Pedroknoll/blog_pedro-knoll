@@ -1,6 +1,6 @@
 # pk.log · Especificação da marca
 
-Versão 1.44 · novembro de 2026 · pedroknoll.com
+Versão 1.45 · novembro de 2026 · pedroknoll.com
 
 Este arquivo é a fonte da verdade da identidade visual e verbal do pk.log. Ele foi escrito para pessoas e para agentes de código. O manual visual interativo existe como artefato à parte; quando os dois divergirem, vale este arquivo. Quando o comportamento discordar da SPEC, vale a SPEC.
 
@@ -477,6 +477,7 @@ Decisão da T-126 (Q23), que substitui a da T-119 no voto e no compartilhar. O b
 - **Posts relacionados:** na coluna do texto, o rótulo `/ POSTS RELACIONADOS`, em mono 12 px maiúsculo, tinta, sobre um filete de 1 px em tinta, com 8 px entre o texto e o filete, e até 2 itens da lista (§9.2; 3 até a T-26, decisão do autor).
 - **Comentários (T-28):** na coluna do texto, depois dos relacionados e antes da newsletter, o rótulo `/ COMENTÁRIOS`, na forma do rótulo dos relacionados (mono 12 px maiúsculo, tinta, sobre um filete de 1 px em tinta). Abaixo, a 1,5rem, o widget do Giscus, só com comentários e sem as reações do post, num iframe de largura inteira, sem borda, com os temas embutidos `noborder_light` e `noborder_dark` do giscus, que acompanham o sol e a lua; o lugar tem 12rem de altura mínima reservada até o widget dizer a dele. As cores do widget são as do giscus, não as da marca; um tema com a paleta é tarefa nova. Com o foco dentro do iframe, o contorno é o de §9.10, em prússia. Sem JavaScript, `Os comentários precisam de JavaScript. Você também pode comentar no GitHub Discussions.`, em IBM Plex Sans 16 px, grafite, com o link em prússia.
 - **Newsletter:** na coluna do texto, depois dos relacionados, e na home, depois das faixas (§9.2). Um bloco com fundo `sheet` e cantos de 0,375rem; o título `Receba os próximos posts por e-mail.` na fonte de display 600; o campo de e-mail no tamanho do campo da busca (§9.12); o botão `Receber`, com fundo tinta, texto papel, IBM Plex Mono e cantos de 0,375rem. A forma final do campo depende do formulário do Kit (T-116).
+- **Inscrição confirmada (T-116, BRAND 1.45):** a página `/inscricao-confirmada/`, para onde o Kit leva o leitor depois da confirmação do double opt-in. O h1 `Inscrição confirmada.`, na escala do h1 das listas (§9.2); abaixo, o parágrafo `Pronto, seu e-mail está confirmado. O próximo post chega na sua caixa de entrada assim que sair. Enquanto isso, dá para começar por aqui:`, em Plex Sans 18 px, grafite; e os links `Comece aqui` (`/comece-aqui/`) e `Artigos` (`/artigos/`), no estilo dos links do texto (§9.10). Sem ícone e sem imagem. O comportamento (estática, sem JavaScript, `noindex`, fora do sitemap e do RSS) está na SPEC RF-24.
 
 ### 9.15 Comece aqui
 Decisão da T-114. Está no ar. O item de post é o de Recentes desde a T-131 (Q23).
@@ -512,6 +513,7 @@ Um colega experiente puxando a cadeira ao lado, com uma pitada de inventor curio
 |---|---|
 | Saudação | Olá, eu sou o Pedro. · foto: Foto de Pedro Knoll · RSS: Assinar via RSS |
 | Newsletter | Receba os próximos posts por e-mail. · botão: Receber |
+| Inscrição confirmada | Inscrição confirmada. · texto: Pronto, seu e-mail está confirmado. O próximo post chega na sua caixa de entrada assim que sair. Enquanto isso, dá para começar por aqui: · links: Comece aqui · Artigos |
 | Página 404 | Esta página foi arrancada do caderno. · texto: O endereço pode ter mudado, ou esta página ainda não foi escrita. O resto do caderno continua aqui. · link: Voltar ao início · notas da ilustração: estava aqui · nó não encontrado |
 | Botão de código | Copiar → Copiado |
 | Botão de tema | ícones de sol e lua · nomes acessíveis: Claro · Escuro |
