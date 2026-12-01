@@ -102,7 +102,7 @@ describe("buildHeaders", () => {
       "style-src-attr": "'unsafe-inline'",
       "img-src": "'self'",
       "font-src": "'self' data:",
-      "connect-src": "'self'",
+      "connect-src": "'self' https://app.kit.com",
       "frame-src": "https://giscus.app",
       "base-uri": "'none'",
       "form-action": "https://app.kit.com",

@@ -129,9 +129,10 @@ test("home, listas e tags só com o script do item [RNF-02]", async ({
         // inteiras somam o módulo da ordenação (T-133): 3 na página de tag,
         // 4 em /blog/, com o do filtro. O tema (T-24) soma 2 em toda página:
         // o script inline do <head> e o módulo do controle. A inscrição
-        // confirmada (T-116) não tem script próprio: só o tema e a busca.
+        // confirmada (T-116) não tem script próprio: só o tema e a busca. A
+        // home soma o módulo da newsletter (T-138).
         const scripts: Record<string, number> = {
-          "/": 5,
+          "/": 6,
           "/comece-aqui/": 5,
           "/blog/": 6,
           "/inscricao-confirmada/": 3,
@@ -150,11 +151,12 @@ test("home, listas e tags só com o script do item [RNF-02]", async ({
       // compartilhar (T-130) soma um em todo post. Os posts relacionados
       // (T-26) somam o script do item da lista. O controle de tema (T-24)
       // soma um módulo, e o script inline do tema, um script sem type. Os
-      // comentários (T-28) somam um módulo em todo post.
+      // comentários (T-28) e a newsletter (T-138) somam um módulo cada em
+      // todo post.
       const toc = (await page.locator("[data-post-toc]").count()) === 0 ? 0 : 1;
       const related =
         (await page.locator("[data-post-related]").count()) === 0 ? 0 : 1;
-      const modules = (pres === 0 ? 5 : 6) + toc + related;
+      const modules = (pres === 0 ? 6 : 7) + toc + related;
       await expect(page.locator('script[type="module"]')).toHaveCount(modules);
 
       const plain = page.locator("script:not([type])");

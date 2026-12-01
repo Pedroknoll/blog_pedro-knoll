@@ -128,6 +128,17 @@ export const newsletterItems = [
 export const newsletterPlaceholder = "Seu melhor e-mail";
 export const newsletterAction =
   "https://app.kit.com/forms/10260766/subscriptions";
+// Mensagem que ocupa o card depois do envio em segundo plano (T-138).
+export const newsletterSuccessTitle = "Quase lá, falta pouco!";
+export const newsletterSuccessIntro =
+  "Acabamos de enviar um e-mail de confirmação para você.";
+export const newsletterSuccessSteps = [
+  "Abra a sua caixa de entrada.",
+  "Clique em Confirmar inscrição.",
+  "Aproveite a surpresa que deixamos por lá!",
+];
+export const newsletterSuccessNote =
+  "(Não achou? Dê uma olhada no spam ou na aba Promoções).";
 
 // Inscrição confirmada (RF-24, T-116, BRAND §9.14).
 export const confirmedPath = "/inscricao-confirmada/";
