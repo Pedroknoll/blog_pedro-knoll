@@ -1,10 +1,15 @@
 ---
+import Email from "~/assets/brand/icones/icone-email.svg";
 import { newsletterAction } from "~/lib/newsletter";
 
 // Newsletter no Kit (RF-24, T-116, BRAND §9.14): formulário HTML do próprio
 // site, sem o script do Kit, com um só campo (`email_address`). O envio vai
-// a app.kit.com, a única origem do `form-action` (RNF-06); a resposta do Kit
-// é a página de sucesso dele. Estático, sem JavaScript. Os números e o botão
+// a app.kit.com, a única origem do `form-action` (RNF-06). Sem JavaScript, a
+// resposta do Kit é a página de sucesso dele; com JavaScript, o envio vai em
+// segundo plano e a mensagem do `<template>` ocupa o card inteiro, na cor de
+// sucesso (T-138, `~/lib/newsletter-client`); se o pedido falhar, fica o
+// envio normal. A borda transparente já reserva o 1 px da borda de sucesso.
+// Os números e o botão
 // usam a fonte de display, já carregada pelo título: sem face nova.
 // As cores são as do tema oposto (`.palette-inverse`, no global.css): os
 // neutros trocam, o accent é o da página. O foco segue em `accent` (§9.10)
@@ -29,11 +34,14 @@ const items = [
   data-newsletter
   aria-labelledby="newsletter-titulo"
   class:list={[
-    "palette-inverse @container rounded-xl bg-surface text-ink",
+    "palette-inverse @container rounded-xl border border-transparent bg-surface text-ink",
     className,
   ]}
 >
-  <div class="p-5 @md:p-6 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] @3xl:items-center @3xl:gap-x-8">
+  <div
+    data-newsletter-content
+    class="p-5 @md:p-6 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] @3xl:items-center @3xl:gap-x-8"
+  >
     <div>
       <p class="font-mono text-xs tracking-widest text-muted uppercase">
         / NEWSLETTER
@@ -55,30 +63,79 @@ const items = [
         ))}
       </ul>
     </div>
-    <form
-      method="post"
-      action={newsletterAction()}
-      accept-charset="UTF-8"
-      class="mt-4 flex flex-col gap-2 @md:flex-row @3xl:mt-0"
-    >
-      <label for="newsletter-email" class="sr-only">
-        E-mail
-      </label>
-      <input
-        id="newsletter-email"
-        type="email"
-        name="email_address"
-        required
-        autocomplete="email"
-        placeholder="Seu melhor e-mail"
-        class="box-border h-11 w-full min-w-0 rounded-md border border-line bg-sheet px-3.5 text-base text-ink placeholder:text-muted focus-visible:shadow-[0_0_0_6px_var(--color-ink)] sm:text-sm @md:flex-1"
-      />
-      <button
-        type="submit"
-        class="h-11 shrink-0 cursor-pointer rounded-md border-0 bg-ink px-5 font-display text-sm font-semibold text-surface focus-visible:shadow-[0_0_0_6px_var(--color-ink)] hover:underline focus-visible:underline underline-offset-3"
+    <div class="mt-4 @3xl:mt-0">
+      <form
+        method="post"
+        action={newsletterAction()}
+        accept-charset="UTF-8"
+        class="flex flex-col gap-2 @md:flex-row"
       >
-        Assinar grátis
-      </button>
-    </form>
+        <label for="newsletter-email" class="sr-only">
+          E-mail
+        </label>
+        <input
+          id="newsletter-email"
+          type="email"
+          name="email_address"
+          required
+          autocomplete="email"
+          placeholder="Seu melhor e-mail"
+          class="box-border h-11 w-full min-w-0 rounded-md border border-line bg-sheet px-3.5 text-base text-ink placeholder:text-muted focus-visible:shadow-[0_0_0_6px_var(--color-ink)] sm:text-sm @md:flex-1"
+        />
+        <button
+          type="submit"
+          class="h-11 shrink-0 cursor-pointer rounded-md border-0 bg-ink px-5 font-display text-sm font-semibold text-surface focus-visible:shadow-[0_0_0_6px_var(--color-ink)] hover:underline focus-visible:underline underline-offset-3"
+        >
+          Assinar grátis
+        </button>
+      </form>
+    </div>
   </div>
+  <template data-newsletter-success-template>
+    <div
+      data-newsletter-success
+      tabindex="-1"
+      class="p-5 focus:outline-none @md:p-6"
+    >
+      <div class="flex items-center gap-4">
+        <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-success text-surface">
+          <Email aria-hidden="true" width={24} height={24} class="size-6" />
+        </span>
+        <div>
+          <p class="font-mono text-xs tracking-widest text-success uppercase">
+            / NEWSLETTER
+          </p>
+          <h2
+            id="newsletter-sucesso-titulo"
+            class="mt-1 font-display text-2xl leading-tight font-semibold text-balance text-ink"
+          >
+            Quase lá, falta pouco!
+          </h2>
+        </div>
+      </div>
+      <div class="mt-4 max-w-[28rem] text-base leading-normal text-ink">
+        <p>Acabamos de enviar um e-mail de confirmação para você.</p>
+        <ol class="mt-2 list-decimal pl-5 marker:font-display marker:font-semibold">
+          <li>Abra a sua caixa de entrada.</li>
+          <li>
+            Clique em{" "}
+            <span class="font-display font-semibold">Confirmar inscrição</span>.
+          </li>
+          <li>
+            Aproveite a surpresa que deixamos por lá!{" "}
+            <span aria-hidden="true">🎁</span>
+          </li>
+        </ol>
+        <p class="mt-3 text-sm text-muted">
+          (Não achou? Dê uma olhada no spam ou na aba Promoções).
+        </p>
+      </div>
+    </div>
+  </template>
 </section>
+
+<script>
+  import { initNewsletter } from "~/lib/newsletter-client";
+
+  initNewsletter();
+</script>

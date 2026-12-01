@@ -145,7 +145,8 @@ export function buildHeaders(hashes: Hashes): string {
     "style-src-attr 'unsafe-inline'",
     "img-src 'self'",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    // O envio da newsletter em segundo plano (RF-24, T-138).
+    `connect-src 'self' ${KIT_ORIGIN}`,
     // Só o iframe dos comentários (RF-19, T-28); o script é do próprio site.
     "frame-src https://giscus.app",
     "base-uri 'none'",

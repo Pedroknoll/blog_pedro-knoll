@@ -12,6 +12,7 @@
   --color-line: rgba(60, 40, 20, 0.16);
   --color-accent: #1f4b7a;
   --color-highlight: #a3392a;
+  --color-success: #2e6b5a;
   --color-grid: rgba(42, 33, 24, 0.03);
   --color-grid-strong: rgba(42, 33, 24, 0.065);
   --container-site: 72rem;
@@ -38,6 +39,7 @@
     --color-line: rgba(232, 238, 243, 0.18);
     --color-accent: #8db8e8;
     --color-highlight: #ee8a74;
+    --color-success: #7cc7ae;
     --color-grid: rgba(232, 238, 243, 0.025);
     --color-grid-strong: rgba(232, 238, 243, 0.055);
     color-scheme: dark;
@@ -53,6 +55,7 @@
       --color-line: rgba(232, 238, 243, 0.18);
       --color-accent: #8db8e8;
       --color-highlight: #ee8a74;
+      --color-success: #7cc7ae;
       --color-grid: rgba(232, 238, 243, 0.025);
       --color-grid-strong: rgba(232, 238, 243, 0.055);
       color-scheme: dark;

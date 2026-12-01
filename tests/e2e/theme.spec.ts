@@ -19,6 +19,7 @@ const tokens = [
   "line",
   "accent",
   "highlight",
+  "success",
   "grid",
   "grid-strong",
 ] as const;
@@ -35,6 +36,7 @@ const light: Record<Token, Channels> = {
   line: { r: 60, g: 40, b: 20, a: 0.16 },
   accent: { r: 31, g: 75, b: 122, a: 1 },
   highlight: { r: 163, g: 57, b: 42, a: 1 },
+  success: { r: 46, g: 107, b: 90, a: 1 },
   grid: { r: 42, g: 33, b: 24, a: 0.03 },
   "grid-strong": { r: 42, g: 33, b: 24, a: 0.065 },
 };
@@ -48,6 +50,7 @@ const dark: Record<Token, Channels> = {
   line: { r: 232, g: 238, b: 243, a: 0.18 },
   accent: { r: 141, g: 184, b: 232, a: 1 },
   highlight: { r: 238, g: 138, b: 116, a: 1 },
+  success: { r: 124, g: 199, b: 174, a: 1 },
   grid: { r: 232, g: 238, b: 243, a: 0.025 },
   "grid-strong": { r: 232, g: 238, b: 243, a: 0.055 },
 };
