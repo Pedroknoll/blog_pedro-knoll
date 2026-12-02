@@ -54,7 +54,7 @@ test.describe("comentários [RF-19]", () => {
     });
     expect(after).toBe(true);
 
-    await page.waitForTimeout(500);
+    await page.waitForLoadState("networkidle");
     await expect(frame(page)).toHaveCount(0);
     expect(requests).toEqual([]);
   });
@@ -72,7 +72,7 @@ test.describe("comentários [RF-19]", () => {
     const src = new URL((await frame(page).getAttribute("src")) ?? "");
     expect(src.origin).toBe("https://giscus.app");
     expect(src.pathname).toBe("/pt/widget");
-    expect(src.searchParams.get("term")).toBe("fixture-mdx");
+    expect(src.searchParams.get("term")).toBe(fixtureMdx.slug);
     expect(src.searchParams.get("strict")).toBe("1");
     expect(src.searchParams.get("reactionsEnabled")).toBe("0");
     expect(src.searchParams.get("theme")).toBe("noborder_light");

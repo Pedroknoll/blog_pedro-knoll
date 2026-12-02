@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 import { fixtureMdx } from "./fixtures";
 import { publishedPosts } from "./published-posts";
@@ -12,11 +12,7 @@ import {
   vizStaticSummary,
   vizStaticTitle,
 } from "./site-literals";
-
-async function open(page: Page, href: string) {
-  const response = await page.goto(href);
-  expect(response?.status(), href).toBe(200);
-}
+import { open } from "./page-helpers";
 
 async function activeFlags(img: Locator): Promise<boolean[]> {
   return img

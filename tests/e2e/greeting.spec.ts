@@ -1,7 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { fixtureTag } from "./fixtures";
 import { homeGreeting, homeIntro } from "./site-literals";
+import { open } from "./page-helpers";
 
 const h1Sizes = {
   1280: 36,
@@ -37,12 +38,6 @@ function closeTo(actual: string, expected: number): number {
     return Number.POSITIVE_INFINITY;
   }
   return Math.abs(value - expected) <= 0.1 ? expected : value;
-}
-
-async function open(page: Page, path: string, width: number) {
-  await page.setViewportSize({ width, height: 800 });
-  const response = await page.goto(path);
-  expect(response?.status(), path).toBe(200);
 }
 
 test.describe("saudação [RF-01, RNF-04]", () => {

@@ -8,6 +8,7 @@ import {
   fixtureSemTitulos,
 } from "./fixtures";
 import { blockGiscus } from "./giscus";
+import { open, WIDTHS } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -19,7 +20,6 @@ test.beforeEach(async ({ page }) => {
 // A contagem de tags em comum e a ausência da seção estão no Vitest
 // (`tests/unit/related.test.ts`).
 
-const WIDTHS = [360, 1280] as const;
 // O terceiro na ordem, a `fixture-mdx`, fica de fora: o teto é 2.
 const EXPECTED = [fixtureSemTitulos.title, fixtureFormulas.title];
 
@@ -27,10 +27,8 @@ function related(page: Page) {
   return page.locator("[data-post-related]");
 }
 
-async function open(page: Page, width: number) {
-  await page.setViewportSize({ width, height: 800 });
-  const response = await page.goto(fixtureMd.href);
-  expect(response?.status()).toBe(200);
+async function openPost(page: Page, width: number) {
+  await open(page, fixtureMd.href, width);
 }
 
 test.describe("posts relacionados [RF-18]", () => {
@@ -39,7 +37,7 @@ test.describe("posts relacionados [RF-18]", () => {
   });
 
   test("até 2, nunca o próprio, por data no empate", async ({ page }) => {
-    await open(page, 1280);
+    await openPost(page, 1280);
     const section = related(page);
     await expect(
       section.getByRole("heading", { level: 2, name: "/ POSTS RELACIONADOS" }),
@@ -51,7 +49,7 @@ test.describe("posts relacionados [RF-18]", () => {
   });
 
   test("o item é o das listas inteiras", async ({ page }) => {
-    await open(page, 1280);
+    await openPost(page, 1280);
     const items = related(page).locator("li");
     await expect(items).toHaveCount(2);
     for (let index = 0; index < 2; index += 1) {
@@ -69,7 +67,7 @@ test.describe("posts relacionados [RF-18]", () => {
   test("o rótulo em tinta sobre filete de 1 px em tinta", async ({ page }) => {
     for (const width of WIDTHS) {
       await test.step(`${width}px`, async () => {
-        await open(page, width);
+        await openPost(page, width);
         const label = related(page).getByRole("heading", { level: 2 });
         await expect(label).toHaveCSS("font-size", "12px");
         await expect(label).toHaveCSS("text-transform", "uppercase");
@@ -84,7 +82,7 @@ test.describe("posts relacionados [RF-18]", () => {
   });
 
   test("depois do apêndice e do bloco do fim do texto", async ({ page }) => {
-    await open(page, 360);
+    await openPost(page, 360);
     const order = await page.evaluate(() => {
       const after = (first: string, second: string) => {
         const a = document.querySelector(first);
@@ -105,7 +103,7 @@ test.describe("posts relacionados [RF-18]", () => {
   test("na coluna do texto, alinhada à prosa", async ({ page }) => {
     for (const width of WIDTHS) {
       await test.step(`${width}px`, async () => {
-        await open(page, width);
+        await openPost(page, width);
         const prose = await page.locator("[data-pagefind-body]").boundingBox();
         const label = await related(page)
           .getByRole("heading", { level: 2 })
@@ -124,7 +122,7 @@ test.describe("posts relacionados [RF-18]", () => {
   });
 
   test("sem violação do axe na seção", async ({ page }) => {
-    await open(page, 1280);
+    await openPost(page, 1280);
     const results = await new AxeBuilder({ page })
       .include("[data-post-related]")
       .analyze();
@@ -143,14 +141,14 @@ test("um só GET de votos preenche o botão e os itens [RF-18, RF-25]", async ({
       contentType: "application/json",
       body: JSON.stringify({
         votes: {
-          "fixture-md": 5,
-          "fixture-formulas": 0,
-          "fixture-sem-titulos": 2,
+          [fixtureMd.slug]: 5,
+          [fixtureFormulas.slug]: 0,
+          [fixtureSemTitulos.slug]: 2,
         },
       }),
     });
   });
-  await open(page, 360);
+  await openPost(page, 360);
 
   const vote = page.locator("[data-post-vote]:visible");
   await expect(vote.locator("[data-vote-count]")).toContainText("5");

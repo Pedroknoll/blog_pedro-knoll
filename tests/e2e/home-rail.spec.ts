@@ -7,6 +7,7 @@ import {
   homeGreeting,
   siteTitle,
 } from "./site-literals";
+import { firstFamily, open, variableFamily } from "./page-helpers";
 
 const articles = "/artigos/";
 
@@ -26,51 +27,6 @@ type Rail = {
   top: string;
   gridBottom: number;
 };
-
-function familyNames(stack: string): string[] {
-  const names: string[] = [];
-  let current = "";
-  let quote: string | null = null;
-  for (const char of stack) {
-    if (quote) {
-      if (char === quote) quote = null;
-      else current += char;
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-    if (char === ",") {
-      names.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-  if (current.trim()) names.push(current.trim());
-  return names;
-}
-
-function firstFamily(stack: string): string {
-  return familyNames(stack)[0] ?? "";
-}
-
-async function variableFamily(page: Page, variable: string): Promise<string> {
-  const value = await page.evaluate((name) => {
-    return getComputedStyle(document.documentElement)
-      .getPropertyValue(name)
-      .trim();
-  }, variable);
-  expect(value, variable).not.toBe("");
-  return firstFamily(value);
-}
-
-async function open(page: Page, path: string, width: number, height = 800) {
-  await page.setViewportSize({ width, height });
-  const response = await page.goto(path);
-  expect(response?.status(), path).toBe(200);
-}
 
 async function readRail(page: Page): Promise<Rail> {
   return page.evaluate(() => {

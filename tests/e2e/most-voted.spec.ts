@@ -1,24 +1,22 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { diskPosts } from "./disk-posts";
+import { fixtureMd, fixtureSemTitulos } from "./fixtures";
+import { fulfillVotes, WIDTHS } from "./page-helpers";
+
 const PIXELS_TO_SIGNIFICANCE = 3;
-const WIDTHS = [360, 1280] as const;
 
-function fulfillVotes(body: unknown, status = 200) {
-  return {
-    status,
-    contentType: "application/json",
-    body: JSON.stringify(body),
-  };
-}
-
-const votes = {
-  "fixture-md": 4,
-  "fixture-sem-titulos": 3,
-  "fixture-mdx": 1,
-  "fixture-formulas": 1,
-  "2026-10-como-o-blog-e-feito": 1,
-  "2026-10-por-que-este-blog": 1,
-};
+// Todo post publicado com voto; a fixture md em primeiro.
+const votes: Record<string, number> = Object.fromEntries(
+  diskPosts().map((post) => [
+    post.slug,
+    post.slug === fixtureMd.slug
+      ? 4
+      : post.slug === fixtureSemTitulos.slug
+        ? 3
+        : 1,
+  ]),
+);
 
 async function settle(page: Page) {
   await page.evaluate(
@@ -54,10 +52,10 @@ test.describe("mais votados [RF-01, RF-02]", () => {
     });
     await page.goto("/mais-votados/");
     const items = page.locator("[data-ranking] article");
-    await expect(items).toHaveCount(6);
+    await expect(items).toHaveCount(Object.keys(votes).length);
     await expect(items.locator("h3 a").first()).toHaveAttribute(
       "href",
-      "/blog/fixture-md/",
+      fixtureMd.href,
     );
     const count = await items.count();
     for (let index = 0; index < count; index += 1) {

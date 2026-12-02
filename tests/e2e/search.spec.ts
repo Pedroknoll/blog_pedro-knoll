@@ -23,6 +23,14 @@ const pages = [
   { path: "/caminho-que-nao-existe/", status: 404 },
 ] as const;
 
+// O `isOpen` do pagefind-modal, que só vira false no evento `close` (T-132).
+async function modalIsOpen(page: Page): Promise<boolean | undefined> {
+  return page.evaluate(() => {
+    const modal = document.querySelector("pagefind-modal");
+    return (modal as (Element & { isOpen?: boolean }) | null)?.isOpen;
+  });
+}
+
 function searchButton(page: Page) {
   return page.getByRole("banner").getByRole("button", {
     name: /^Buscar (⌘K|Ctrl K)$/,
@@ -114,7 +122,7 @@ test.describe("busca [RF-15]", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
-    await page.waitForTimeout(1000);
+    await page.waitForLoadState("networkidle");
     expect(
       requested.filter((pathname) => pathname.startsWith("/pagefind/")),
     ).toEqual([]);
@@ -150,7 +158,7 @@ test.describe("busca [RF-15]", () => {
       await expect(dialog, `reabre ${round}`).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
-      await page.waitForTimeout(100);
+      await expect.poll(() => modalIsOpen(page), `fecha ${round}`).toBe(false);
     }
   });
 
@@ -190,7 +198,7 @@ test.describe("busca [RF-15]", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
-    await page.waitForTimeout(1000);
+    await page.waitForLoadState("networkidle");
     const before = new Set(fonts);
     const semibold = await page.evaluate(() => {
       const files = new Set<string>();
@@ -224,7 +232,7 @@ test.describe("busca [RF-15]", () => {
     await expect(dialog.locator(`a[href="${fixtureMd.href}"]`)).toHaveCount(1, {
       timeout: 15_000,
     });
-    await page.waitForTimeout(500);
+    await page.waitForLoadState("networkidle");
 
     const extra = [...fonts].filter((pathname) => !before.has(pathname));
     expect(extra.every((pathname) => semibold.includes(pathname))).toBe(true);

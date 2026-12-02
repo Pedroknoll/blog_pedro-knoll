@@ -1,63 +1,22 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
-import { fixtureMd, fixtureTag } from "./fixtures";
+import { fixtureMd, fixtureMdx, fixtureTag } from "./fixtures";
+import {
+  dateLabel,
+  fulfillVotes,
+  open,
+  tokenColor,
+  WIDTHS,
+} from "./page-helpers";
 
 // Listas inteiras (Q24, T-131, BRAND §9.2): lateral com o h1, a contagem e o
 // filtro; a lista sob o rótulo `/ LISTAGEM`; o item com a data, o título, a
 // descrição em até 2 linhas, o tempo e os votos (só com 1 ou mais). Em
 // /prototipos/, a miniatura. Em /mais-votados/, o mesmo item, sem posição.
 
-const MONTHS = [
-  "jan",
-  "fev",
-  "mar",
-  "abr",
-  "mai",
-  "jun",
-  "jul",
-  "ago",
-  "set",
-  "out",
-  "nov",
-  "dez",
-];
 const LISTS = ["/blog/", "/artigos/", "/prototipos/", `/tags/${fixtureTag}/`];
-const WIDTHS = [360, 1280] as const;
 const PIXELS_TO_SIGNIFICANCE = 3;
-
-function fullDate(datetime: string): string {
-  const [year, month, day] = datetime.split("-");
-  return `${day}.${MONTHS[Number(month) - 1]}.${year}`;
-}
-
-function votesBody(votes: Record<string, number>, status = 200) {
-  return {
-    status,
-    contentType: "application/json",
-    body: status === 200 ? JSON.stringify({ votes }) : "{}",
-  };
-}
-
-async function open(page: Page, path: string) {
-  const response = await page.goto(path);
-  expect(response?.status(), path).toBe(200);
-}
-
-async function tokenColor(page: Page, token: string, property = "color") {
-  return page.evaluate(
-    ([name, prop]) => {
-      const probe = document.createElement("span");
-      probe.style.setProperty(prop, `var(${name})`);
-      document.body.append(probe);
-      const style = getComputedStyle(probe);
-      const color = prop === "color" ? style.color : style.backgroundColor;
-      probe.remove();
-      return color;
-    },
-    [token, property] as const,
-  );
-}
 
 type Box = { top: number; bottom: number; left: number; right: number };
 
@@ -109,7 +68,7 @@ test.describe("listas inteiras [RF-02]", () => {
       await expect(times).toHaveCount(posts.length);
       for (const [row, post] of posts.entries()) {
         await expect(times.nth(row)).toHaveAttribute("datetime", post.date);
-        await expect(times.nth(row)).toHaveText(fullDate(post.date));
+        await expect(times.nth(row)).toHaveText(dateLabel(post.date));
       }
       await expect(page.locator("[data-listing] article h3")).toHaveCount(
         posts.length,
@@ -163,9 +122,9 @@ test.describe("listas inteiras [RF-02]", () => {
   }) => {
     await page.route("**/api/votes", (route) =>
       route.fulfill(
-        votesBody(
-          Object.fromEntries(diskPosts().map((post) => [post.slug, 10])),
-        ),
+        fulfillVotes({
+          votes: Object.fromEntries(diskPosts().map((post) => [post.slug, 10])),
+        }),
       ),
     );
     for (const width of WIDTHS) {
@@ -207,9 +166,9 @@ test.describe("listas inteiras [RF-02]", () => {
     // esse centro (T-131). Vale também para a faixa / RECENTES da home.
     await page.route("**/api/votes", (route) =>
       route.fulfill(
-        votesBody(
-          Object.fromEntries(diskPosts().map((post) => [post.slug, 3])),
-        ),
+        fulfillVotes({
+          votes: Object.fromEntries(diskPosts().map((post) => [post.slug, 3])),
+        }),
       ),
     );
     await page.clock.setFixedTime(new Date("2000-01-05T12:00:00Z"));
@@ -317,9 +276,11 @@ test.describe("listas inteiras [RF-02]", () => {
       .filter((other) => other !== slug);
     await page.route("**/api/votes", (route) =>
       route.fulfill(
-        votesBody({
-          [slug]: 1,
-          ...Object.fromEntries(others.map((other) => [other, 0])),
+        fulfillVotes({
+          votes: {
+            [slug]: 1,
+            ...Object.fromEntries(others.map((other) => [other, 0])),
+          },
         }),
       ),
     );
@@ -342,7 +303,7 @@ test.describe("listas inteiras [RF-02]", () => {
 
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await page.route("**/api/votes", (route) =>
-      route.fulfill(votesBody({}, 500)),
+      route.fulfill(fulfillVotes({}, 500)),
     );
     const failed = page.waitForResponse((response) =>
       response.url().includes("/api/votes"),
@@ -494,7 +455,7 @@ test.describe("listas inteiras [RF-02]", () => {
           await page.route("**/api/votes", async (route) => {
             if (!opened) await gate;
             await route.fulfill(
-              votesBody({ [fixtureMd.href.split("/")[2] ?? ""]: 120 }),
+              fulfillVotes({ votes: { [fixtureMd.slug]: 120 } }),
             );
           });
           await page.setViewportSize({ width, height: 800 });
@@ -540,7 +501,9 @@ test.describe("/mais-votados/ [RF-02]", () => {
     page,
   }) => {
     await page.route("**/api/votes", (route) =>
-      route.fulfill(votesBody({ "fixture-md": 2, "fixture-mdx": 1 })),
+      route.fulfill(
+        fulfillVotes({ votes: { [fixtureMd.slug]: 2, [fixtureMdx.slug]: 1 } }),
+      ),
     );
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });

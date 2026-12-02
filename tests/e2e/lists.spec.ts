@@ -3,14 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
 import { homeGreeting, notFoundHeading } from "./site-literals";
+import { open } from "./page-helpers";
 
 function hrefOf(slug: string) {
   return `/blog/${slug}/`;
-}
-
-async function open(page: Page, listPath: string) {
-  const response = await page.goto(listPath);
-  expect(response?.status(), listPath).toBe(200);
 }
 
 async function listedHrefs(page: Page) {

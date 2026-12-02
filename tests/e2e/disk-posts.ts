@@ -6,6 +6,7 @@ export type DiskPost = {
   kind: "article" | "prototype";
   date: string;
   tags: string[];
+  draft: boolean;
 };
 
 function readTags(frontmatter: string, slug: string): string[] {
@@ -14,11 +15,13 @@ function readTags(frontmatter: string, slug: string): string[] {
   if (line.trim() === "") return [];
   return line
     .split(",")
-    .map((tag) => tag.trim())
+    .map((tag) => tag.trim().replace(/['"]/g, ""))
     .filter(Boolean);
 }
 
-export function diskPosts(): DiskPost[] {
+// Os posts lidos do disco, do mais novo ao mais antigo. Sem `includeDrafts`,
+// só os publicados.
+export function diskPosts({ includeDrafts = false } = {}): DiskPost[] {
   const root = path.resolve("src/content/posts");
   const posts: DiskPost[] = [];
   for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
@@ -31,7 +34,8 @@ export function diskPosts(): DiskPost[] {
       fs.readFileSync(file, "utf8"),
     )?.[1];
     if (!frontmatter) throw new Error(`${entry.name}: sem frontmatter`);
-    if (/^draft:\s*true\s*$/m.test(frontmatter)) continue;
+    const draft = /^draft:\s*true\s*$/m.test(frontmatter);
+    if (draft && !includeDrafts) continue;
     const kind = /^kind:\s*(article|prototype)\s*$/m.exec(frontmatter)?.[1];
     const date = /^pubDate:\s*(\d{4}-\d{2}-\d{2})\s*$/m.exec(frontmatter)?.[1];
     if (kind !== "article" && kind !== "prototype") {
@@ -43,6 +47,7 @@ export function diskPosts(): DiskPost[] {
       kind,
       date,
       tags: readTags(frontmatter, entry.name),
+      draft,
     });
   }
   return posts.sort((left, right) => {

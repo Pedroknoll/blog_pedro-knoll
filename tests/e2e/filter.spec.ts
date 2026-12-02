@@ -3,21 +3,13 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts, tagsOf, type DiskPost } from "./disk-posts";
 import { fixtureFormulas, fixtureTag, fixtureTagMath } from "./fixtures";
+import { fulfillVotes, WIDTHS } from "./page-helpers";
 
 const PIXELS = 3;
-const WIDTHS = [360, 1280] as const;
 
 function countText(shown: number, total: number, one: string, many: string) {
   const word = total === 1 ? one : many;
   return shown === total ? `${total} ${word}` : `${shown} de ${total} ${word}`;
-}
-
-function fulfillVotes(body: unknown, status = 200) {
-  return {
-    status,
-    contentType: "application/json",
-    body: JSON.stringify(body),
-  };
 }
 
 function hrefOf(slug: string) {
@@ -148,7 +140,7 @@ test("a contagem de /artigos/ e de /prototipos/ usa o substantivo [RF-02]", asyn
 test("a URL escolhe a tag e uma tag inválida sai [RF-02]", async ({ page }) => {
   const posts = diskPosts();
   const math = posts.filter((post) => post.tags.includes(fixtureTagMath));
-  expect(math.map((post) => post.slug)).toEqual(["fixture-formulas"]);
+  expect(math.map((post) => post.slug)).toEqual([fixtureFormulas.slug]);
 
   await page.goto(`/blog/?tag=${fixtureTagMath}`);
   await expect(page.getByLabel("Filtrar por")).toHaveValue(fixtureTagMath);
@@ -169,7 +161,7 @@ test("o filtro de /mais-votados/ usa as tags do ranking [RF-02]", async ({
 }) => {
   const posts = diskPosts();
   const quiet = posts.find((post) => post.tags.includes(fixtureTagMath));
-  expect(quiet?.slug).toBe("fixture-formulas");
+  expect(quiet?.slug).toBe(fixtureFormulas.slug);
   const votes: Record<string, number> = { "slug-desconhecido": 9 };
   for (const post of posts) {
     votes[post.slug] = post.slug === quiet?.slug ? 0 : 1;

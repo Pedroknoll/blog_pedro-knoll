@@ -2,15 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureMdx } from "./fixtures";
 import { blockGiscus } from "./giscus";
+import { fulfillVotes, WIDTHS } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
   await blockGiscus(page);
 });
 
-const SLUG = "fixture-mdx";
+const SLUG = fixtureMdx.slug;
 const STORAGE_KEY = `pk-vote:${SLUG}`;
-const WIDTHS = [360, 1280] as const;
 
 // Chrome conta o ponto se ele muda pelo menos 3 px (https://wicg.github.io/layout-instability).
 const PIXELS_TO_SIGNIFICANCE = 3;
@@ -30,7 +30,6 @@ async function openFixture(page: Page, width: number, reveal = true) {
   await page.setViewportSize({ width, height: 800 });
   const response = await page.goto(fixtureMdx.href);
   expect(response?.status()).toBe(200);
-  expect(fixtureMdx.href).toBe(`/blog/${SLUG}/`);
   if (reveal) await revealRail(page);
 }
 
@@ -54,21 +53,6 @@ async function lineHeight(page: Page) {
   return visibleVote(page)
     .locator("[data-vote-line]")
     .evaluate((element) => element.getBoundingClientRect().height);
-}
-
-function fulfillVotes(
-  body: unknown,
-  status = 200,
-): {
-  status: number;
-  contentType: string;
-  body: string;
-} {
-  return {
-    status,
-    contentType: "application/json",
-    body: JSON.stringify(body),
-  };
 }
 
 async function visibleBoxes(page: Page) {

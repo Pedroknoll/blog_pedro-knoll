@@ -3,49 +3,11 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { fixtureMd } from "./fixtures";
 import { publishedPosts } from "./published-posts";
 import { authorName } from "./site-literals";
+import { firstFamily, variableFamily } from "./page-helpers";
 
 const KIND = /^(Artigo|Protótipo)$/;
 const DATE =
   /^\d{2}\.(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\.\d{4}$/;
-
-function familyNames(stack: string): string[] {
-  const names: string[] = [];
-  let current = "";
-  let quote: string | null = null;
-  for (const char of stack) {
-    if (quote) {
-      if (char === quote) quote = null;
-      else current += char;
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-    if (char === ",") {
-      names.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-  if (current.trim()) names.push(current.trim());
-  return names;
-}
-
-function firstFamily(stack: string): string {
-  return familyNames(stack)[0] ?? "";
-}
-
-async function variableFamily(page: Page, variable: string): Promise<string> {
-  const value = await page.evaluate((name) => {
-    return getComputedStyle(document.documentElement)
-      .getPropertyValue(name)
-      .trim();
-  }, variable);
-  expect(value, variable).not.toBe("");
-  return firstFamily(value);
-}
 
 async function familyOf(locator: Locator): Promise<string> {
   return firstFamily(

@@ -8,6 +8,7 @@ import {
   vizNext,
   vizPrevious,
 } from "./site-literals";
+import { open } from "./page-helpers";
 
 type Framed = {
   name: string;
@@ -17,11 +18,6 @@ type Framed = {
   columns: readonly string[];
   rows: readonly (readonly string[])[];
 };
-
-async function open(page: Page, href: string) {
-  const response = await page.goto(href);
-  expect(response?.status(), href).toBe(200);
-}
 
 async function box(locator: Locator) {
   const value = await locator.boundingBox();

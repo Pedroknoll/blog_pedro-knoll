@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts, type DiskPost } from "./disk-posts";
 import { fixtureTag } from "./fixtures";
+import { fulfillVotes, tokenColor, WIDTHS } from "./page-helpers";
 
 // Ordenação das listas inteiras (T-133, RF-02, BRAND §9.2): um select nativo
 // `Ordenar por` à direita do rótulo `/ LISTAGEM`, com `Mais recentes` (o
@@ -11,7 +12,6 @@ import { fixtureTag } from "./fixtures";
 // select não tem caixa. Sem controle em /mais-votados/.
 
 const TAG_PAGE = `/tags/${fixtureTag}/`;
-const WIDTHS = [360, 1280] as const;
 
 function tagged(): DiskPost[] {
   return diskPosts().filter((post) => post.tags.includes(fixtureTag));
@@ -21,29 +21,10 @@ function hrefOf(slug: string) {
   return `/blog/${slug}/`;
 }
 
-function votesBody(votes: Record<string, number>, status = 200) {
-  return {
-    status,
-    contentType: "application/json",
-    body: status === 200 ? JSON.stringify({ votes }) : "{}",
-  };
-}
-
 async function visibleHrefs(page: Page) {
   return page
     .locator("[data-listing] h3 a:visible")
     .evaluateAll((nodes) => nodes.map((anchor) => anchor.getAttribute("href")));
-}
-
-async function tokenColor(page: Page, token: string) {
-  return page.evaluate((name) => {
-    const probe = document.createElement("span");
-    probe.style.setProperty("color", `var(${name})`);
-    document.body.append(probe);
-    const color = getComputedStyle(probe).color;
-    probe.remove();
-    return color;
-  }, token);
 }
 
 function byDateDesc(left: DiskPost, right: DiskPost) {
@@ -185,7 +166,7 @@ test.describe("ordenação das listas inteiras [RF-02]", () => {
     if (!first || !second || !third) throw new Error("poucas fixtures");
     const votes = { [third.slug]: 5, [second.slug]: 2, [first.slug]: 2 };
     await page.route("**/api/votes", async (route) => {
-      await route.fulfill(votesBody(votes));
+      await route.fulfill(fulfillVotes({ votes }));
     });
     await page.goto(TAG_PAGE);
     const select = page.getByLabel(ORDER_LABEL);
@@ -214,7 +195,7 @@ test.describe("ordenação das listas inteiras [RF-02]", () => {
   }) => {
     const posts = tagged();
     await page.route("**/api/votes", async (route) => {
-      await route.fulfill(votesBody({}, 500));
+      await route.fulfill(fulfillVotes({}, 500));
     });
     const failed = page.waitForResponse((response) =>
       response.url().includes("/api/votes"),

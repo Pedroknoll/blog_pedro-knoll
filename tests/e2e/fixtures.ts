@@ -1,5 +1,12 @@
-export const fixtureMd = {
-  href: "/blog/fixture-md/",
+// O slug é o nome da pasta da fixture; o href sai dele.
+function fixture<Slug extends string, Rest extends object>(
+  slug: Slug,
+  rest: Rest,
+) {
+  return { slug, href: `/blog/${slug}/` as const, ...rest };
+}
+
+export const fixtureMd = fixture("fixture-md", {
   title: "Fixture de Markdown",
   description:
     "Post de prova em Markdown, com títulos aninhados, código, fórmula, citações e apêndice.",
@@ -17,10 +24,9 @@ export const fixtureMd = {
   appendixHeading: "Apêndice A · Notas da fixture",
   bodyTerm: "exercita",
   descriptionTerm: "aninhados",
-} as const;
+} as const);
 
-export const fixtureMdx = {
-  href: "/blog/fixture-mdx/",
+export const fixtureMdx = fixture("fixture-mdx", {
   title: "Fixture de MDX",
   published: "03.jan.2000",
   // Na ordem dos grupos: Modelos, Papers, Textos. O gpt2 não tem marcador no
@@ -30,17 +36,15 @@ export const fixtureMdx = {
   appendixHeading: "Apêndice A · Como as citações funcionam",
   notebook:
     "https://molab.marimo.io/github/Pedroknoll/blog_pedro-knoll/blob/main/src/content/posts/fixture-mdx/notebooks/prova.py",
-} as const;
+} as const);
 
-export const fixtureSemTitulos = {
-  href: "/blog/fixture-sem-titulos/",
+export const fixtureSemTitulos = fixture("fixture-sem-titulos", {
   title: "Fixture sem títulos",
   published: "01.jan.2099",
   keys: [],
-} as const;
+} as const);
 
-export const fixtureFormulas = {
-  href: "/blog/fixture-formulas/",
+export const fixtureFormulas = fixture("fixture-formulas", {
   title: "Fixture de fórmulas",
   published: "04.jan.2000",
   inline: 33,
@@ -54,7 +58,15 @@ export const fixtureFormulas = {
     "KaTeX_Size2-Regular",
   ],
   brandFiles: 5,
-} as const;
+} as const);
+
+// As quatro fixtures, na ordem do disco (T-39).
+export const fixtures = [
+  fixtureFormulas,
+  fixtureMd,
+  fixtureMdx,
+  fixtureSemTitulos,
+] as const;
 
 export const fixtureTag = "fixture";
 export const fixtureTagMath = "math";

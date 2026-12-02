@@ -1,0 +1,116 @@
+import { expect, type Page } from "@playwright/test";
+
+// Helpers de página dos specs E2E. Helper que mais de um spec usa entra aqui,
+// e não numa cópia dentro do spec.
+
+export const WIDTHS = [360, 1280] as const;
+
+// Abre o caminho e exige 200. Com `width`, ajusta antes o viewport.
+export async function open(
+  page: Page,
+  path: string,
+  width?: number,
+  height = 800,
+): Promise<void> {
+  if (width !== undefined) await page.setViewportSize({ width, height });
+  const response = await page.goto(path);
+  expect(response?.status(), path).toBe(200);
+}
+
+// Os nomes de uma pilha de `font-family`, sem aspas.
+export function familyNames(stack: string): string[] {
+  const names: string[] = [];
+  let current = "";
+  let quote: string | null = null;
+  for (const char of stack) {
+    if (quote) {
+      if (char === quote) quote = null;
+      else current += char;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    if (char === ",") {
+      names.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += char;
+  }
+  if (current.trim()) names.push(current.trim());
+  return names;
+}
+
+export function firstFamily(stack: string): string {
+  return familyNames(stack)[0] ?? "";
+}
+
+// A primeira família da variável de fonte do Astro (com o sufixo de hash).
+export async function variableFamily(
+  page: Page,
+  variable: string,
+): Promise<string> {
+  const value = await page.evaluate((name) => {
+    return getComputedStyle(document.documentElement)
+      .getPropertyValue(name)
+      .trim();
+  }, variable);
+  expect(value, variable).not.toBe("");
+  return firstFamily(value);
+}
+
+// A cor calculada de um token, pelo nome inteiro da variável (`--color-ink`).
+export async function tokenColor(
+  page: Page,
+  variable: `--color-${string}`,
+  property: "color" | "background-color" = "color",
+): Promise<string> {
+  return page.evaluate(
+    ([name, prop]) => {
+      const probe = document.createElement("span");
+      probe.style.setProperty(prop, `var(${name})`);
+      document.body.append(probe);
+      const color = getComputedStyle(probe).getPropertyValue(prop);
+      probe.remove();
+      return color;
+    },
+    [variable, property] as const,
+  );
+}
+
+// Resposta para o `route.fulfill` do GET de /api/votes.
+export function fulfillVotes(
+  body: unknown,
+  status = 200,
+): { status: number; contentType: string; body: string } {
+  return {
+    status,
+    contentType: "application/json",
+    body: JSON.stringify(body),
+  };
+}
+
+const MONTHS = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+] as const;
+
+// "2026-10-02" vira "02.out.2026", a data escrita nos itens e nos cards.
+export function dateLabel(datetime: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datetime);
+  const month = match ? MONTHS[Number(match[2]) - 1] : undefined;
+  if (!match || !month) throw new Error(`data inválida: ${datetime}`);
+  return `${match[3]}.${month}.${match[1]}`;
+}

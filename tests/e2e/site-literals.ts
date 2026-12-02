@@ -20,15 +20,6 @@ export const notFoundHeading = "Esta página foi arrancada do caderno.";
 export const notFoundIntro =
   "O endereço pode ter mudado, ou esta página ainda não foi escrita. O resto do caderno continua aqui.";
 
-export const kindSlugs = {
-  article: "artigos",
-  prototype: "prototipos",
-} as const;
-
-export function kindPath(kind: keyof typeof kindSlugs): string {
-  return `/${kindSlugs[kind]}/`;
-}
-
 export const vizStaticTitle = "Grade 5 por 5, estática";
 export const vizStaticSummary =
   "Grade de 5 por 5 células com a primeira em destaque.";

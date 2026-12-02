@@ -8,7 +8,6 @@ import {
   effectiveHeaders,
   extractHashes,
 } from "../../src/integrations/headers.ts";
-import { KINDS } from "../../src/lib/kind";
 import {
   directiveValue,
   policyOf,
@@ -22,6 +21,7 @@ import {
   fixtureMdx,
   fixtureSemTitulos,
 } from "./fixtures";
+import { diskPosts } from "./disk-posts";
 import { pagesForTheme, publishedPosts } from "./published-posts";
 import { blockGiscus } from "./giscus";
 
@@ -72,7 +72,7 @@ async function pageRequests(page: Page, href: string): Promise<string[]> {
   await page.evaluate(() =>
     window.scrollTo(0, document.documentElement.scrollHeight),
   );
-  await page.waitForTimeout(1000);
+  await page.waitForLoadState("networkidle");
   const paths = requested.map((url) => new URL(url).pathname);
   expect(paths, href).toContain(href);
   expect(
@@ -129,7 +129,7 @@ test.describe("CSP única, regra /* [RNF-06, RNF-07]", () => {
       expect(response?.status(), pathname).toBe(
         pathname === missing ? 404 : 200,
       );
-      await page.waitForTimeout(1000);
+      await page.waitForLoadState("networkidle");
       const found = await readCspViolations(page);
       const first = found[0];
       if (!first) continue;
@@ -183,71 +183,6 @@ function faviconStyleHashes(svg: string): string[] {
   );
 }
 
-type DiskPost = {
-  slug: string;
-  draft: boolean;
-  tags: string[];
-  kind: (typeof KINDS)[number];
-};
-
-function frontmatterOf(text: string) {
-  const start = text.indexOf("---");
-  const end = text.indexOf("---", start + 3);
-  if (start === -1 || end === -1) {
-    throw new Error("frontmatter ausente");
-  }
-  return text.slice(start + 3, end);
-}
-
-function tagsOf(frontmatter: string, file: string) {
-  const lines = frontmatter
-    .split("\n")
-    .filter((entry) => entry.trimStart().startsWith("tags:"));
-  for (const line of lines) {
-    if (!line.includes("[")) {
-      throw new Error(`${file}: linha tags sem [`);
-    }
-  }
-  if (lines.length === 0) return [];
-  const match = /^tags:\s*\[([^\]]*)\]/m.exec(frontmatter);
-  if (!match) {
-    throw new Error(`${file}: linha tags sem [`);
-  }
-  return (match[1] ?? "")
-    .split(",")
-    .map((tag) => tag.trim().replace(/['"]/g, ""))
-    .filter((tag) => tag.length > 0);
-}
-
-function kindOf(frontmatter: string, file: string) {
-  const match = /^kind:\s*([a-z]+)\s*$/m.exec(frontmatter);
-  const kind = KINDS.find((item) => item === match?.[1]);
-  if (!kind) throw new Error(`${file}: kind ausente`);
-  return kind;
-}
-
-function diskPosts(): DiskPost[] {
-  const root = path.resolve("src/content/posts");
-  const posts: DiskPost[] = [];
-  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    for (const fileName of ["index.md", "index.mdx"]) {
-      const file = path.join(root, entry.name, fileName);
-      if (!fs.existsSync(file)) continue;
-      const frontmatter = frontmatterOf(fs.readFileSync(file, "utf8"));
-      posts.push({
-        slug: entry.name,
-        draft: frontmatter
-          .split("\n")
-          .some((line) => line.trim() === "draft: true"),
-        tags: tagsOf(frontmatter, path.relative(process.cwd(), file)),
-        kind: kindOf(frontmatter, path.relative(process.cwd(), file)),
-      });
-    }
-  }
-  return posts;
-}
-
 async function hrefsOf(page: Page) {
   return page
     .locator("a")
@@ -280,7 +215,7 @@ async function publishedTagNames(page: Page, slugs: readonly string[]) {
 
 test.describe("Rascunhos [RF-11]", () => {
   test("draft em produção", async ({ page }) => {
-    const posts = diskPosts();
+    const posts = diskPosts({ includeDrafts: true });
     const drafts = posts.filter((post) => post.draft);
     expect(drafts.length).toBeGreaterThan(0);
 

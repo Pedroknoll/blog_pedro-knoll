@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureMdx, fixtureSemTitulos } from "./fixtures";
 import { blockGiscus } from "./giscus";
+import { open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -20,12 +21,6 @@ function toc(page: Page) {
 
 function proseH2(page: Page) {
   return page.locator("article [data-pagefind-body] h2");
-}
-
-async function open(page: Page, href: string, width = 1280) {
-  await page.setViewportSize({ width, height: 800 });
-  const response = await page.goto(href);
-  expect(response?.status()).toBe(200);
 }
 
 async function tops(page: Page) {
@@ -67,7 +62,7 @@ test.describe("índice do post [RF-26, RNF-01]", () => {
     test.use({ javaScriptEnabled: false });
 
     test("índice sem JavaScript", async ({ page }) => {
-      await open(page, fixtureMdx.href);
+      await open(page, fixtureMdx.href, 1280);
       const nav = toc(page);
       await expect(nav).toBeVisible();
 
@@ -96,7 +91,7 @@ test.describe("índice do post [RF-26, RNF-01]", () => {
     const before = await tops(staticPage);
     await noJs.close();
 
-    await open(page, fixtureMdx.href);
+    await open(page, fixtureMdx.href, 1280);
     await expect(toc(page).locator("[data-toc-percent]")).toHaveText(/%$/);
     const after = await tops(page);
     expect(Math.abs(after.h2 - before.h2)).toBeLessThan(PIXELS_TO_SIGNIFICANCE);
@@ -122,7 +117,7 @@ test.describe("índice do post [RF-26, RNF-01]", () => {
   });
 
   test("post sem índice", async ({ page }) => {
-    await open(page, fixtureSemTitulos.href);
+    await open(page, fixtureSemTitulos.href, 1280);
     await expect(page.locator("article h2")).toHaveCount(0);
     await expect(toc(page)).toHaveCount(0);
     await expect(page.locator("[data-post-toc]")).toHaveCount(0);
@@ -131,7 +126,7 @@ test.describe("índice do post [RF-26, RNF-01]", () => {
   test("começa na altura do texto, abaixo do filete; some abaixo de lg", async ({
     page,
   }) => {
-    await open(page, fixtureMdx.href);
+    await open(page, fixtureMdx.href, 1280);
     const nav = await page.locator("[data-post-toc]").boundingBox();
     const prose = await page
       .locator("article [data-pagefind-body]")
@@ -147,7 +142,7 @@ test.describe("índice do post [RF-26, RNF-01]", () => {
   });
 
   test("progresso e seção ativa ao rolar", async ({ page }) => {
-    await open(page, fixtureMdx.href);
+    await open(page, fixtureMdx.href, 1280);
     const nav = toc(page);
     const percent = nav.locator("[data-toc-percent]");
     await expect(percent).toHaveText("0%");
@@ -199,19 +194,19 @@ test.describe("índice do post [RF-26, RNF-01]", () => {
 
   test("rolagem suave só sem prefers-reduced-motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await open(page, fixtureMdx.href);
+    await open(page, fixtureMdx.href, 1280);
     await expect(page.locator("html")).toHaveCSS("scroll-behavior", "smooth");
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await open(page, fixtureSemTitulos.href);
+    await open(page, fixtureSemTitulos.href, 1280);
     await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
   });
 
   test("forma: rótulo, números e minutos", async ({ page }) => {
-    await open(page, fixtureMdx.href);
+    await open(page, fixtureMdx.href, 1280);
     const nav = toc(page);
     const label = nav.locator("[data-toc-label]");
     await expect(label).toHaveText("/ NESTE ARTIGO");

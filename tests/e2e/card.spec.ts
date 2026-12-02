@@ -1,32 +1,12 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { diskPosts } from "./disk-posts";
 import { publishedPosts } from "./published-posts";
 import { KIND_LABELS } from "../../src/lib/kind";
-
-const MONTHS = [
-  "jan",
-  "fev",
-  "mar",
-  "abr",
-  "mai",
-  "jun",
-  "jul",
-  "ago",
-  "set",
-  "out",
-  "nov",
-  "dez",
-] as const;
+import { dateLabel, open } from "./page-helpers";
 
 const KIND = new RegExp(`^(${Object.values(KIND_LABELS).join("|")})$`);
 const titleHeading = ":is(h2, h3)";
-
-function dateFromDatetime(datetime: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datetime);
-  const month = match ? MONTHS[Number(match[2]) - 1] : undefined;
-  if (!match?.[1] || !match[3] || !month) return datetime;
-  return `${match[3]}.${month}.${match[1]}`;
-}
 
 function normalizeFamily(value: string): string {
   return value.replace(/\s*,\s*/g, ",").trim();
@@ -51,11 +31,6 @@ function fontSizePx(value: string): number {
 
 function textOf(value: string | null): string {
   return (value ?? "").replace(/\s+/g, " ").trim();
-}
-
-async function open(page: Page, path: string) {
-  const response = await page.goto(path);
-  expect(response?.status(), path).toBe(200);
 }
 
 async function tagHrefsFromPosts(page: Page): Promise<string[]> {
@@ -116,7 +91,7 @@ async function expectDateLine(container: Locator) {
   await expect(time).toHaveCount(1);
   const datetime = (await time.getAttribute("datetime")) ?? "";
   expect(datetime).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  const date = dateFromDatetime(datetime);
+  const date = dateLabel(datetime);
   await expect(time).toHaveText(date);
   await expect(time.locator("xpath=..")).toHaveText(
     new RegExp(`^${date.replaceAll(".", "\\.")}(NOVO)?$`),
@@ -149,7 +124,9 @@ function inHomeBand(root: Element) {
 }
 
 test.describe("card e cabeçalho [RF-01, RF-04]", () => {
-  test("C1 data e tipo nos cards, sem fólio e sem nível", async ({ page }) => {
+  test("C1 data nos cards, sem tipo, sem fólio e sem nível", async ({
+    page,
+  }) => {
     for (const path of await listingPaths(page)) {
       await test.step(path, async () => {
         await open(page, path);
@@ -240,7 +217,7 @@ test.describe("card e cabeçalho [RF-01, RF-04]", () => {
         await expect(times).toHaveCount(1);
         const datetime = (await times.getAttribute("datetime")) ?? "";
         expect(datetime).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        await expect(times).toHaveText(dateFromDatetime(datetime));
+        await expect(times).toHaveText(dateLabel(datetime));
 
         await expect(meta.locator("time")).toHaveCount(1);
         await expect(meta.locator("[data-post-kind]")).toHaveText(KIND);
@@ -339,14 +316,7 @@ test.describe("card e cabeçalho [RF-01, RF-04]", () => {
 
   test("GET com 0 e GET 500 deixam os votos escondidos", async ({ page }) => {
     // Os votos só aparecem com 1 ou mais (T-131, Q24).
-    const slugs = [
-      "fixture-md",
-      "fixture-mdx",
-      "fixture-sem-titulos",
-      "fixture-formulas",
-      "2026-10-como-o-blog-e-feito",
-      "2026-10-por-que-este-blog",
-    ];
+    const slugs = diskPosts().map((post) => post.slug);
     await page.route("**/api/votes", async (route) => {
       await route.fulfill({
         status: 200,
