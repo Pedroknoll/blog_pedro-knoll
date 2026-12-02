@@ -525,86 +525,7 @@ O `src/components/viz/AGENTS.md` junta esta seção e a seção 9.8 da BRAND.
 
 Um único repositório com dois ambientes (Node e Python) que se encontram no `public/` e no `dist/`. A spec mora no próprio repo em `specs/`, para que mudanças de requisito e de código passem pelo mesmo PR.
 
-```text
-.
-├── AGENTS.md                 # manual para agentes de código (Cursor lê este e os aninhados)
-├── .cursor/skills/           # novo-post e as skills de bloco do post (T-80)
-├── .github/
-│   ├── workflows/ci.yml
-│   └── pull_request_template.md   # campo "Requisitos afetados"
-├── .node-version  ·  .python-version
-├── specs/
-│   ├── SPEC.md               # este documento
-│   ├── ROADMAP.md            # tarefas, dependências, status e handoff
-│   ├── BRAND.md              # identidade; em conflito de comportamento, esta spec ganha
-│   ├── spikes/               # resultados dos spikes (T-03, T-04, T-05, T-78, T-97)
-│   ├── arquivo/              # fases fechadas do ROADMAP, handoffs, revisões e decisões da SPEC; só leitura
-│   └── adr/                  # só ADRs substituídos; os vigentes ficam na seção 5
-├── src/
-│   ├── site.config.ts        # título, URL (SITE_URL) e autor
-│   ├── content.config.ts
-│   ├── content/comece-aqui.mdx   # página Comece aqui; editar é mudar só este MDX
-│   ├── content/inscricao-confirmada.mdx   # texto da página de inscrição confirmada; editar é mudar só este MDX (T-116)
-│   ├── content/posts/
-│   ├── assets/avatar.jpg     # foto do autor; o astro:assets gera 176 px para a home e 56 px para o post (T-134)
-│   ├── assets/fonts/         # IBM Plex local (woff2 das páginas, ttf da OG) e OFL.txt (T-95)
-│   ├── assets/brand/         # símbolo e ícones; ver a árvore da marca abaixo
-│   ├── components/
-│   │   ├── ui/               # .astro: Card, ReadingList, TagList, PostRail, KindFilter
-│   │   ├── viz/              # .svelte: primitivas e exploráveis; Figure.astro (AGENTS.md próprio, criado antes da T-19)
-│   │   └── marimo/           # Notebook.astro, o botão do caderno (AGENTS.md próprio, criado antes da T-18)
-│   ├── integrations/
-│   │   ├── headers.ts        # gera dist/_headers no astro:build:done (CSP por rota)
-│   │   └── pagefind.ts       # indexa dist/blog/*/index.html no fim do build (T-22)
-│   ├── layouts/              # BaseLayout, PostLayout
-│   ├── pages/
-│   │   ├── index.astro
-│   │   ├── comece-aqui.astro
-│   │   ├── inscricao-confirmada.astro   # depois do double opt-in do Kit; noindex, fora do sitemap e do RSS (RF-24, T-116)
-│   │   ├── page/[page].astro
-│   │   ├── blog/[slug].astro
-│   │   ├── blog/[slug]/og.png.ts   # ficha OG do post sem capa (RF-16, T-23)
-│   │   ├── tags/[tag].astro
-│   │   ├── tipos/[tipo].astro
-│   │   ├── rss.xml.ts
-│   │   ├── robots.txt.ts
-│   │   └── api/catalogo.json.ts   # catálogo dos posts publicados; o público recebe 404 (T-121)
-│   ├── lib/                  # getPublishedPosts, readingTime, seo, reading-list, og e og-image (T-23), giscus e post-comments (T-28), newsletter (T-116); viz/ (geometria pura)
-│   └── styles/
-│       ├── global.css
-│       └── shiki/            # pk-claro.json, pk-escuro.json
-├── worker/                   # Worker só para /api/* (T-121)
-├── migrations/               # SQL do D1, 0001_votes.sql e 0002_vote_totals.sql (T-142)
-├── scripts/
-│   ├── build-data.py         # acha e roda o data/build.py de cada post; o CI só confere o lock (T-73, T-79)
-│   └── lighthouse-scope.mjs  # o que o job lighthouse mede, pelo diff do PR ou do push (T-86)
-├── public/
-│   ├── favicon.svg
-│   ├── favicon.ico
-│   ├── favicon-16.png
-│   ├── favicon-32.png
-│   └── apple-touch-icon.png
-├── tests/                    # vitest (unit) e playwright (e2e)
-├── astro.config.mjs
-├── giscus.json               # origens que podem embutir as discussões dos comentários (RF-19, T-28)
-├── wrangler.jsonc
-├── package.json  ·  pnpm-lock.yaml
-└── pyproject.toml  ·  uv.lock
-
-```
-
-Arquivos da marca, sem `icon-192.png` e sem `icon-512.png`:
-
-```text
-specs/BRAND.md
-src/assets/brand/pklog-simbolo{,-escuro,-currentcolor,-construcao,-pixel,-404}.svg
-src/assets/brand/icones/aceno.svg
-src/assets/brand/icones/icone-{artigo,prototipo,relogio,fogo,voto,rss}.svg
-src/assets/brand/og-ficha.ts   (cores da ficha OG, T-23)
-src/styles/shiki/pk-claro.json
-src/styles/shiki/pk-escuro.json
-public/favicon.svg · favicon.ico · favicon-16.png · favicon-32.png · apple-touch-icon.png
-```
+A estrutura do repositório e os arquivos da marca estão no "Mapa" do `AGENTS.md`, que muda no mesmo PR que cria, move ou apaga um arquivo de topo. Esta seção fica com as regras: as convenções, as dependências e a configuração.
 
 ### Convenções
 
@@ -705,9 +626,9 @@ Por isso o `_headers` é **gerado no build** pela integração `src/integrations
 3. A regra de cache `/_astro/:file` (abaixo, T-91) e a regra `https://:version.:subdomain.workers.dev/*` com `X-Robots-Tag: noindex` (`robotsHeaders()`, T-27), que vale para a produção e os previews no `workers.dev`, e não para o domínio próprio.
 4. O build falha se o arquivo passar de 100 regras (RNF-07) ou se uma linha passar de 2.000 caracteres.
 
-A T-05 confirmou o detach: `! Content-Security-Policy` seguido de nova CSP no mesmo bloco entrega uma única CSP, com `wasm-unsafe-eval`, na rota do notebook; a página que embute o iframe fica só com a CSP global. Headers repetidos chegaram como linhas separadas, não unidos por vírgula; os testes da T-16 contam ocorrências. Ver `specs/spikes/T-05-headers.md`. O plano B, por Transform Rules, não foi usado: o detach funcionou, e elas exigem zona, que só existe desde a T-27 (`pedroknoll.com`, onde o `www` redireciona para a raiz por Redirect Rule da zona). Se o detach falhar, a alternativa são regras explícitas por rota (`/`, `/blog/*`, `/artigos/`, `/prototipos/`, `/mais-votados/`, `/tags/*`, `/_astro/*`…). O site não tem `_redirects`: nenhuma rota redireciona. Se um dia precisar, o arquivo vai em `public/`.
+O `_headers` tem uma CSP só, na regra `/*`. Uma CSP própria de uma rota, se um dia houver, usa o detach: `! Content-Security-Policy` seguido da nova CSP no mesmo bloco entrega uma única CSP (T-05). Headers repetidos chegaram como linhas separadas, não unidos por vírgula; os testes da T-16 contam ocorrências. Ver `specs/spikes/T-05-headers.md`. O plano B, por Transform Rules, não foi usado: o detach funcionou, e elas exigem zona, que só existe desde a T-27 (`pedroknoll.com`, onde o `www` redireciona para a raiz por Redirect Rule da zona). Se o detach falhar, a alternativa são regras explícitas por rota (`/`, `/blog/*`, `/artigos/`, `/prototipos/`, `/mais-votados/`, `/tags/*`, `/_astro/*`…). O site não tem `_redirects`: nenhuma rota redireciona. Se um dia precisar, o arquivo vai em `public/`.
 
-O `astro preview` e o `staticDistDir` do Lighthouse não aplicam o `_headers`; o `wrangler dev` aplica e é a medida local. O teste "rota sem notebook" de `tests/e2e/spec-11.spec.ts` lê o `dist/_headers`, confere os headers efetivos de cada página publicada e de uma fixture, aplica a CSP efetiva a cada página por `page.route` e exige zero violações (T-16).
+O `astro preview` e o `staticDistDir` do Lighthouse não aplicam o `_headers`; o `wrangler dev` aplica e é a medida local. O teste "toda página" de `tests/e2e/spec-11.spec.ts` lê o `dist/_headers`, confere os headers efetivos de cada página publicada e de uma fixture, aplica a CSP efetiva a cada página por `page.route` e exige zero violações (T-16).
 
 ### Ambientes
 
@@ -771,10 +692,10 @@ Funcionalidade: Caderno no molab [RF-08, RNF-03]
     Quando o build roda
     Então o build falha citando o arquivo
 
-Funcionalidade: CSP por rota [RNF-06, RNF-07]
-  Cenário: rota sem notebook
+Funcionalidade: CSP única, regra /* [RNF-06, RNF-07]
+  Cenário: toda página
     Dado o dist/_headers gerado
-    Quando inspeciono os headers efetivos de / e de um post sem notebook
+    Quando inspeciono os headers efetivos de / e de cada post publicado
     Então o script-src contém wasm-unsafe-eval
 
 Funcionalidade: Rascunhos [RF-11]
@@ -880,21 +801,19 @@ O RF-19 é testado em `tests/e2e/comments.spec.ts` (T-28), na `fixture-mdx`: a s
 
 A prova de tipo só com rascunho está no Vitest (`tests/unit/kind.test.ts`): o cenário Rascunhos acima continua no E2E para o post não aparecer na home, nas listas e nas tags.
 
-Os cenários do caderno são testados na `fixture-mdx`, que chama o caderno de prova `notebooks/prova.py` duas vezes, sem e com `gpu` (T-74). Os três primeiros estão no grupo "Caderno no molab" de `tests/e2e/spec-11.spec.ts`, contra o build de teste, com a ref `main`: o post sem caderno é a `fixture-md`, e o teste conta as requisições com `page.on("request")` e exige ter visto a página e o CSS dela. O "caderno inexistente" é o teste unitário "quebra o build com caderno inexistente" de `tests/unit/notebook.test.ts`, que chama o plugin do build. O "rota sem notebook" confere também a `fixture-mdx`, que tem caderno. O botão do caderno fica fora da prosa (`not-prose`): o T2 de `tests/e2e/theme.spec.ts` exige `accent` só dos links da prosa e confere as cores dos dois botões (BRAND §9.6).
+Os cenários do caderno são testados na `fixture-mdx`, que chama o caderno de prova `notebooks/prova.py` duas vezes, sem e com `gpu` (T-74). Os três primeiros estão no grupo "Caderno no molab" de `tests/e2e/spec-11.spec.ts`, contra o build de teste, com a ref `main`: o post sem caderno é a `fixture-md`, e o teste conta as requisições com `page.on("request")` e exige ter visto a página e o CSS dela. O "caderno inexistente" é o teste unitário "quebra o build com caderno inexistente" de `tests/unit/notebook.test.ts`, que chama o plugin do build. O "toda página" confere também a `fixture-mdx`, que tem caderno. O botão do caderno fica fora da prosa (`not-prose`): o T2 de `tests/e2e/theme.spec.ts` exige `accent` só dos links da prosa e confere as cores dos dois botões (BRAND §9.6).
 
 Os cenários "Gráfico acessível" e "Figura estática" são testados nas figuras de prova da `fixture-mdx` (T-39): o primeiro em `tests/e2e/explorable.spec.ts` ("moldura, dados e controles no HTML") e em `tests/e2e/viz.spec.ts` ("figura nos dois modos no HTML, sem JavaScript"); o segundo em `tests/e2e/figure.spec.ts` ("moldura com legenda e dados") e no mesmo teste do `viz.spec.ts`.
 
-### Pirâmide de testes
+### Níveis de teste
 
-
-| Nível      | Ferramenta                                                                   | O que cobre                                                                                                                                      |
-| ---------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit       | Vitest                                                                       | `src/lib` (ordenação, filtros, `SHOW_DRAFTS` ligado e desligado, readingTime, SEO), as funções do `_headers` em `src/integrations/headers.ts`, helpers de escala |
-| Componente | Vitest + `@testing-library/svelte`                                           | Props e estados dos gráficos                                                                                                                     |
-| Caderno    | `marimo check`                                                               | O caderno é um marimo válido: `uv run marimo check --strict` no job `lint` (T-74)                                                                |
-| E2E        | Playwright + axe-core                                                        | Cenários acima, navegação, busca, tema                                                                                                           |
-| Artefato   | Lighthouse CI, JS por página e por island, link checker, regras do `_headers`, tags que fecham o `svg` (`check:svg`) | RF-09, RNF-01, 02, 05, 06, 07                                                                                                                           |
-
+| Nível    | Ferramenta e lugar | O que cobre |
+| -------- | ------------------ | ----------- |
+| Unit     | Vitest, `tests/unit/` | `src/lib` (ordenação, filtros, `SHOW_DRAFTS` ligado e desligado, readingTime, SEO), as funções do `_headers` em `src/integrations/headers.ts`, helpers de escala |
+| Caderno  | `marimo check` | O caderno é um marimo válido: `uv run marimo check --strict` no job `lint` (T-74) |
+| E2E      | Playwright + axe-core, `tests/e2e/` (`playwright.config.ts`, contra o `astro preview` do build de teste) | Cenários acima, navegação, busca, tema |
+| API      | Playwright, `tests/api/` (`playwright.api.config.ts`, contra o `wrangler dev` com D1 local, no job `api`) | Os votos (RF-25) e a busca sob a CSP efetiva (RF-15, RNF-07) |
+| Artefato | Lighthouse CI, JS por página e por island, link checker, regras do `_headers`, tags que fecham o `svg` (`check:svg`) | RF-09, RNF-01, 02, 05, 06, 07 |
 
 Testes de funcionalidade rodam na fixture (T-39), nunca num post publicado: editar ou apagar um post não quebra teste. Checagens de qualidade (Lighthouse, axe, links, JS por página e as figuras pelo `check:svg`) rodam em todo post publicado e em cada fixture do build de teste, sem lista escrita à mão (RNF-14, T-77, T-39); o Lighthouse, quando o diff fica só em pastas de post publicado, mede a home e esses posts, sem as fixtures (T-86). Na mesma lista do Lighthouse, `tests/e2e/quality.spec.ts` segura os `.woff2` de `/_astro/` até a primeira pintura, no viewport móvel do Lighthouse (412 × 823, `deviceScaleFactor` 1,75), e reprova se um elemento visível muda 3 px ou mais na vertical quando as fontes chegam, o limite do Chrome na Layout Instability API (T-85). A `fixture-mdx` põe nesse viewport uma fórmula inline e outra em bloco, e um teste do mesmo arquivo exige as duas acima de 823 px, para a prova do KaTeX não sair dele (T-88). A `fixture-formulas` põe ênfase, negrito e código inline no primeiro parágrafo, e outro teste exige os três nesse parágrafo acima de 823 px (T-90). A medida é a posição, e não o `PerformanceObserver` de `layout-shift`, que não entregou entradas no Chromium do Playwright, nem no headless shell nem no canal `chromium`.
 

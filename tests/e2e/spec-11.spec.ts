@@ -82,8 +82,8 @@ async function pageRequests(page: Page, href: string): Promise<string[]> {
   return requested;
 }
 
-test.describe("CSP por rota [RNF-06, RNF-07]", () => {
-  test("rota sem notebook", async ({ page }) => {
+test.describe("CSP única, regra /* [RNF-06, RNF-07]", () => {
+  test("toda página", async ({ page }) => {
     const headersText = fs.readFileSync(path.resolve("dist/_headers"), "utf8");
     const posts = await publishedPosts(page);
     const artifactPaths = [
