@@ -36,7 +36,7 @@ Cerca com a linguagem. Se o autor quiser o nome do arquivo na barra, `title=<arq
 
 ## Fórmula
 
-`$…$` na linha e `$$…$$` em bloco. O teto do KaTeX está na SPEC §9. Se o autor pedir `\mathbf`, `\mathbb`, `\mathcal`, `\textit`, um operador grande inline (como `\sum`) ou um delimitador alto (`\left…\right`), pare e avise: isso espera a T-89.
+`$…$` na linha e `$$…$$` em bloco. O teto do KaTeX está na SPEC §9. `\sum` inline, `\mathbf` e `\mathbb` cabem no teto. Se o autor pedir `\mathcal`, `\textit`, um delimitador alto (`\left…\right`) ou outra família do KaTeX, pare e avise: outro arquivo de fonte pede tarefa nova.
 
 ## Imagem
 
