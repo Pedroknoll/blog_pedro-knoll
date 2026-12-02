@@ -196,6 +196,74 @@ describe("canWrite", () => {
       }),
     ).toBe(false);
   });
+
+  it("com VOTES_WRITE=preview, aceita o workers.dev com a Origin do mesmo host", () => {
+    for (const host of [
+      "pr-12-blog-preview.p-giacometo.workers.dev",
+      "blog-preview.p-giacometo.workers.dev",
+    ]) {
+      expect(
+        canWrite({
+          hostname: host,
+          host,
+          origin: `https://${host}`,
+          votesWrite: "preview",
+        }),
+      ).toBe(true);
+    }
+  });
+
+  it("com VOTES_WRITE=preview, recusa outro host, outra Origin e o http", () => {
+    const host = "pr-12-blog-preview.p-giacometo.workers.dev";
+    expect(
+      canWrite({
+        hostname: "pedroknoll.com",
+        host: "pedroknoll.com",
+        origin: "https://pedroknoll.com",
+        votesWrite: "preview",
+      }),
+    ).toBe(false);
+    expect(
+      canWrite({
+        hostname: "127.0.0.1",
+        host: "127.0.0.1:8787",
+        origin: "http://127.0.0.1:8787",
+        votesWrite: "preview",
+      }),
+    ).toBe(false);
+    expect(
+      canWrite({
+        hostname: host,
+        host,
+        origin: "https://pr-13-blog-preview.p-giacometo.workers.dev",
+        votesWrite: "preview",
+      }),
+    ).toBe(false);
+    expect(
+      canWrite({
+        hostname: host,
+        host,
+        origin: `http://${host}`,
+        votesWrite: "preview",
+      }),
+    ).toBe(false);
+    expect(
+      canWrite({
+        hostname: host,
+        host,
+        origin: null,
+        votesWrite: "preview",
+      }),
+    ).toBe(false);
+    expect(
+      canWrite({
+        hostname: "workers.dev.example.com",
+        host: "workers.dev.example.com",
+        origin: "https://workers.dev.example.com",
+        votesWrite: "preview",
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("isJsonContentType", () => {
@@ -283,6 +351,28 @@ describe("handleVotes", () => {
     expect(db.inserts).toBe(0);
     expect(db.rows).toHaveLength(0);
     expectApiHeaders(response);
+  });
+
+  it("no Worker de preview, o POST grava no D1 dele", async () => {
+    const url = "https://pr-12-blog-preview.p-giacometo.workers.dev/api/votes";
+    const db = fakeDb();
+    const env = { ...voteEnv(db, SALT), VOTES_WRITE: "preview" };
+    const response = await handleVotes(
+      postRequest(url, {
+        origin: "https://pr-12-blog-preview.p-giacometo.workers.dev",
+      }),
+      env,
+      NOW,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ slug: "artigo-um", votes: 1 });
+    expect(db.rows).toEqual([
+      {
+        ip_hash: await hashIp(SALT, ipKey(IP)),
+        slug: "artigo-um",
+        day: DAY,
+      },
+    ]);
   });
 
   it("responde 403 e 415 sem gravar", async () => {

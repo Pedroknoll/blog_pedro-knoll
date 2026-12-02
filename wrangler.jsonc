@@ -4,7 +4,7 @@
   "main": "./worker/index.ts",
   "compatibility_date": "2026-10-06",
   "workers_dev": true,
-  "preview_urls": true,
+  "preview_urls": false,
   "routes": [{ "pattern": "pedroknoll.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
@@ -20,4 +20,20 @@
       "migrations_dir": "migrations",
     },
   ],
+  "env": {
+    // Worker blog-preview: o preview dos PRs, com D1 e sal próprios.
+    "preview": {
+      "preview_urls": true,
+      "routes": [],
+      "vars": { "VOTES_WRITE": "preview" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "blog-votes-preview",
+          "database_id": "6e193f39-43ca-4a17-816b-c8e0628891da",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
+  },
 }
