@@ -327,15 +327,16 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
           NOTEBOOK_REF: ${{ github.event.pull_request.head.sha }}
 
+      # O Worker blog-preview tem D1 e sal próprios; o token só alcança ele.
       - name: Upload preview version
         id: upload
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          pnpm exec wrangler versions upload \
+          pnpm exec wrangler versions upload --env preview \
             --preview-alias "pr-${PR_NUMBER}" \
             --message "PR #${PR_NUMBER}" \
             2>&1 | tee wrangler-output.txt
@@ -379,6 +380,8 @@ jobs:
         api,
       ]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Os secrets de produção ficam só neste Environment, que só a main alcança.
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -400,7 +403,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm exec wrangler d1 migrations apply blog-votes --remote
+        run: |
+          set -euo pipefail
+          pnpm exec wrangler d1 migrations apply DB --remote --env=""
+          pnpm exec wrangler d1 migrations apply DB --remote --env preview
 
       - name: Deploy
         env:
@@ -418,4 +424,4 @@ jobs:
           umask 077
           trap 'rm -f "${secrets_file}"' EXIT
           node --input-type=module -e 'import { writeFileSync } from "node:fs"; writeFileSync(process.argv[1], JSON.stringify({ VOTE_IP_SALT: process.env.VOTE_IP_SALT }));' "${secrets_file}"
-          pnpm exec wrangler deploy --no-autoconfig --secrets-file "${secrets_file}"
+          pnpm exec wrangler deploy --env="" --no-autoconfig --secrets-file "${secrets_file}"

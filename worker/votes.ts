@@ -80,6 +80,13 @@ export function canWrite(input: {
       hostname === "pedroknoll.com" && input.origin === "http://pedroknoll.com"
     );
   }
+  if (input.votesWrite === "preview") {
+    // Só o Worker blog-preview tem esta var, e ele grava no D1 dele.
+    return (
+      hostname.endsWith(".workers.dev") &&
+      input.origin === `https://${input.host}`
+    );
+  }
   return (
     hostname === "pedroknoll.com" && input.origin === "https://pedroknoll.com"
   );
