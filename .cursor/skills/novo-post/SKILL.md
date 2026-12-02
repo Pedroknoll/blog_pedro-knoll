@@ -69,4 +69,4 @@ A trilha Post e a Definition of Done estão no `AGENTS.md`. Imprima este checkli
 
 ## Onde parar
 
-Criar ou mudar o `src/data/tags.ts`, um componente, o schema ou o CI não é post: é tarefa, e o post espera. Sem commit.
+Criar ou mudar um componente, o schema ou o CI não é post: é tarefa, e o post espera. Sem commit.

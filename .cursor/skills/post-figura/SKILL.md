@@ -23,7 +23,7 @@ As props do `Figure` estão na seção "Moldura" de `src/components/viz/AGENTS.m
 
 Cada figura fica em `figs/<Nome>.astro`, com o `Figure` e o desenho dentro, e recebe o número pela prop (`const { number } = Astro.props;`). O JSON de `data/` e o `.svelte` local, com o `client:visible`, se importam nesse arquivo. No MDX entram só o import e uma linha, onde o autor quiser: `<Nome number={n} />`.
 
-Não escreva o `Figure` nem SVG no MDX. O Prettier quebra cada `<text>` em linhas, o MDX faz de uma linha solta um `<p>`, e o `<p>` fecha o `svg` no navegador: a figura sai quebrada, e o CI não reprova. A fixture tem o `Figure` no MDX, sem `<text>`: ela serve de modelo para as props, não para o lugar.
+Não escreva o `Figure` nem SVG no MDX. O Prettier quebra cada `<text>` em linhas, o MDX faz de uma linha solta um `<p>`, e o `<p>` fecha o `svg` no navegador: a figura sai quebrada, e o `check:svg` reprova o build no CI. A fixture tem o `Figure` no MDX, sem `<text>`: ela serve de modelo para as props, não para o lugar.
 
 ```astro
 ---
@@ -46,7 +46,7 @@ const { number } = Astro.props;
 
 No modo island o `Figure` não leva `title`, `summary`, `name`, `width` nem `height`: isso fica no `.svelte`. Sem `client:load` e sem `client:only`. Sem `fetch`.
 
-Até 1.000 elementos SVG por figura. A guarda é `tests/e2e/viz.spec.ts`, em todo `[data-viz]` de post publicado. Um destaque em `accent` por figura (BRAND §9.8).
+Até 1.000 elementos SVG por figura. A guarda é `tests/e2e/viz.spec.ts`, em todo `[data-viz]` de post publicado. Um destaque em `highlight` por figura; `accent` nunca entra no `svg` (BRAND §9.8).
 
 O `data` do `Figure` é obrigatório. Numa ilustração sem números, o "Ver dados" descreve os elementos, com texto do autor.
 
@@ -72,7 +72,7 @@ const { number } = Astro.props;
 </Figure>
 ```
 
-Nas três, cor só pelas classes dos tokens (`fill-ink`, `stroke-accent`). Sem hex. `tests/unit/color-tokens.test.ts` não olha a pasta do post: a regra é desta skill e da revisão.
+Nas três, cor só pelas classes dos tokens (`fill-ink`, `stroke-highlight`). Sem hex. `tests/unit/color-tokens.test.ts` não olha a pasta do post: a regra é desta skill e da revisão.
 
 O mesmo desenho num segundo post vira primitiva em `src/components/viz/`. Isso é tarefa.
 
