@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 
 import Card from "~/components/ui/Card.astro";
+import VoteItems from "~/components/ui/VoteItems.astro";
 import { listItemOf } from "~/lib/reading-minutes";
 
 // Posts relacionados pelas tags (RF-18, T-26, BRAND §9.14): na coluna do
@@ -36,5 +37,6 @@ const items = await Promise.all(posts.map(listItemOf));
         </li>
       ))}
     </ul>
+    <VoteItems />
   </div>
 </section>

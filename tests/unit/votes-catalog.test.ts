@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { selectPublished } from "../../src/lib/published";
-import { catalogFromPosts, listCatalog } from "../../src/lib/votes-catalog";
+import {
+  catalogFromPosts,
+  listCatalog,
+  type CatalogEntry,
+} from "../../src/lib/votes-catalog";
 
 describe("catalogFromPosts", () => {
   it("lista os ids recebidos, em ordem e sem repetir", () => {
@@ -59,15 +63,7 @@ describe("listCatalog", () => {
     const json = listCatalog(posts, false);
     expect(json.includes("<")).toBe(false);
     expect(json).toContain("\\u003c");
-    const parsed = JSON.parse(json) as {
-      slug: string;
-      title: string;
-      description: string;
-      date: string;
-      kind: string;
-      minutes: number;
-      tags: string[];
-    }[];
+    const parsed = JSON.parse(json) as CatalogEntry[];
     expect(parsed).toEqual([
       {
         slug: "novo",

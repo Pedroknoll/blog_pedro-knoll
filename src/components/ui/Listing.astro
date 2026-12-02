@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 
 import Card from "~/components/ui/Card.astro";
+import VoteItems from "~/components/ui/VoteItems.astro";
 import { minutesReadOf } from "~/lib/reading-minutes";
 
 // Faixas `/ RECENTES` e `/ PROTÓTIPOS` da home (T-125). As listas inteiras
@@ -43,3 +44,4 @@ const titles = layout === "prototype";
     </li>
   ))}
 </ul>
+<VoteItems />

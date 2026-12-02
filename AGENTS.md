@@ -77,7 +77,7 @@ src/lib/viz/            geometria pura
 src/components/marimo/  Notebook.astro, o botão do caderno (AGENTS.md próprio, criado antes da T-18; seções 9.6–9.7)
 src/integrations/headers.ts   gera dist/_headers no build (uma CSP, na regra /*)
 src/integrations/pagefind.ts  indexa dist/blog/*/index.html no fim do build (T-22)
-src/lib/                getPublishedPosts, readingTime, seo, votes-catalog, votes-client, ranking, home-lists, novo, tag-filter, reading-list, search, post-toc, share, post-actions, list-order, related, og, og-image, lighthouse-scope, giscus, post-comments, newsletter, newsletter-client
+src/lib/                getPublishedPosts, readingTime, seo, votes-catalog, votes-client, votes-dom, votes-format, ranking, home-lists, novo, tag-filter, reading-list, search, post-toc, share, post-actions, list-order, related, og, og-image, lighthouse-scope, giscus, post-comments, newsletter, newsletter-client
 src/pages/api/catalogo.json.ts   catálogo dos posts publicados; o público recebe 404 (T-121)
 worker/                 Worker só para /api/* (T-121)
 giscus.json             origens que podem embutir as discussões dos comentários (T-28)

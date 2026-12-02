@@ -46,6 +46,7 @@ import { ORDERS } from "~/lib/list-order";
     type OrderRow,
   } from "~/lib/list-order";
   import { loadVotes, type VoteMap } from "~/lib/votes-client";
+  import { itemSlug } from "~/lib/votes-dom";
 
   type Row = OrderRow & { node: HTMLElement };
 
@@ -69,7 +70,7 @@ import { ORDERS } from "~/lib/list-order";
         {
           node: child,
           index,
-          slug: child.dataset.slug ?? "",
+          slug: itemSlug(child),
           date: child.dataset.date ?? "",
         },
       ];
