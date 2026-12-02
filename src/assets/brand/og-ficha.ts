@@ -7,6 +7,6 @@ export const OG_COLORS = {
   muted: "#5E5345",
   accent: "#1F4B7A",
   line: "rgba(60,40,20,0.16)",
-  grid: "rgba(31,75,122,0.03)",
-  gridStrong: "rgba(31,75,122,0.065)",
+  grid: "rgba(42,33,24,0.03)",
+  gridStrong: "rgba(42,33,24,0.065)",
 } as const;
