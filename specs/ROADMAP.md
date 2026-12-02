@@ -11,6 +11,7 @@ A ordem de implementação do blog. O **quê** está em `SPEC.md`; aqui ficam as
 5. Se a tarefa revelar trabalho novo, adicione uma tarefa nova com o próximo ID livre; não amplie a tarefa atual.
 6. O PR que cumpre o último critério de um gate também muda a linha **Status do gate** para `aprovado (AAAA-MM-DD)`.
 7. Quando uma fase não tiver tarefa aberta, a linha de cada tarefa fechada dela vai, sem mudança, para `specs/arquivo/`, como na T-107 e na T-139; a entrada de handoff fica no [Registro de handoff](#registro-de-handoff) enquanto uma tarefa aberta depender dela.
+8. A revisão da SPEC feita por uma tarefa fica no handoff e no PR, e não no topo da SPEC, desde a T-146. Uma decisão nova do autor entra numa linha da tabela "Decisões" da §2 e muda o requisito no mesmo PR.
 
 Posts não são tarefas e não entram aqui: seguem a trilha Post do AGENTS.md (RNF-14).
 
@@ -58,6 +59,7 @@ Sem ordem entre elas: a T-30 se fizer sentido, e a T-137 pelo gatilho dela.
 | T-142 | Limites dos votos no Worker: o teto diário de 20 votos novos passa a contar a rede (o prefixo /48 do IPv6 ou o IPv4 inteiro), e cada /64 continua valendo um voto por post; o hash passa a HMAC-SHA-256 sobre a chave do IP em grupos hex; o GET lê um total por post (`vote_totals`, migração 0002); o POST recusa sem ler o corpo sem `Content-Length` ou acima de 1 KB. Tarefa completa; prova: os testes unitários (agora sobre o SQLite do Node, com as migrações reais) e de API. Fora: Turnstile, regra no painel, teto para o IPv4 por /24 e cache da API | RF-25, RNF-10, RNF-11 | T-141 | concluída |
 | T-143 | Avisos do `pnpm audit` nas ferramentas de dev: o `pnpm audit` termina sem aviso. Sobem o `eslint`, o `typescript-eslint` e o `eslint-plugin-astro` na faixa atual, e o `cross-spawn` e o `proxy-agent` por `pnpm update`; o `glob` do `linkinator` e o `ws` do `miniflare` entram por `overrides`. Tarefa leve; prova: o `pnpm audit` limpo e o CI verde. Fora: versão maior de qualquer ferramenta e subir o `wrangler` | §9 | — | concluída |
 | T-145 | Skills e AGENTS consistentes: o destaque das figuras em `highlight` na skill `post-figura` e no exemplo da SPEC §8; a skill `post-prosa` com o teto atual do KaTeX; o `src/data/tags.ts` sai da SPEC §6 e da skill `novo-post`; os dois AGENTS e a skill dizem o mesmo lugar para os dados da figura. Tarefa leve, só docs; prova: o CI verde | RF-09, §6, §8, §9 | — | concluída |
+| T-146 | Arquivar o histórico da SPEC: as revisões do topo, de 18/11 a 02/12/2026, e o texto das decisões Q1 a Q24 vão sem mudança para `specs/arquivo/`; a §2 fica com as premissas e uma linha por decisão, com o estado; a regra entra no "Como usar" e no AGENTS. Tarefa leve, só docs; prova: o texto movido sai igual (`diff` no PR) e o CI verde | RNF-12 | — | concluída |
 
 ## Registro de handoff
 
@@ -77,3 +79,4 @@ As entradas das Fases 0 a 3 estão em `specs/arquivo/`, em ordem de fechamento: 
   Os testes unitários usam o `node:sqlite` com as migrações de `migrations/`: uma migração nova entra neles sem mudar o falso. A 0002 é compatível com o Worker anterior; o D1 de preview só a recebe no merge, e até lá o voto do preview do PR falha.
 - **T-143** (2026-12-02, `t-143-dependencias-dev`): O `pnpm audit` termina sem aviso; os dois `overrides` novos (`linkinator>glob`, `miniflare>ws`) e quando saem estão no `AGENTS.md`, na armadilha do pnpm.
 - **T-145** (2026-12-02, `t-145-skills-consistentes`): Os dados da figura se importam no `figs/<Nome>.astro`, nos dois AGENTS e na skill; a página de tag usa só o slug, e um rótulo ou descrição por tag pede tarefa com RF.
+- **T-146** (2026-12-02, `t-146-arquivar-spec`): Só docs. A SPEC não tem mais revisões no topo, e a §2 tem uma linha por Q com o estado; o texto delas está em `specs/arquivo/` (`spec-revisoes-2026-11-18-a-2026-12-02.md`, `spec-decisoes-2026-10-06-a-2026-11-25.md`), e o item 8 do "Como usar" diz para onde vai a revisão.
