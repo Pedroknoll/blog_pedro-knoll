@@ -2,59 +2,7 @@
 
 Oct 6, 2026 · @Pedro Knoll · revisado em 02/12/2026
 
-**Revisão 2 de 02/12/2026:** a T-142 muda o voto no Worker. O teto diário de 20 votos novos passa a contar a rede (o prefixo /48 do IPv6 ou o IPv4 inteiro), e cada /64 continua valendo um voto por post. O hash passa a HMAC-SHA-256 com o `VOTE_IP_SALT` como chave, sobre a chave do IP em grupos hex. O GET lê um total por post, na tabela `vote_totals`, e o POST recusa sem ler o corpo que vem sem `Content-Length` ou acima de 1 KB. Mudam o RF-25, o RNF-10, o RNF-11 e a árvore da §9.
-
-**Revisão de 02/12/2026:** a T-141 registra no RNF-11 a guarda do voto: o hash fica sem prazo e o `VOTE_IP_SALT` não é trocado, para o RF-25 seguir valendo como um voto por par. Muda o RNF-11.
-
-**Revisão de 01/12/2026:** a T-140 separa o preview da produção. O preview dos PRs passa a ser o Worker `blog-preview` (o `env.preview` do `wrangler.jsonc`), com o D1 `blog-votes-preview` e um `VOTE_IP_SALT` próprios, e o voto grava ali, para o autor testar o botão no preview. O job `preview` usa um token que só alcança esse Worker (escopo Specified Workers, papel Editor), e o `deploy` roda no GitHub Environment `production`, o único com o token de produção. O sal de produção fica só no Worker `blog`, que o mantém entre deploys, e sai do GitHub. O Worker `blog` deixa de ter Version URL (`preview_urls: false`). Mudam o ADR-04, o RF-25, o RNF-11 e a §10.
-
-**Revisão 2 de 30/11/2026:** a T-138 põe a mensagem de sucesso no card da newsletter (RF-24). Com JavaScript, um script do próprio site envia o form por `fetch` a `https://app.kit.com/forms/10260766/subscriptions`, com `Accept: application/json` e sem credencial; medido na tarefa, o Kit responde 200 JSON com `access-control-allow-origin: *` e `status` `success` ou `failed`. No sucesso, a mensagem do site ocupa o card inteiro, na cor `success` (o verdete da BRAND); fora dele, ou sem JavaScript, fica o envio normal. O `connect-src` passa de `'self'` a `'self' https://app.kit.com` (RNF-06, aprovado pelo autor); o `form-action` não muda. Mudam o RF-24, o RNF-02, o RNF-06, a §10 e a §11.
-
-**Revisão de 30/11/2026:** a T-116 entrega a newsletter no Kit (RF-24). O formulário do próprio site posta em `https://app.kit.com/forms/10260766/subscriptions`, sem o script do Kit, no post depois do apêndice e antes dos relacionados (pedido do autor, que muda a ordem da Q22 item 7) e na home depois das faixas; o Kit responde 302 para `https://app.kit.com/forms/success`, na mesma origem, medido na tarefa. O `form-action` passa de `'none'` a `https://app.kit.com` (RNF-06). A página `/inscricao-confirmada/` entra na árvore da §9, fora do sitemap. Mudam o RNF-06, a §9, a §10 e a §11.
-
-**Revisão 4 de 27/11/2026:** a T-28 entrega os comentários pelo Giscus (RF-19). Pelas decisões do autor, sem as reações do giscus (o voto é o RF-25), o script é do próprio site, sem o `client.js` do giscus; a única origem nova da CSP é `frame-src https://giscus.app`, e o `script-src`, o `style-src` e o `check:js` não mudam. As discussões ficam na categoria `Comentários`, do tipo Announcement, com o slug do post como termo. O widget usa os temas embutidos `noborder_light` e `noborder_dark`. A seção fica depois dos relacionados. Mudam o RF-19, o RNF-06, a árvore da §9, a §10 e a §11. A forma está na BRAND §9.14.
-
-**Revisão 3 de 27/11/2026:** a T-95 passa as fontes para arquivos locais em `src/assets/fonts/` (`fontProviders.local()`), com os mesmos bytes que o Fontsource 5.3.0 servia, e `/_astro/fonts/:file` ganha `Cache-Control: public, max-age=31536000, immutable` (RNF-01): o Astro nomeia a fonte local pelo hash do conteúdo, e não da URL. As faces, o preload, o `font-display` e os tetos de fontes não mudam. Mudam as fontes da §9 e o "Cache na edge" da §10.
-
-**Revisão 2 de 27/11/2026:** a T-86 faz o Lighthouse medir só o que o PR pode ter mudado, a pedido do autor: com o diff só em pastas de post publicado, a home e esses posts, sem as fixtures; com qualquer outra mudança, tudo. As 5 execuções e os tetos do RNF-01 não mudam. Mudam o RNF-01, o RNF-14, a árvore da §9, os passos 5 e 8 da §10 e a §11.
-
-**Revisão de 27/11/2026:** a T-136 dá reserva métrica às três famílias do KaTeX admitidas na T-89 (`KaTeX_Size1`, `KaTeX_Main-Bold` e `KaTeX_AMS-Regular`): `\sum` inline, `\mathbf` e `\mathbb` podem ficar no primeiro viewport sem deslocar o texto quando a fonte chega (RNF-01). Mudam a §9 e a descrição da `fixture-mdx`.
-
-**Revisão 3 de 26/11/2026:** a pedido do autor, de `lg` em diante, o índice preso fica a 3rem do topo da tela (era 7,5rem), o mesmo respiro do bloco de voto e compartilhar até a borda de baixo (RF-26, BRAND §9.3). Feito no PR da T-117, fora do escopo dela.
-
-**Revisão 2 de 26/11/2026:** a T-117 troca as referências por citações com tipo, a pedido do autor: o campo `references` vira `citations`, com tudo o que o post cita, direta ou indiretamente (como as menções do blog do Hugging Face), e um `type` obrigatório (`model`, `dataset`, `paper`, `article`, `course`, `video`); o `[@chave]` fica opcional e sai a falha `Referência não citada`; a lista sai agrupada por tipo, com o número contínuo pelos grupos. A faixa `sheet` de largura inteira sai: o apêndice e as citações ficam abaixo do corpo, na coluna do texto. Mudam o RF-04, a Q22 item 7 e a §6. A forma está na BRAND 1.43.
-
-**Revisão de 26/11/2026:** a T-133 entrega a ordenação das listas inteiras (RF-02), com critérios, forma e URL decididos com o autor: um `select` nativo `Ordenar por` à direita do rótulo `/ LISTAGEM` em `/blog/`, `/artigos/`, `/prototipos/` e `/tags/<tag>/`, com `Mais recentes` (o padrão), `Mais antigos` e `Mais votados`, gravado em `?ordem=`; o autor tirou a ordem por tempo de leitura. Em `/mais-votados/`, a ordem é o ranking, sem controle. A forma está na BRAND 1.42.
-
-**Revisão 5 de 25/11/2026:** a T-130 entrega o bloco de voto e compartilhar (RF-23) e absorve a T-115. Pelas decisões do autor, os quatro links ficam numa linha, em caixa normal, o bloco some ao voltar ao topo e o índice para 40 px acima dele no fim do texto; aparece também quando o fim do texto entra na tela, porque num post curto o filete do cabeçalho pode nunca sair; sem JavaScript, de `lg` em diante, fica logo abaixo do índice. Muda o RF-23. A forma está na BRAND 1.41.
-
-**Revisão 4 de 25/11/2026:** a T-129 entrega o índice do post (RF-26). A pedido do autor, o topo do índice fica na altura do começo do texto, logo abaixo do filete do cabeçalho, e não na do primeiro h2; mudam o RF-26 e a Q23 item 9. Até a T-130, o voto fica abaixo do índice, na lateral. A forma está na BRAND 1.43.
-
-**Revisão 3 de 25/11/2026:** a T-128 entrega o cabeçalho do post da Q23 item 5 e reescreve o RF-04 (decisão 1A): o título, a linha fina, a linha de metadados e as tags na coluna do texto, fechados por um filete em tinta; saem a tabela da lateral, o rótulo `/ ARTIGO` ou `/ PROTÓTIPO`, a linha Tipo só para leitor de tela e o título acima da lateral ao rolar. A forma está na BRAND 1.39.
-
-**Revisão 2 de 25/11/2026:** a T-131 registra a Q24, pedido do autor: as listas inteiras (`/blog/`, `/artigos/`, `/prototipos/`, `/tags/<tag>/`) e `/mais-votados/` ganham uma lateral com o h1, a contagem e o filtro, e a lista fica sob o rótulo `/ LISTAGEM`; o item traz a data, o título, a descrição, o tempo de leitura e os votos (só com 1 ou mais), com a miniatura em `/prototipos/`, e substitui ali a Q23 item 3. A Comece aqui fica com o item de Recentes. Mudam a §2, o RF-02 e o RF-14. A forma está na BRAND 1.38.
-
-**Revisão de 25/11/2026:** a T-126 registra a Q23, as decisões dos mockups da home e da página do post. Mudam agora a §2, a nota do RF-05, o RF-23 (voto e compartilhar num bloco da lateral), o RF-26 (índice do post, novo) e a §11. O RF-25 muda na T-127, o RF-01 na T-125, o RF-04 na T-128, e o RF-02, o RF-14 e a §6 na T-131 (decisão 1A). A forma está na BRAND 1.36.
-
-**Revisão 3 de 24/11/2026:** a T-22 entrega a busca. O Pagefind 1.6.0 (Component UI, desde a 1.5) indexa só o corpo dos posts. O `script-src` do site todo inclui `'wasm-unsafe-eval'`. A forma está na BRAND §9.12.
-
-**Revisão 2 de 24/11/2026:** a T-114 entrega `/comece-aqui/`. O texto é o MDX `src/content/comece-aqui.mdx`; as listas misturam posts publicados e links `https:` pelo `ReadingList`. A forma está na BRAND §9.15.
-
-**Revisão de 24/11/2026:** a T-124 entrega o filtro por tag nas quatro listas, gravado em `?tag=`, e o total no `Todos` da home. A forma está na BRAND §9.2 e §9.12.
-
-**Revisão de 23/11/2026:** a T-123 entrega as três faixas da home e as listas inteiras; saem a paginação, `/page/n/` e `/tipos/`. O `Todos` da home passa a mostrar o total da lista na T-124. A forma está na BRAND §9.2.
-
-**Revisão 3 de 19/11/2026:** a T-120 tira `folio`, `level` e `featured` do schema. O `kind` passa a `article` e `prototype` (Artigo e Protótipo, slugs `artigos` e `prototipos`). O card fica sem fólio e sem nível, e a home sem destaque. De `lg` em diante, a lateral abre com `/ ARTIGO` ou `/ PROTÓTIPO` e a coluna do texto fica só com o filete, alinhado ao da lateral; abaixo de `lg`, o tipo é a primeira linha da tabela. O `updatedDate` continua no schema, no JSON-LD e no `og:updated_time`, e sai da lateral.
-
-**Revisão 2 de 19/11/2026:** a T-119 grava a forma da Q22 na BRAND 1.29 (§0, §1, §4, §6, §7, §8, §9.1 a §9.3, §9.12 a §9.14, §10 e §11). O RF-15, o RF-16 e o RF-25 passam a apontar essa forma. O RF-01, o RF-02 e o RF-04 mudam com o código, na T-120 e na T-123.
-
-**Revisão de 19/11/2026:** a T-118 registra a Q22; requisitos já entregues mudam com o código (decisão 1A), cada um na tarefa do handoff.
-
-**Revisão 2 de 18/11/2026:** a T-109 registra a Q21, a revisão visual da Fase 4: as listas `/artigos/` e `/prototipos/`, as páginas de tema, a home sem destaque, o filtro só por tema, a busca nas listas, a rota `/comece-aqui/`, o fim do post e a imagem OG; a forma fica na BRAND (§7, §8, §9 e §11). Mudam a §2 e os critérios do RF-14, do RF-15, do RF-23 e do RF-24; o RF-01, o RF-02, o RF-04, o RF-12 e a §6 mudam com o código, na T-110 e na T-111.
-
-**Revisão de 18/11/2026:** a T-106 registra a Q20, as decisões da Fase 4 depois do lançamento: o `kind` passa a Artigo e Protótipo, o tema vira campo obrigatório sem lista prévia, e entram a página "Comece aqui", o filtro, a busca com Pagefind, o compartilhar e a newsletter. Saem o link "Editar no GitHub", o embed de iframes e a reavaliação do modo inline; o i18n fica para a próxima fase. Mudam a §1, a §2, a §3, a §5, a §8 e a §9.
-
-As revisões anteriores estão em `specs/arquivo/spec-revisoes-2026-11-10-a-2026-11-17.md` (da Revisão 5 de 10/11/2026 à Revisão 5 de 17/11/2026) e em `specs/arquivo/spec-revisoes-ate-2026-11-10.md` (até a Revisão 4 de 10/11/2026).
+As revisões da SPEC estão em `specs/arquivo/`: `spec-revisoes-2026-11-18-a-2026-12-02.md` (da Revisão de 18/11/2026 à Revisão 2 de 02/12/2026), `spec-revisoes-2026-11-10-a-2026-11-17.md` (da Revisão 5 de 10/11/2026 à Revisão 5 de 17/11/2026) e `spec-revisoes-ate-2026-11-10.md` (até a Revisão 4 de 10/11/2026). Desde a T-146, a revisão de uma tarefa fica no handoff do ROADMAP e no PR.
 
 ## 1. Visão geral
 
@@ -93,9 +41,9 @@ Este documento é a fonte de verdade da implementação (spec-driven): cada requ
 - JavaScript inicial ≤ 50 KB (gzip) em post sem islands.
 - Caderno marimo interativo em ≤ 10 s em desktop banda larga, no molab (T-97: 6,9 s de mediana no `/wasm`).
 
-## 2. Premissas e decisões em aberto
+## 2. Premissas e decisões
 
-A spec parte de seis premissas; as respostas de 06/10, 09/10, 14/10, 22/10, 09/11, 10/11, 16/11, 17/11, 18/11, 19/11 e 25/11 já estão incorporadas, e nenhuma decisão segue em aberto.
+A spec parte de seis premissas. As decisões do autor, de Q1 a Q24, têm uma linha cada abaixo, com o estado; nenhuma segue em aberto.
 
 ### Premissas assumidas
 
@@ -110,105 +58,37 @@ A spec parte de seis premissas; as respostas de 06/10, 09/10, 14/10, 22/10, 09/1
 | P6  | Gerenciadores: pnpm (JS) e uv (Python)                                                | O uv roda o `data/build.py` dos posts, o `marimo check` e o export da sessão dos cadernos (§7, §8)                                                  | —                                              |
 
 
-### Decisões de 06/10/2026
+### Decisões
 
-- [x] **Q1 — Notebooks:** os dois modos, `inline` e `iframe`, foram a decisão de 06/10. Substituída em 14/10/2026: o modo inline foi adiado e o blog fica só com iframe (ver decisões de 14/10).
-- [x] **Q2 — Autores:** autor único; sem collection `authors` nem páginas de autor (seção 6).
-- [x] **Q3 — Comunidade:** fora do sprint 01; Giscus entra na Fase 4 do roadmap.
-- [x] **Q4 — Ambientes:** sem staging; só preview por PR e produção.
-- [x] **Q4b — Domínio:** decidida em 17/11/2026 (T-27). O blog fica na raiz `pedroknoll.com`, registrado na HostGator, com a zona na Cloudflare, na mesma conta do Worker. O Worker `blog` responde nela por Custom Domain, declarado no `wrangler.jsonc` (`routes` com `custom_domain: true`), e o token do CI ganha Workers Routes Write só nessa zona. O `www.pedroknoll.com` redireciona para a raiz por regra da zona. O `workers.dev` continua no ar (`workers_dev: true`), com `X-Robots-Tag: noindex`. O HSTS preload fica para depois.
-- [x] **Q5 — Hospedagem:** Workers com Static Assets (P2 confirmada).
-- [x] **Q6 — Volume:** blog pessoal, bem abaixo de 1.000 posts; build e paginação atuais bastam.
-- [x] **Q7 — Notebooks pesados:** sim; implicações e estratégias na seção 7.
+O texto de cada decisão, com a data, está em [`specs/arquivo/spec-decisoes-2026-10-06-a-2026-11-25.md`](arquivo/spec-decisoes-2026-10-06-a-2026-11-25.md). Onde a tabela e uma seção normativa discordarem, vale a seção. Uma decisão nova entra aqui numa linha e muda o requisito no mesmo PR.
 
-### Decisões de 09/10/2026
-
-- [x] **Q8 — Versão do Astro:** Astro 7 com o processador `unified()` (ADR-01 revisado). O Astro 6 está em `specs/adr/ADR-01-v1-astro-6.md`.
-- [x] **Q9 — Notebook inline:** em 09/10, declarado como `{ mode: inline }`, sem `src`. Substituída em 14/10/2026: o modo inline foi adiado (ver decisões de 14/10).
-- [x] **Q10 — Rota de paginação:** ficava `/page/2`, a única rota fora do pt-BR. A T-123 remove a paginação e a rota; `/page/n/` responde 404, sem `_redirects`.
-
-### Decisões de 14/10/2026
-
-- [x] **Q11 — Notebook inline adiado:** o modo inline fica adiado por custo de manutenção (T-03, `specs/spikes/T-03-mdx-marimo.md`). O blog segue só com notebooks marimo em iframe (`marimo export html-wasm`). Reavaliar quando o mdx-marimo chegar a 0.1, ou quando houver uma opção pública para controlar Python e projeto no build (T-32). Substituída em 09/11/2026 pela Q14.
-
-### Decisões de 22/10/2026
-
-- [x] **Q12 — Identidade:** a identidade visual e verbal está em `specs/BRAND.md`. Em conflito de comportamento, a SPEC ganha. Tags no lugar de temas; o tempo do post é só o `minutesRead` (o `benchMinutes` saiu na T-62); imagem OG só quando não há capa; newsletter fora da v1; sem `dark:` nos componentes; chaves de frontmatter em inglês; `kind` no enum inglês (`concept`, `tutorial`, `lab`, `playbook`). A parte sobre tipos, temas e newsletter foi substituída pela Q20.
-
-### Decisões de 09/11/2026
-
-- [x] **Q13 — Escada e primitivas em dois modos:** no artigo, o degrau mais baixo que explica o conceito: 0 texto e fórmula, 1 figura estática (SVG no build, 0 JS), 2 figura em passos (Anterior/Próximo, no lugar de GIF), 3 explorável (island Svelte com `client:visible` e dados pré-calculados). Fora do artigo: 4 notebook marimo e 5 GPU (`gpuUrl`). O mesmo componente de `src/components/viz/` sem `client:*` é a figura estática e com `client:visible` é o explorável.
-- [x] **Q14 — Notebook em página própria:** `marimo export html-wasm` é a página inteira em `/notebooks/<slug>/<nome>/`. A barra do lab do post leva a ela ("Abrir no marimo"); "Abrir no Colab" só com `gpuUrl`. Sem iframe, sem pôster e sem "Ativar interatividade" no post. Substitui a Q11.
-- [x] **Q15 — RF-08 só para leves no lançamento:** o RF-08 continua Must, só para `compute: browser`. Notebooks pesados (T-17, T-33) ficam para depois do lançamento; até lá, treino pesado só pelo `gpuUrl`.
-
-### Decisões de 10/11/2026
-
-- [x] **Q16 — Lançamento pronto para conteúdo:** o foco passa de construir o blog para produzir conteúdo. O Gate 3 exige que um post seja escrito, revisado e publicado sem mudar arquivo fora da pasta dele (RNF-14). Testes de funcionalidade rodam na fixture (T-39); checagens de qualidade (Lighthouse, axe, links, JS por página) rodam em todo post publicado (T-77); cada post com dados tem o próprio script (T-79); a skill `novo-post` do Cursor é o guia do autor (T-80). O RF-08 segue Must para `compute: browser` (Q15), e a CSP do site sai antes da dos notebooks (T-16 e T-82).
-- [x] **Q17 — Should e Could depois do lançamento:** RF-13 a RF-18 não bloqueiam o Gate 3; T-22 a T-26 vão para a Fase 4. O RF-22, Should, já foi entregue (T-47).
-
-### Decisões de 16/11/2026
-
-- [x] **Q18 — Caderno como complemento, aberto no molab:** qualquer post pode ter um ou mais cadernos marimo, e nenhum é obrigatório; o tipo `lab` sai (os tipos são `concept`, `tutorial` e `playbook`). O autor chama o componente `Notebook` no MDX onde quiser (`<Notebook src="./notebooks/<nome>.py" />`); um post com caderno é `.mdx`. O caderno abre no molab, o serviço gratuito da marimo, a partir do arquivo no GitHub: no navegador (`/wasm`) por padrão e no servidor, com GPU, com o atributo `gpu`. O blog não exporta nem hospeda caderno. Substitui a Q14 e a Q15. A T-97 confere o molab; se ele falhar, o export próprio volta em tarefa nova, mudando só o link do componente.
-- [x] **Q19 — O molab depois da T-97** (`specs/spikes/T-97-molab.md`; atualiza o que a Q18 diz do servidor): o caderno abre no navegador (`/wasm`) por padrão, sem login; na T-97, ficou interativo em 6,9 s de mediana. Com `gpu`, o link leva à prévia estática do molab; de lá, o leitor com conta no molab clica em "Run it now" e "Run on server" e escolhe a GPU no painel Compute. Na T-97, a página de login mostrou "Join waitlist"; logado, o caderno leve subiu no servidor em 1 de 3 rodadas, e o pesado rodou com a GPU na única rodada feita. Os dados do caderno ficam na pasta dele e se leem com `mo.notebook_dir()` ou caminho relativo; `mo.notebook_location()` não lê no `/wasm`. O molab não aplica o `css_file` do caderno: sem `pk.css`. O molab não abre caderno de branch com `/` no nome, nem com `%2F`, e o link quebra quando o branch é apagado; o link do preview nesse caso é decisão da T-18.
-
-### Decisões de 18/11/2026
-
-- [x] **Q20 — Fase 4 depois do lançamento** (T-106; substitui a parte da Q12 sobre tipos, temas e newsletter; a Q21 decide a forma e ajusta os itens 3, 5 e 6). Substituída em 19/11/2026 pela Q22 onde discordar:
-  1. **Tipo:** o `kind` passa a `article` e `prototype` (Artigo e Protótipo), um por post. É classificação: os dois podem ter caderno no molab, sem layout próprio, e cada tipo tem lista própria, com as rotas decididas na T-109. Saem `concept`, `tutorial` e `playbook` (T-110).
-  2. **Tema:** campo `theme`, obrigatório, um por post, sem lista prévia. O frontmatter guarda o nome visível, e o build gera o slug a partir dele; duas grafias com o mesmo slug quebram o build. Não há arquivo central de rótulos: um tema novo não muda arquivo fora da pasta do post (RNF-14) (T-110).
-  3. **Destaque:** o campo `featured` continua no schema, e os posts deixam de usá-lo.
-  4. **Card:** o tema aparece no lugar do tipo. O card mostra fólio, data, título, tema, nível e tempo de leitura, sem o resumo. A forma sai da T-109 (T-111).
-  5. **Filtro:** selects de tema e de tag nas listas completas, sem paginação, por script do próprio site, com a escolha gravada na URL. Sem JavaScript, a lista inteira e os links das páginas de tag (T-112).
-  6. **Busca:** Pagefind, que pede `wasm-unsafe-eval` onde a busca roda. O lugar da busca (página própria, as listas ou o header) e a CSP que ele pede se decidem na T-109 e na T-22.
-  7. **Comece aqui:** página com estrutura a definir na T-114. Substitui a página Sobre e o "Editar no GitHub" (T-114).
-  8. **Compartilhar:** no fim do post: X, LinkedIn e e-mail por links, e "copiar link" (T-115).
-  9. **Relacionados:** pelo tema, com as tags para desempatar (T-26).
-  10. **Newsletter:** entra no escopo, com Beehiiv ou Kit, escolhido na T-116.
-  11. **Header e footer:** revistos na T-109 e implementados na T-113.
-  12. **Fontes e marca:** a Caveat sai (T-108); os símbolos da marca que o site não usa ficam em `src/assets/brand/`; o nível continua no card e no post; o `author.avatar` fica; o uso dele é a T-125.
-  13. **Saem:** o embed de iframes (RF-20, T-29) e a reavaliação do modo inline do mdx-marimo (T-32). O i18n (T-30) fica para a próxima fase. O HSTS preload não entra; reavaliar se o domínio ganhar subdomínios ou e-mail.
-- [x] **Q21 — Revisão visual da Fase 4** (T-109; a forma está na BRAND §7, §8, §9.1 a §9.3, §9.9, §9.12 a §9.14, §10 e §11). Substituída em 19/11/2026 pela Q22 e em 25/11/2026 pela Q23 onde discordar:
-  1. **Listas:** `/artigos/` e `/prototipos/`, cada uma inteira, por data, sem paginação; um tipo sem post publicado não tem página. Cada tema tem a sua página, `/temas/<slug>/`, sem página `/temas/`, com seções por tipo quando tem os dois. A barra "Filtrar por tipo" e as páginas `/tipos/` saem (T-111).
-  2. **Home:** a saudação e todos os posts, dos dois tipos, paginados (RF-03 sem mudança). Sem destaque: o `featured` fica no schema, sem efeito (ajusta o item 3 da Q20). A saudação fica só na home.
-  3. **Card:** sem resumo e sem tipo; o tema, sem link, é cortado com reticências quando não cabe (T-111).
-  4. **Tipos:** sem cor, com ícone: a folha para Artigo e o frasco para Protótipo, só parados. O topo do texto do post diz `/ ARTIGO` ou `/ PROTÓTIPO` (T-110). A lateral do post ganha a linha Tema, com link para a página do tema (T-111).
-  5. **Filtro:** só por tema, num `select`, nas duas listas; sem filtro por tag (substitui essa parte do item 5 da Q20). Sem JavaScript, a lista inteira e os links das páginas de tema (T-112).
-  6. **Busca:** nas duas listas, junto do filtro; procura só no tipo da lista e respeita o tema. O `wasm-unsafe-eval` vai só para `/artigos/` e `/prototipos/` (T-22; decide o lugar do item 6 da Q20).
-  7. **Header e footer:** no header, `Comece aqui`, `Artigos` e `Protótipos`, e o controle de tema com o sol e a lua (T-113, T-114, T-24); no footer, o nome, o ano, RSS, GitHub e LinkedIn (T-113).
-  8. **Comece aqui:** em `/comece-aqui/` (T-114).
-  9. **Fim do post:** texto, compartilhar, apêndice, relacionados e newsletter, nessa ordem (T-115, T-26, T-116). A newsletter fica no fim do post; outro lugar, se houver, sai da T-116. Sai da BRAND o convite para abrir uma issue no fim do post.
-  10. **Imagem OG:** a ficha da BRAND §11, com fólio, tipo, título, tema, nível, assinatura e domínio (T-23).
-
-### Decisões de 19/11/2026
-
-- [x] **Q22 — Refatoração da Fase 4** (T-118; substitui a Q20 e a Q21 onde discordar). Substituída em 25/11/2026 pela Q23 onde discordar:
-  1. **Modelo:** saem `folio`, `level`, `featured` e o campo `theme`, que não entra. O `kind` passa a `article` e `prototype` (Artigo e Protótipo). Os dois posts publicados, hoje `concept`, viram `article`. O rascunho `2026-10-rascunho-de-teste` vira `prototype`. A `fixture-md` vira `prototype` e as outras três fixtures ficam `article`. A prova de tipo só com rascunho é um teste do Vitest; o cenário "Rascunhos" da §11 continua no E2E só para o post. Entram a folha e o frasco, em tinta. Na T-120, o topo da lateral diz `/ ARTIGO` ou `/ PROTÓTIPO`, e a coluna do texto fica só com o filete, alinhado ao da lateral. A palavra "fólio" sai; o post é "post" (T-120).
-  2. **Card e destaque:** o card de produção perde o fólio e o nível, e a home perde o destaque. O RF-01 muda nesse ponto na T-120. O resto do RF-01, as três listas, muda na T-123.
-  3. **Home e listas:** a saudação fica à esquerda a partir de `lg`. A home tem 5 recentes, o top 10 e 5 protótipos, cada lista com "Todos". A lista Protótipos não aparece quando não há protótipo publicado. As listas inteiras são `/blog/`, `/artigos/`, `/prototipos/` e `/mais-votados/`. O item é título, data, votos e tempo de leitura, também em `/tags/<tag>/`. Saem a paginação (o RF-03 e a exceção da Q10), `/page/n/` e `/tipos/`, que passam a 404, sem `_redirects`. Um tipo sem post publicado não tem página. `/tipos/` sai do sitemap (T-123).
-  4. **Filtro:** um `select` nativo, uma tag por vez, gravada em `?tag=`, nas quatro listas. Sem JavaScript, a lista inteira e os links de `/tags/`. Em `/mais-votados/`, sem JavaScript, o aviso. O `Todos` da home mostra o total da lista: posts publicados, protótipos publicados, e, no ranking, posts com pelo menos 1 voto (T-124).
-  5. **Busca:** o modal do Pagefind (Component UI, desde a 1.5; no ar, 1.6.0) abre pelo botão no header ou com Cmd/Ctrl+K, em todas as páginas. O índice cobre só o corpo dos posts. O `wasm-unsafe-eval` vale no site todo (T-22).
-  6. **Header, footer e Comece aqui:** no header, a assinatura, Comece aqui, Artigos, Protótipos (este só com protótipo publicado), o lugar da busca e o lugar do tema. No footer, o nome, o ano, RSS, GitHub e LinkedIn (T-113). A página `/comece-aqui/` tem a estrutura definida na própria tarefa, com o link em primeiro no header (T-114).
-  7. **Fim do post:** o voto (T-122), o compartilhar (T-115), o apêndice, os relacionados pelas tags (T-26) e a newsletter (T-116). A revisão visual desse fim é a T-117, que também troca as referências por citações com tipo (revisão 2 de 26/11/2026).
-  8. **Newsletter:** Kit. O formulário é HTML do próprio site e aponta para `https://app.kit.com/forms/<id>/subscriptions`, sem o script do Kit, no fim do post e na home. O `form-action` e o DNS saem da T-116.
-  9. **Imagem OG:** a ficha da BRAND §11, sem fólio, tema e nível. A forma está na BRAND §11 (T-119). Com capa, a capa ganha (T-23).
-  10. **Upvotes anônimos:** substituem o RF-21. Uma linha por par (hash do IP, slug), sem cookie e sem desfazer; dois leitores no mesmo NAT dividem o voto. A gravação só acontece em `pedroknoll.com`. O slug é conferido contra o catálogo dos posts publicados. O top 10 só lista posts com pelo menos 1 voto, com desempate pela data mais recente. Sem JavaScript, um aviso. O teto diário por hash é 20 votos novos, no dia UTC (T-121). A API e o D1 são a T-121; o botão é a T-122. O site segue `output: 'static'`, sem `@astrojs/cloudflare`. O Worker tem um `main` só para `/api/*` (`run_worker_first`), com o binding do D1, e as páginas continuam vindo do `dist/`. O `_headers` não vale para a resposta do Worker, então os headers da API ficam no código. O ADR-04 e o ADR-05 mudaram na T-121.
-  11. **Seguem no fim:** a forma está na BRAND 1.29 (§0, §1, §4, §6, §7, §8, §9.1 a §9.3, §9.12 a §9.14, §10 e §11; T-119). Cores das figuras (T-76) e tema escuro com sol e lua (T-24). Giscus (T-28) e o spike do Workers Previews (T-31).
-  12. **Decisão 1A:** requisito já entregue muda no PR que muda o código. O handoff desta tarefa lista qual. Posts novos só depois da T-120.
-
-### Decisões de 25/11/2026
-
-- [x] **Q23 — Home e página do post** (T-126; mockups fora do repositório; substitui a Q20, a Q21 e a Q22 onde discordar). Só é decisão o que está aqui e na BRAND 1.36; tamanhos, pesos, hexes e textos do mockup que não aparecem nelas não são. O header e o footer não mudam:
-  1. **Saudação:** a foto do autor (`site.author.avatar`, `public/avatar.jpg`), redonda, acima do h1: 88 px de `lg` em diante e 72 px abaixo, com alt `Foto de Pedro Knoll`. É o uso do avatar da Q20 item 12. O h1 é `Olá, eu sou o Pedro.`, com só "Pedro" em negrito, e a mão (`aceno.svg`) no fim, decorativa. Substitui `Bem-vindo ao pk.log`. Abaixo, `Aqui documento meus aprendizados e experimentos sobre Inteligência Artificial.` O RSS sai da fileira de links e vira um link com contorno, `Assinar via RSS`; o GitHub e o LinkedIn ficam na fileira (T-125).
-  2. **Faixas da home:** o rótulo e o link à direita ficam na mesma linha de base. O link é `Todos os N posts →`, `Todos os N protótipos →` e `Ver ranking →`, este sem número, sempre em `accent` (T-125).
-  3. **Item:** em Recentes e nas listas inteiras (`/blog/`, `/artigos/`, `/prototipos/`, `/tags/<tag>/`) e na Comece aqui, data, título e o tempo de leitura (relógio + `11 minutos`), sem votos e sem resumo. `NOVO` nos posts publicados nos últimos 7 dias, calculado no navegador a partir do `datetime`, com o lugar reservado no HTML; sem JavaScript, sem rótulo. Os votos ficam só em Mais votados, na home e em `/mais-votados/`: posição (01, 02…), título e `▲ N votos`, sem tempo de leitura. Protótipos, na home: miniatura de 72×54 recortada do `cover` (sem capa, um bloco neutro decorativo), título e a `description` em até 2 linhas, sem campo novo no schema (T-125 na home; T-131 nas listas e na Comece aqui).
-  4. **Cor:** `accent` só no que é interativo: links, título no hover (com sublinhado) e foco. Nenhuma outra cor de destaque na interface além da mão. O hover do item é fundo `sheet` na linha e título em `accent` sublinhado; sai a queda dos outros itens para 0,35 de opacidade.
-  5. **Cabeçalho do post:** o título e a linha fina ficam na coluna do texto. Logo abaixo, numa linha, a foto do autor (28 px) com o nome, a data, o tempo de leitura e o tipo (`Artigo` ou `Protótipo`); abaixo, as tags em etiquetas com contorno, cada uma com link para `/tags/<tag>/`; um filete fecha o cabeçalho. Saem da lateral a tabela de chave e valor e o rótulo `/ ARTIGO` ou `/ PROTÓTIPO`. Sai o título que aparecia acima da lateral ao rolar (T-128).
-  6. **Índice:** volta como o RF-26, e não como reabertura do RF-05 (T-129).
-  7. **Voto e compartilhar:** de `lg` em diante, num bloco mínimo na lateral, sticky na borda de baixo da tela; abaixo de `lg`, no fim do texto (RF-23, T-130). Substitui o lugar do compartilhar e do voto da Q20 item 8, da Q21 item 9 e da Q22 item 7. Não muda o resto do fim do post: apêndice, relacionados e newsletter.
-  8. **Vocabulário do voto:** `Votar`, `Votado` e `votos` substituem `Curtir`, `Curtido` e `curtidas` em todo lugar (T-127).
-  9. **Restrições:** o alinhamento do índice com o primeiro h2 (na T-129, a pedido do autor, o índice passou a começar na altura do texto, logo abaixo do filete do cabeçalho) e o "subir junto" no rodapé saem do layout em CSS (grid e sticky), sem JavaScript que meça e desloque a página (CLS, RNF-01). O que aparece ao rolar usa só opacidade e transform; com `prefers-reduced-motion`, sem animação e sem rolagem suave. Os scripts novos (progresso, seção ativa, aparecimento do bloco, `NOVO`) contam no `check:js` (RNF-02). A foto leva largura e altura no HTML; a T-125 mede o LCP da home. Nenhuma face de fonte nova: o h1 da saudação usa a IBM Plex Sans 400 e a Plex Sans Condensed 600, que a home já carrega, e o teto de 3 arquivos e 61.000 bytes e o `font-budget.spec.ts` não mudam.
-  10. **Decisão 1A:** o RF-25 muda na T-127, o RF-01 na T-125, o RF-04 na T-128, e o RF-02, o RF-14 e a §6 na T-131. O RF-23 e o RF-26, ainda não entregues, mudam agora.
-- [x] **Q24 — Item das listas inteiras** (T-131; pedido do autor, com mockups fora do repositório; substitui a Q23 item 3 nas listas inteiras e em `/mais-votados/`). Em `/blog/`, `/artigos/`, `/prototipos/`, `/tags/<tag>/` e `/mais-votados/`, de `lg` em diante, o h1, a contagem e o filtro ficam numa lateral à esquerda, na grade da home; em `/tags/<tag>/`, só o h1 e a contagem. A lista fica sob um rótulo único, `/ LISTAGEM`, no estilo das faixas da home, com o lado direito da linha reservado para a ordenação (T-133); em `/mais-votados/`, a ordem é o ranking. O item traz a data no formato da faixa `/ RECENTES` (`21.out.2026`, com o `NOVO`), o título, a `description` em até 2 linhas, o tempo de leitura e `▲ N votos`: de `sm` em diante em colunas (data, título e descrição, e tempo e votos à direita), abaixo de `sm` empilhado, com o tempo e os votos numa linha. Os votos só aparecem com 1 ou mais. Em `/prototipos/`, a miniatura do `cover` (sem capa, o bloco `sheet` da home). Em `/mais-votados/`, sem a posição. O hover é o da home, sem esmaecer os outros itens. As faixas da home não mudam. O item de post da Comece aqui é o de `/ RECENTES`, como na Q23. O catálogo dos posts publicados no HTML ganha a `description`, para o ranking montar o item.
+| Q | Decisão | Estado |
+| --- | --- | --- |
+| Q1 | Notebooks em dois modos, inline e iframe (06/10) | Substituída pela Q11, pela Q14 e pela Q18 |
+| Q2 | Autor único, sem collection `authors` | Em vigor: §6, "Autor" |
+| Q3 | Comunidade fora do sprint 01; Giscus na Fase 4 | Cumprida: RF-19 |
+| Q4 | Sem staging: preview por PR e produção | Em vigor: ADR-04, §10 |
+| Q4b | Domínio `pedroknoll.com` na raiz, por Custom Domain | Em vigor: §10 |
+| Q5 | Workers com Static Assets | Em vigor: P2, ADR-04 |
+| Q6 | Blog pessoal, bem abaixo de 1.000 posts | Em vigor; a paginação saiu pela Q22 |
+| Q7 | Cadernos pesados entram | Em vigor: §7 (o `gpu` da Q18 e da Q19) |
+| Q8 | Astro 7 com o processador `unified()` | Em vigor: ADR-01 |
+| Q9 | Notebook inline como `{ mode: inline }` (09/10) | Substituída pela Q11 |
+| Q10 | Paginação em `/page/2` | Substituída pela Q22: RF-03 removido, `/page/n/` responde 404 |
+| Q11 | Modo inline adiado, só iframe | Substituída pela Q14; o modo inline saiu na T-106 (Q20) |
+| Q12 | Identidade na BRAND; a SPEC ganha em comportamento | Em parte: a BRAND, as tags, o `minutesRead`, a OG só sem capa, as chaves em inglês e o "sem `dark:`" seguem; tipos, temas e newsletter, pela Q20 e seguintes |
+| Q13 | Escada de degraus 0 a 5 e primitivas em dois modos | Em vigor: §8; os degraus 4 e 5 seguem a Q18 |
+| Q14 | Notebook em página própria (`marimo export html-wasm`) | Substituída pela Q18 |
+| Q15 | RF-08 só para cadernos leves no lançamento | Substituída pela Q18 |
+| Q16 | Lançamento pronto para conteúdo: post sem mudar arquivo fora da pasta | Em vigor: RNF-14; fixtures na §6 e na §11 |
+| Q17 | RF-13 a RF-18 depois do lançamento | Cumprida: Fase 4 fechada |
+| Q18 | Caderno como complemento, aberto no molab | Em vigor: RF-08, ADR-02, §7 |
+| Q19 | O molab depois da T-97 | Em vigor: §7, ADR-02, `specs/spikes/T-97-molab.md` |
+| Q20 | Fase 4 depois do lançamento | Em parte, substituída pela Q22 a Q24 onde discordar: RF-13 e RF-20 removidos; RF-14, RF-18 e RF-24 |
+| Q21 | Revisão visual da Fase 4 | Em parte, substituída pela Q22 e pela Q23 onde discordar; a forma está na BRAND |
+| Q22 | Refatoração da Fase 4: modelo, listas, filtro, busca, newsletter, OG e votos | Em parte, substituída pela Q23 e pela Q24 onde discordar: §6, RF-01, RF-02, RF-15, RF-16, RF-24, RF-25, ADR-04, ADR-05 |
+| Q23 | Home e página do post | Em vigor, salvo o item 3 nas listas inteiras (Q24): RF-01, RF-04, RF-23, RF-25, RF-26, BRAND; a foto do autor é `src/assets/avatar.jpg` (§6) |
+| Q24 | Item das listas inteiras | Em vigor: RF-02, BRAND |
 
 ## 3. Requisitos funcionais
 
@@ -658,7 +538,7 @@ Um único repositório com dois ambientes (Node e Python) que se encontram no `p
 │   ├── ROADMAP.md            # tarefas, dependências, status e handoff
 │   ├── BRAND.md              # identidade; em conflito de comportamento, esta spec ganha
 │   ├── spikes/               # resultados dos spikes (T-03, T-04, T-05, T-78, T-97)
-│   ├── arquivo/              # fases fechadas do ROADMAP, handoffs e revisões antigas da SPEC; só leitura
+│   ├── arquivo/              # fases fechadas do ROADMAP, handoffs, revisões e decisões da SPEC; só leitura
 │   └── adr/                  # só ADRs substituídos; os vigentes ficam na seção 5
 ├── src/
 │   ├── site.config.ts        # título, URL (SITE_URL) e autor
