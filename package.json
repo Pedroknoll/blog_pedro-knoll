@@ -42,8 +42,8 @@
     "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.64.0",
     "@types/node": "^24.19.2",
-    "eslint": "^10.12.0",
-    "eslint-plugin-astro": "^3.2.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-astro": "^3.2.3",
     "eslint-plugin-svelte": "^3.24.1",
     "linkinator": "^8.1.0",
     "pagefind": "1.6.0",
@@ -51,7 +51,7 @@
     "prettier-plugin-astro": "^1.1.1",
     "prettier-plugin-svelte": "^4.1.1",
     "svelte-check": "4.7.8",
-    "typescript-eslint": "^8.71.2",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^5.0.4",
     "wrangler": "^4.162.0"
   }
