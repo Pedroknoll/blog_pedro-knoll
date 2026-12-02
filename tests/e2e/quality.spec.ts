@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { fixtureFormulas, fixtureMdx } from "./fixtures";
 import { pagesForTheme, publishedPosts } from "./published-posts";
 import { blockGiscus } from "./giscus";
+import { open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -66,11 +67,6 @@ function withLighthouseEnv<T>(env: LighthouseEnv, run: () => T): T {
 
 function pathnameOf(url: string) {
   return new URL(url).pathname;
-}
-
-async function open(page: Page, path: string) {
-  const response = await page.goto(path);
-  expect(response?.status()).toBe(200);
 }
 
 // Chrome conta o ponto se ele muda pelo menos 3 px (https://wicg.github.io/layout-instability).
@@ -153,7 +149,7 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
     expect(config.ci.collect.staticDistDir).toBe("./dist");
 
     const full = withLighthouseEnv(
-      { LIGHTHOUSE_MODE: "full", LIGHTHOUSE_POSTS: "fixture-mdx" },
+      { LIGHTHOUSE_MODE: "full", LIGHTHOUSE_POSTS: fixtureMdx.slug },
       loadLighthouseConfig,
     );
     expect(full.ci.collect.url).toEqual(config.ci.collect.url);

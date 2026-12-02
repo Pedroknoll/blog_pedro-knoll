@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureMdx, fixtureSemTitulos } from "./fixtures";
 import { blockGiscus } from "./giscus";
+import { open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -23,11 +24,9 @@ function end(page: Page) {
   return page.locator('[data-post-actions="end"]');
 }
 
-async function open(page: Page, href: string, width = 1280, height = 800) {
-  await page.setViewportSize({ width, height });
+async function openPost(page: Page, href: string, width = 1280) {
   await page.route("**/api/votes", (route) => route.abort());
-  const response = await page.goto(href);
-  expect(response?.status()).toBe(200);
+  await open(page, href, width);
 }
 
 async function scrollPage(page: Page, top: number) {
@@ -88,7 +87,7 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
   test("forma: fio, voto, Compartilhar e um link por linha", async ({
     page,
   }) => {
-    await open(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.href);
     await scrollPastHeader(page);
     const block = rail(page);
     await expect(block).toHaveAttribute("data-shown", "");
@@ -183,7 +182,7 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.href);
     const block = rail(page);
     await expect(block).not.toHaveAttribute("data-shown");
     await expect(block).toHaveCSS("visibility", "hidden");
@@ -219,7 +218,7 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await open(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.href);
     const block = rail(page);
     await expect(block).toHaveCSS("opacity", "0");
     await expect(block).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 8)");
@@ -249,7 +248,7 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     context,
   }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await open(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.href);
     await scrollPastHeader(page);
     const block = rail(page);
     const copy = block.locator("[data-share-copy]");
@@ -276,7 +275,7 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.href);
     const viewport = 800;
 
     // No meio do texto, o bloco encosta na borda de baixo da tela.
@@ -322,7 +321,7 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page, fixtureSemTitulos.href);
+    await openPost(page, fixtureSemTitulos.href);
     await expect(page.locator("[data-post-toc]")).toHaveCount(0);
     // O filete continua na tela, mas o fim do texto também: o bloco aparece.
     const header = await rect(page, "[data-post-header]");
@@ -342,7 +341,7 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     // Post curto: o bloco já aparece no carregamento. Sem o fade, nenhuma
     // leitura (axe, leitor) o pega com opacidade parcial.
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await open(page, fixtureSemTitulos.href);
+    await openPost(page, fixtureSemTitulos.href);
     const opacity = await page.evaluate(
       () =>
         new Promise<string>((resolve) => {
@@ -373,7 +372,7 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.href);
     await scrollPastHeader(page);
     const block = rail(page);
     await expect(block).toHaveAttribute("data-shown", "");
@@ -404,7 +403,7 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await open(page, fixtureMdx.href, 360);
+    await openPost(page, fixtureMdx.href, 360);
     await expect(rail(page)).toBeHidden();
     const block = end(page);
     await expect(block).toBeVisible();
@@ -447,7 +446,7 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     test("a 1280, parado abaixo do índice, com o aviso e os três links", async ({
       page,
     }) => {
-      await open(page, fixtureMdx.href);
+      await openPost(page, fixtureMdx.href);
       const block = rail(page);
       await expect(block).toBeVisible();
       await expect(block).toHaveCSS("opacity", "1");
@@ -479,7 +478,7 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     });
 
     test("a 360, no fim do texto", async ({ page }) => {
-      await open(page, fixtureMdx.href, 360);
+      await openPost(page, fixtureMdx.href, 360);
       const block = end(page);
       await expect(block).toBeVisible();
       await expect(block).toContainText("O voto precisa de JavaScript.");

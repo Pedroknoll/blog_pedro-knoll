@@ -5,12 +5,13 @@ import {
   fixtureFormulas,
   fixtureMd,
   fixtureMdx,
+  fixtures,
   fixtureSemTitulos,
 } from "./fixtures";
 import { homeGreeting, newsletterTitle } from "./site-literals";
+import { fulfillVotes, tokenColor, WIDTHS } from "./page-helpers";
 
 const PIXELS_TO_SIGNIFICANCE = 3;
-const WIDTHS = [360, 1280] as const;
 
 const RECENT = "/ RECENTES";
 const VOTED = "/ MAIS VOTADOS";
@@ -22,14 +23,6 @@ function band(page: Page, label: string) {
   return page.locator("section").filter({
     has: page.getByRole("heading", { level: 2, name: label, exact: true }),
   });
-}
-
-function fulfillVotes(body: unknown, status = 200) {
-  return {
-    status,
-    contentType: "application/json",
-    body: JSON.stringify(body),
-  };
 }
 
 async function markVisible(page: Page): Promise<Box[]> {
@@ -95,17 +88,6 @@ async function visibleText(link: Locator) {
     walk(node);
     return parts.join("").replace(/\s+/g, " ").trim();
   });
-}
-
-async function tokenColor(page: Page, token: string) {
-  return page.evaluate((name) => {
-    const probe = document.createElement("span");
-    probe.style.color = `var(${name})`;
-    document.body.append(probe);
-    const color = getComputedStyle(probe).color;
-    probe.remove();
-    return color;
-  }, token);
 }
 
 async function expectBandLink(
@@ -469,7 +451,7 @@ test.describe("home [RF-01]", () => {
     page,
   }) => {
     await page.route("**/api/votes", async (route) => {
-      await route.fulfill(fulfillVotes({ votes: { "fixture-md": 2 } }));
+      await route.fulfill(fulfillVotes({ votes: { [fixtureMd.slug]: 2 } }));
     });
     for (const [width, recent, column, description] of [
       [360, "20px", "20px", "16px"],
@@ -554,29 +536,28 @@ test.describe("home [RF-01]", () => {
     await page.route("**/api/votes", async (route) => {
       await route.fulfill(
         fulfillVotes({
-          votes: {
-            "fixture-md": 5,
-            "fixture-sem-titulos": 1,
-            "fixture-mdx": 1,
-            "fixture-formulas": 1,
-            "2026-10-como-o-blog-e-feito": 1,
-            "2026-10-por-que-este-blog": 1,
-          },
+          // Só as fixtures: o ranking da home corta em 10 itens, e a contagem
+          // não depende dos posts publicados (RNF-14).
+          votes: Object.fromEntries(
+            fixtures.map((post) => [post.slug, post === fixtureMd ? 5 : 1]),
+          ),
         }),
       );
     });
     await page.goto("/");
     const ranked = voted.locator("[data-ranking] article");
-    await expect(ranked).toHaveCount(6);
+    await expect(ranked).toHaveCount(fixtures.length);
     await expect(ranked.locator("h3 a").first()).toHaveAttribute(
       "href",
       fixtureMd.href,
     );
-    await expect(ranked.locator("h3")).toHaveCount(6);
+    await expect(ranked.locator("h3")).toHaveCount(fixtures.length);
     const positions = await ranked
       .locator("[data-rank-position]")
       .allTextContents();
-    expect(positions).toEqual(["01", "02", "03", "04", "05", "06"]);
+    expect(positions).toEqual(
+      fixtures.map((_, index) => String(index + 1).padStart(2, "0")),
+    );
     const topArticle = voted.locator(
       `article:has(a[href="${fixtureMd.href}"])`,
     );
@@ -657,8 +638,8 @@ test.describe("home [RF-01]", () => {
           await route.fulfill(
             fulfillVotes({
               votes: {
-                "fixture-md": 2,
-                "fixture-sem-titulos": 1,
+                [fixtureMd.slug]: 2,
+                [fixtureSemTitulos.slug]: 1,
               },
             }),
           );
@@ -708,7 +689,7 @@ test.describe("home [RF-01]", () => {
       if (!open) await gate;
       await route.fulfill(
         fulfillVotes({
-          votes: { "fixture-md": 2, "fixture-sem-titulos": 1 },
+          votes: { [fixtureMd.slug]: 2, [fixtureSemTitulos.slug]: 1 },
         }),
       );
     });

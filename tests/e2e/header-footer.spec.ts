@@ -7,66 +7,11 @@ import {
   authorName,
   siteTitle,
 } from "./site-literals";
+import { firstFamily, open, tokenColor, variableFamily } from "./page-helpers";
 
 const startHere = "/comece-aqui/";
 const articles = "/artigos/";
 const prototypes = "/prototipos/";
-
-function familyNames(stack: string): string[] {
-  const names: string[] = [];
-  let current = "";
-  let quote: string | null = null;
-  for (const char of stack) {
-    if (quote) {
-      if (char === quote) quote = null;
-      else current += char;
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-    if (char === ",") {
-      names.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-  if (current.trim()) names.push(current.trim());
-  return names;
-}
-
-function firstFamily(stack: string): string {
-  return familyNames(stack)[0] ?? "";
-}
-
-async function variableFamily(page: Page, variable: string): Promise<string> {
-  const value = await page.evaluate((name) => {
-    return getComputedStyle(document.documentElement)
-      .getPropertyValue(name)
-      .trim();
-  }, variable);
-  expect(value, variable).not.toBe("");
-  return firstFamily(value);
-}
-
-async function tokenColor(page: Page, token: string): Promise<string> {
-  return page.evaluate((name) => {
-    const probe = document.createElement("span");
-    probe.style.color = `var(--color-${name})`;
-    document.body.append(probe);
-    const color = getComputedStyle(probe).color;
-    probe.remove();
-    return color;
-  }, token);
-}
-
-async function open(page: Page, path: string, width: number, height = 800) {
-  await page.setViewportSize({ width, height });
-  const response = await page.goto(path);
-  expect(response?.status(), path).toBe(200);
-}
 
 function principal(page: Page) {
   return page
@@ -141,7 +86,7 @@ test.describe("header e footer", () => {
 
     async function expectCurrent(path: string, current: string | null) {
       await open(page, path, 1280);
-      if (!ink.current) ink.current = await tokenColor(page, "ink");
+      if (!ink.current) ink.current = await tokenColor(page, "--color-ink");
       const links = principal(page).getByRole("link");
       const count = await links.count();
       expect(count).toBeGreaterThan(0);
@@ -177,7 +122,7 @@ test.describe("header e footer", () => {
   test("HF3 estilo dos links", async ({ page }) => {
     await open(page, "/", 1280);
     const mono = await variableFamily(page, "--font-plex-mono");
-    const muted = await tokenColor(page, "muted");
+    const muted = await tokenColor(page, "--color-muted");
     const links = principal(page).getByRole("link");
     const count = await links.count();
     expect(count).toBe(3);
@@ -243,7 +188,7 @@ test.describe("header e footer", () => {
       );
       await expect(nav).toHaveCSS("overflow-x", "auto");
       await expect(nav).toHaveCSS("border-top-width", "1px");
-      const line = await tokenColor(page, "line");
+      const line = await tokenColor(page, "--color-line");
       const border = await nav.evaluate(
         (node) => getComputedStyle(node).borderTopColor,
       );
@@ -265,7 +210,7 @@ test.describe("header e footer", () => {
     await expect(footer).toHaveCSS("padding-top", "24px");
     await expect(footer).toHaveCSS("padding-bottom", "24px");
     await expect(footer).toHaveCSS("border-top-width", "1px");
-    const line = await tokenColor(page, "line");
+    const line = await tokenColor(page, "--color-line");
     const border = await footer.evaluate(
       (node) => getComputedStyle(node).borderTopColor,
     );
@@ -275,7 +220,7 @@ test.describe("header e footer", () => {
     await expect(name).toHaveCount(1);
     await expect(name).toHaveText(`${authorName} · ${year}`);
     const mono = await variableFamily(page, "--font-plex-mono");
-    const muted = await tokenColor(page, "muted");
+    const muted = await tokenColor(page, "--color-muted");
     const nameFamily = firstFamily(
       await name.evaluate((node) => getComputedStyle(node).fontFamily),
     );

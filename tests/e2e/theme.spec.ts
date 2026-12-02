@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { fixtureMd, fixtureMdx } from "./fixtures";
 import { isPostPath, pagesForTheme } from "./published-posts";
 import { blockGiscus } from "./giscus";
+import { open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -90,11 +91,6 @@ function colorsMatch(actual: string, expected: string) {
   } catch {
     return false;
   }
-}
-
-async function open(page: Page, path: string) {
-  const response = await page.goto(path);
-  expect(response?.status()).toBe(200);
 }
 
 async function applyTheme(page: Page, theme: "light" | "dark") {
@@ -408,6 +404,24 @@ function themeButton(page: Page, name: "Claro" | "Escuro") {
   return themeGroup(page).getByRole("button", { name, exact: true });
 }
 
+type SystemWindow = Window & { __systemChange?: Promise<void> };
+
+// O `change` vai a cada MediaQueryList na ordem em que foram criadas: uma
+// criada pelo teste dispara depois da do ThemeToggle, e a página já reagiu.
+async function watchSystemChange(page: Page) {
+  await page.evaluate((query) => {
+    (window as SystemWindow).__systemChange = new Promise<void>((resolve) => {
+      matchMedia(query).addEventListener("change", () => resolve(), {
+        once: true,
+      });
+    });
+  }, "(prefers-color-scheme: dark)");
+}
+
+async function systemChanged(page: Page) {
+  await page.evaluate(() => (window as SystemWindow).__systemChange);
+}
+
 async function rootTheme(page: Page) {
   return page.evaluate(() => document.documentElement.dataset.theme);
 }
@@ -511,8 +525,9 @@ test.describe("tema [RF-17]", () => {
 
     // Com escolha gravada, a troca do sistema não muda a página.
     await themeButton(page, "Claro").click();
+    await watchSystemChange(page);
     await page.emulateMedia({ colorScheme: "dark" });
-    await page.waitForTimeout(100);
+    await systemChanged(page);
     expect(await rootTheme(page)).toBe("light");
   });
 

@@ -5,7 +5,7 @@ import { type APIRequestContext, expect, test } from "@playwright/test";
 import { buildHeaders, effectiveHeaders } from "../../src/integrations/headers";
 import { fixtureMdx } from "../e2e/fixtures";
 
-const FIXTURE_SLUG = "fixture-mdx";
+const FIXTURE_SLUG = fixtureMdx.slug;
 const DRAFT_SLUG = "2026-10-rascunho-de-teste";
 const IP = "203.0.113.10";
 const ORIGIN = "http://127.0.0.1:8787";
@@ -13,10 +13,6 @@ const ORIGIN = "http://127.0.0.1:8787";
 test.describe.configure({ mode: "serial" });
 
 test.describe("votos na API [RF-25]", () => {
-  test("o literal da fixture é o slug do POST", () => {
-    expect(fixtureMdx.href).toBe(`/blog/${FIXTURE_SLUG}/`);
-  });
-
   test("GET devolve o JSON, a fixture em 0 e os headers", async ({
     request,
   }) => {

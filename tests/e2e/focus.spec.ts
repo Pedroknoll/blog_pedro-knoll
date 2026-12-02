@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { pagesForTheme } from "./published-posts";
 import { blockGiscus } from "./giscus";
+import { open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -50,11 +51,6 @@ function colorsMatch(actual: string, expected: string) {
   } catch {
     return false;
   }
-}
-
-async function open(page: Page, path: string) {
-  const response = await page.goto(path);
-  expect(response?.status()).toBe(200);
 }
 
 async function applyTheme(page: Page, theme: "light" | "dark") {

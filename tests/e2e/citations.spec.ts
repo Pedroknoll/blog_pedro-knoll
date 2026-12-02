@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { fixtureMd, fixtureMdx } from "./fixtures";
 import { publishedPosts } from "./published-posts";
+import { firstFamily, variableFamily } from "./page-helpers";
 
 const gpt2Title = "openai-community/gpt2";
 
@@ -15,45 +16,6 @@ const distillByline =
 const astroTitle = "Unified API Reference";
 
 const astroByline = "Astro, 2026. Documentação do Astro.";
-
-function familyNames(stack: string): string[] {
-  const names: string[] = [];
-  let current = "";
-  let quote: string | null = null;
-  for (const char of stack) {
-    if (quote) {
-      if (char === quote) quote = null;
-      else current += char;
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-    if (char === ",") {
-      names.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-  if (current.trim()) names.push(current.trim());
-  return names;
-}
-
-function firstFamily(stack: string): string {
-  return familyNames(stack)[0] ?? "";
-}
-
-async function variableFamily(page: Page, variable: string): Promise<string> {
-  const value = await page.evaluate((name) => {
-    return getComputedStyle(document.documentElement)
-      .getPropertyValue(name)
-      .trim();
-  }, variable);
-  expect(value, variable).not.toBe("");
-  return firstFamily(value);
-}
 
 function citationsSection(page: Page) {
   return page.locator("section:has(> h2#citacoes)");

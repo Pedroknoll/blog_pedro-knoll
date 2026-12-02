@@ -1,8 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { fixtureMd } from "./fixtures";
 import { isPostPath, pagesForTheme } from "./published-posts";
 import { authorName, homeTitle, siteTitle, titled } from "./site-literals";
+import { open } from "./page-helpers";
 
 const routes = ["/", fixtureMd.href] as const;
 
@@ -10,11 +11,6 @@ const expectedTitle: Record<(typeof routes)[number], string> = {
   "/": homeTitle,
   [fixtureMd.href]: titled(fixtureMd.title),
 };
-
-async function open(page: Page, path: string) {
-  const response = await page.goto(path);
-  expect(response?.status()).toBe(200);
-}
 
 for (const path of routes) {
   test.describe(`layout de ${path} [RNF-04, RNF-05]`, () => {

@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { pagesForTheme } from "./published-posts";
 import { authorName } from "./site-literals";
+import { familyNames, firstFamily, open } from "./page-helpers";
 
 const mark = "pk.log";
 const displayVariable = "--font-plex-condensed";
@@ -38,31 +39,6 @@ function unquote(name: string): string {
   return trimmed;
 }
 
-function familyNames(stack: string): string[] {
-  const names: string[] = [];
-  let current = "";
-  let quote: string | null = null;
-  for (const char of stack) {
-    if (quote) {
-      if (char === quote) quote = null;
-      else current += char;
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-    if (char === ",") {
-      names.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-  if (current.trim()) names.push(current.trim());
-  return names;
-}
-
 async function familyFromVariable(
   page: Page,
   cssVariable: string,
@@ -78,11 +54,6 @@ async function familyFromVariable(
   return first;
 }
 
-async function open(page: Page, path: string) {
-  const response = await page.goto(path);
-  expect(response?.status(), path).toBe(200);
-}
-
 async function computed(locator: Locator): Promise<Computed> {
   return locator.evaluate((el) => {
     const style = getComputedStyle(el);
@@ -95,10 +66,6 @@ async function computed(locator: Locator): Promise<Computed> {
       whiteSpace: style.whiteSpace,
     };
   });
-}
-
-function firstFamily(stack: string): string {
-  return familyNames(stack)[0] ?? "";
 }
 
 async function measureSymbol(

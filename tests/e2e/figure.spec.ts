@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 import { fixtureMdx } from "./fixtures";
 import {
@@ -7,13 +7,9 @@ import {
   figureWidth,
   vizDataLabel,
 } from "./site-literals";
+import { open } from "./page-helpers";
 
 const figures = [figureMatrixVector, figureTensor];
-
-async function open(page: Page, href: string) {
-  const response = await page.goto(href);
-  expect(response?.status(), href).toBe(200);
-}
 
 async function box(locator: Locator) {
   const value = await locator.boundingBox();

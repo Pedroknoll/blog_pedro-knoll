@@ -86,7 +86,7 @@ src/styles/shiki/       pk-claro.json, pk-escuro.json
 scripts/build-data.py   acha e roda o data/build.py de cada post e grava o data.lock; o pnpm check:data confere o lock (T-73, T-79)
 scripts/lighthouse-scope.mjs  o que o job lighthouse mede, pelo diff do PR ou do push (T-86)
 public/                 favicon.svg, favicon.ico, favicon-16.png, favicon-32.png, apple-touch-icon.png
-tests/                  vitest (unit), playwright (e2e) e playwright contra o wrangler dev (api); literais das fixtures em tests/e2e/fixtures.ts
+tests/                  vitest (unit), playwright (e2e) e playwright contra o wrangler dev (api); literais das fixtures (slug e href) em tests/e2e/fixtures.ts; helper que mais de um spec usa (abrir a página, família da fonte, cor do token, mock dos votos, data) em tests/e2e/page-helpers.ts, e não copiado no spec
 .cursor/skills/         novo-post e as skills de bloco do post: post-prosa, post-figura, post-dados, post-caderno (T-80)
 ```
 

@@ -7,6 +7,7 @@ import { fixtureFormulas } from "./fixtures";
 import { katexMetricFaces } from "./katex-metric";
 import { isPostPath, pagesForTheme } from "./published-posts";
 import { blockGiscus } from "./giscus";
+import { familyNames } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -82,31 +83,6 @@ function unquote(name: string): string {
     return trimmed.slice(1, -1);
   }
   return trimmed;
-}
-
-function familyNames(stack: string): string[] {
-  const names: string[] = [];
-  let current = "";
-  let quote: string | null = null;
-  for (const char of stack) {
-    if (quote) {
-      if (char === quote) quote = null;
-      else current += char;
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-    if (char === ",") {
-      names.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-  if (current.trim()) names.push(current.trim());
-  return names;
 }
 
 function distWoff2Bytes(): Map<string, number> {

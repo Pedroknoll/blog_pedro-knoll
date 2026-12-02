@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { publishedPosts } from "./published-posts";
+import { familyNames } from "./page-helpers";
 
 test.use({ deviceScaleFactor: 2 });
 
@@ -22,31 +23,6 @@ const edges = ["top", "right", "bottom", "left"] as const;
 
 function isWord(value: string): value is Word {
   return (words as readonly string[]).includes(value);
-}
-
-function familyNames(stack: string): string[] {
-  const names: string[] = [];
-  let current = "";
-  let quote: string | null = null;
-  for (const char of stack) {
-    if (quote) {
-      if (char === quote) quote = null;
-      else current += char;
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-    if (char === ",") {
-      names.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-  if (current.trim()) names.push(current.trim());
-  return names;
 }
 
 async function monoFamily(page: Page): Promise<string> {
