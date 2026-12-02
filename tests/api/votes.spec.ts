@@ -89,6 +89,43 @@ test.describe("votos na API [RF-25]", () => {
     expect(await after.json()).toEqual(snapshot);
   });
 
+  test("o corpo acima de 1 KB dá 400 e a contagem não muda", async ({
+    request,
+  }) => {
+    const before = await request.get("/api/votes");
+    const snapshot = await before.json();
+
+    const response = await postVote(request, {
+      slug: FIXTURE_SLUG,
+      data: JSON.stringify({ slug: FIXTURE_SLUG, pad: "a".repeat(2048) }),
+    });
+    expect(response.status()).toBe(400);
+
+    const after = await request.get("/api/votes");
+    expect(await after.json()).toEqual(snapshot);
+  });
+
+  test("dois /64 do mesmo /48 contam como dois leitores", async ({
+    request,
+  }) => {
+    const before = (await (await request.get("/api/votes")).json()) as {
+      votes: Record<string, number>;
+    };
+    const start = before.votes[FIXTURE_SLUG] ?? 0;
+
+    for (const [index, ip] of [
+      "2001:db8:aa:1::1",
+      "2001:db8:aa:2::1",
+    ].entries()) {
+      const response = await postVote(request, { slug: FIXTURE_SLUG, ip });
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toEqual({
+        slug: FIXTURE_SLUG,
+        votes: start + index + 1,
+      });
+    }
+  });
+
   test("slug desconhecido e o slug do rascunho dão 400", async ({
     request,
   }) => {
@@ -187,11 +224,12 @@ function postVote(
     origin?: string | null;
     contentType?: string;
     data?: string;
+    ip?: string;
   },
 ) {
   const headers: Record<string, string> = {
     "content-type": options.contentType ?? "application/json",
-    "cf-connecting-ip": IP,
+    "cf-connecting-ip": options.ip ?? IP,
   };
   const origin = options.origin === undefined ? ORIGIN : options.origin;
   if (origin) headers.origin = origin;

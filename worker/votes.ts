@@ -1,9 +1,13 @@
 const DAILY_VOTE_CAP = 20;
-const COUNT_SLUG = "SELECT COUNT(*) AS n FROM votes WHERE slug = ?";
+const MAX_BODY_BYTES = 1024;
+const LIST_TOTALS = "SELECT slug, n FROM vote_totals";
+const SLUG_TOTAL = "SELECT n FROM vote_totals WHERE slug = ?";
 const COUNT_DAY =
-  "SELECT COUNT(*) AS n FROM votes WHERE ip_hash = ? AND day = ?";
+  "SELECT COUNT(*) AS n FROM votes WHERE net_hash = ? AND day = ?";
 const INSERT_VOTE =
-  "INSERT OR IGNORE INTO votes (ip_hash, slug, day) VALUES (?, ?, ?)";
+  "INSERT OR IGNORE INTO votes (ip_hash, slug, day, net_hash) VALUES (?, ?, ?, ?)";
+const ADD_TO_TOTAL =
+  "INSERT INTO vote_totals (slug, n) VALUES (?, 1) ON CONFLICT (slug) DO UPDATE SET n = n + 1";
 
 const API_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -19,7 +23,8 @@ const API_HEADERS = {
 
 type VoteBound = {
   first<T>(): Promise<T | null>;
-  run(): Promise<unknown>;
+  all<T>(): Promise<{ results: T[] }>;
+  run(): Promise<{ meta: { changes: number } }>;
 };
 
 type VoteDb = {
@@ -35,6 +40,13 @@ export type VoteEnv = {
   VOTES_WRITE?: string;
 };
 
+export type IpKeys = {
+  /** Quem vota: o IPv4 inteiro ou o prefixo /64 do IPv6. */
+  vote: string;
+  /** A rede do teto diário: o IPv4 inteiro ou o prefixo /48 do IPv6. */
+  net: string;
+};
+
 export function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -42,23 +54,35 @@ export function jsonResponse(body: unknown, status: number): Response {
   });
 }
 
-export function ipKey(ip: string): string {
+export function ipKeys(ip: string): IpKeys {
   const text = ip.trim().toLowerCase();
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(text)) return canonicalIpv4(text);
-
-  const dotted = /^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/.exec(text);
-  const groups = dotted
-    ? ipv4Mapped(dotted[1] ?? "", dotted[2] ?? "")
-    : expandGroups(text, 8);
-  if (isIpv4Mapped(groups)) return ipv4FromGroups(groups);
-  return compress(groups.map((group, index) => (index < 4 ? group : 0)));
+  if (!text.includes(":")) {
+    const ipv4 = canonicalIpv4(text);
+    return { vote: ipv4, net: ipv4 };
+  }
+  const groups = ipv6Groups(text);
+  const mapped =
+    groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff;
+  if (mapped) {
+    const high = groups[6] ?? 0;
+    const low = groups[7] ?? 0;
+    const ipv4 = [high >> 8, high & 255, low >> 8, low & 255].join(".");
+    return { vote: ipv4, net: ipv4 };
+  }
+  const hex = groups.map((group) => group.toString(16));
+  return { vote: hex.slice(0, 4).join(":"), net: hex.slice(0, 3).join(":") };
 }
 
 export async function hashIp(salt: string, key: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(`${salt}:${key}`),
+  const encoder = new TextEncoder();
+  const secret = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(salt),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
   );
+  const digest = await crypto.subtle.sign("HMAC", secret, encoder.encode(key));
   return [...new Uint8Array(digest)]
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
@@ -124,11 +148,8 @@ export async function handleVotes(
     return jsonResponse({ error: "unsupported_media" }, 415);
   }
 
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > 1024) {
-    return jsonResponse({ error: "bad_request" }, 400);
-  }
-  const slug = slugOf(parseJson(text));
+  const text = await readBody(request);
+  const slug = text === null ? null : slugOf(parseJson(text));
   if (!slug) return jsonResponse({ error: "bad_request" }, 400);
 
   const catalog = await readCatalog(env, request);
@@ -136,35 +157,79 @@ export async function handleVotes(
   if (!catalog.includes(slug))
     return jsonResponse({ error: "bad_request" }, 400);
 
-  const ip = request.headers.get("cf-connecting-ip");
-  if (!ip) return jsonResponse({ error: "bad_request" }, 400);
-  let key: string;
-  try {
-    key = ipKey(ip);
-  } catch {
-    return jsonResponse({ error: "bad_request" }, 400);
-  }
+  const keys = keysOf(request.headers.get("cf-connecting-ip"));
+  if (!keys) return jsonResponse({ error: "bad_request" }, 400);
   const salt = env.VOTE_IP_SALT;
   if (!salt) return jsonResponse({ error: "unavailable" }, 500);
 
   const day = now.toISOString().slice(0, 10);
-  const ipHash = await hashIp(salt, key);
-  const used = await count(env.DB, COUNT_DAY, [ipHash, day]);
-  if (used >= DAILY_VOTE_CAP) return jsonResponse({ error: "too_many" }, 429);
+  const voteHash = await hashIp(salt, keys.vote);
+  const netHash =
+    keys.net === keys.vote ? voteHash : await hashIp(salt, keys.net);
+  const used = await env.DB.prepare(COUNT_DAY)
+    .bind(netHash, day)
+    .first<{ n: number }>();
+  if (Number(used?.n ?? 0) >= DAILY_VOTE_CAP) {
+    return jsonResponse({ error: "too_many" }, 429);
+  }
 
-  await env.DB.prepare(INSERT_VOTE).bind(ipHash, slug, day).run();
-  const votes = await count(env.DB, COUNT_SLUG, [slug]);
-  return jsonResponse({ slug, votes }, 200);
+  const inserted = await env.DB.prepare(INSERT_VOTE)
+    .bind(voteHash, slug, day, netHash)
+    .run();
+  if (inserted.meta.changes > 0) {
+    await env.DB.prepare(ADD_TO_TOTAL).bind(slug).run();
+  }
+  const total = await env.DB.prepare(SLUG_TOTAL)
+    .bind(slug)
+    .first<{ n: number }>();
+  return jsonResponse({ slug, votes: Number(total?.n ?? 0) }, 200);
 }
 
 async function listVotes(request: Request, env: VoteEnv): Promise<Response> {
   const catalog = await readCatalog(env, request);
   if (!catalog) return jsonResponse({ error: "unavailable" }, 500);
+  const { results } = await env.DB.prepare(LIST_TOTALS)
+    .bind()
+    .all<{ slug: string; n: number }>();
+  const totals = new Map(results.map((row) => [row.slug, Number(row.n)]));
   const votes: Record<string, number> = {};
-  for (const slug of catalog) {
-    votes[slug] = await count(env.DB, COUNT_SLUG, [slug]);
-  }
+  for (const slug of catalog) votes[slug] = totals.get(slug) ?? 0;
   return jsonResponse({ votes }, 200);
+}
+
+// Recusa sem ler quando o Content-Length falta ou passa do teto, e para de
+// ler quando o corpo passa do que o header declarou.
+async function readBody(request: Request): Promise<string | null> {
+  const header = request.headers.get("content-length");
+  if (header === null || !/^\d+$/.test(header)) return null;
+  const declared = Number(header);
+  if (declared > MAX_BODY_BYTES) return null;
+  if (!request.body) return declared === 0 ? "" : null;
+
+  const reader = request.body.getReader();
+  const bytes = new Uint8Array(declared);
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (size + value.byteLength > declared) {
+      await reader.cancel();
+      return null;
+    }
+    bytes.set(value, size);
+    size += value.byteLength;
+  }
+  if (size !== declared) return null;
+  return new TextDecoder().decode(bytes);
+}
+
+function keysOf(ip: string | null): IpKeys | null {
+  if (!ip) return null;
+  try {
+    return ipKeys(ip);
+  } catch {
+    return null;
+  }
 }
 
 function parseJson(text: string): unknown {
@@ -204,106 +269,41 @@ async function readCatalog(
   return slugs;
 }
 
-async function count(
-  db: VoteDb,
-  sql: string,
-  params: string[],
-): Promise<number> {
-  const row = await db
-    .prepare(sql)
-    .bind(...params)
-    .first<{ n: number }>();
-  return Number(row?.n ?? 0);
+function canonicalIpv4(text: string): string {
+  const parts = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/
+    .exec(text)
+    ?.slice(1)
+    .map(Number);
+  if (!parts || parts.some((part) => part > 255)) {
+    throw new Error("Endereço de IP inválido.");
+  }
+  return parts.join(".");
 }
 
-function canonicalIpv4(input: string): string {
-  const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(input);
-  if (!match) throw new Error("Endereço de IP inválido.");
-  return [match[1], match[2], match[3], match[4]]
-    .map((part) => {
-      const value = Number(part);
-      if (!Number.isInteger(value) || value < 0 || value > 255) {
-        throw new Error("Endereço de IP inválido.");
-      }
-      return String(value);
-    })
-    .join(".");
-}
-
-function ipv4Mapped(prefix: string, ipv4: string): number[] {
-  const groups = expandGroups(prefix.replace(/:$/, ""), 6);
-  const octets = canonicalIpv4(ipv4).split(".").map(Number);
-  return [
-    ...groups,
-    ((octets[0] ?? 0) << 8) | (octets[1] ?? 0),
-    ((octets[2] ?? 0) << 8) | (octets[3] ?? 0),
+// Os 8 grupos do IPv6, com o `::` expandido e um IPv4 no fim convertido.
+function ipv6Groups(text: string): number[] {
+  const embedded = /^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/.exec(text);
+  let body = text;
+  if (embedded) {
+    const [a = 0, b = 0, c = 0, d = 0] = canonicalIpv4(embedded[2] ?? "")
+      .split(".")
+      .map(Number);
+    body = `${embedded[1] ?? ""}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const halves = body.split("::");
+  const side = (part = "") => (part === "" ? [] : part.split(":"));
+  const left = side(halves[0]);
+  const right = side(halves[1]);
+  const missing = 8 - left.length - right.length;
+  const valid =
+    halves.length === 1 ? missing === 0 : halves.length === 2 && missing >= 1;
+  const groups = [
+    ...left,
+    ...Array<string>(Math.max(missing, 0)).fill("0"),
+    ...right,
   ];
-}
-
-function isIpv4Mapped(groups: number[]): boolean {
-  return (
-    groups.length === 8 &&
-    groups.slice(0, 5).every((group) => group === 0) &&
-    groups[5] === 0xffff
-  );
-}
-
-function ipv4FromGroups(groups: number[]): string {
-  const high = groups[6] ?? 0;
-  const low = groups[7] ?? 0;
-  return [(high >> 8) & 255, high & 255, (low >> 8) & 255, low & 255].join(".");
-}
-
-function expandGroups(address: string, expected: number): number[] {
-  const halves = address.split("::");
-  if (halves.length > 2) throw new Error("Endereço de IP inválido.");
-  const left = parseSide(halves[0] ?? "");
-  if (halves.length === 1) {
-    if (left.length !== expected) throw new Error("Endereço de IP inválido.");
-    return left;
+  if (!valid || groups.some((group) => !/^[0-9a-f]{1,4}$/.test(group))) {
+    throw new Error("Endereço de IP inválido.");
   }
-  const right = parseSide(halves[1] ?? "");
-  const missing = expected - left.length - right.length;
-  if (missing < 1) throw new Error("Endereço de IP inválido.");
-  return [...left, ...Array.from({ length: missing }, () => 0), ...right];
-}
-
-function parseSide(side: string): number[] {
-  if (side === "") return [];
-  return side.split(":").map((part) => {
-    if (!/^[0-9a-f]{1,4}$/.test(part)) {
-      throw new Error("Endereço de IP inválido.");
-    }
-    return Number.parseInt(part, 16);
-  });
-}
-
-function compress(groups: number[]): string {
-  let bestStart = -1;
-  let bestLength = 0;
-  let start = -1;
-  for (let index = 0; index <= groups.length; index += 1) {
-    if (index < groups.length && groups[index] === 0) {
-      if (start === -1) start = index;
-      continue;
-    }
-    if (start === -1) continue;
-    const length = index - start;
-    if (length > bestLength) {
-      bestLength = length;
-      bestStart = start;
-    }
-    start = -1;
-  }
-  const hex = (group: number) => group.toString(16);
-  if (bestLength < 2) return groups.map(hex).join(":");
-  const head = groups.slice(0, bestStart).map(hex).join(":");
-  const tail = groups
-    .slice(bestStart + bestLength)
-    .map(hex)
-    .join(":");
-  if (head === "" && tail === "") return "::";
-  if (head === "") return `::${tail}`;
-  if (tail === "") return `${head}::`;
-  return `${head}::${tail}`;
+  return groups.map((group) => Number.parseInt(group, 16));
 }

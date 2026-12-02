@@ -81,7 +81,7 @@ src/lib/                getPublishedPosts, readingTime, seo, votes-catalog, vote
 src/pages/api/catalogo.json.ts   catálogo dos posts publicados; o público recebe 404 (T-121)
 worker/                 Worker só para /api/* (T-121)
 giscus.json             origens que podem embutir as discussões dos comentários (T-28)
-migrations/             SQL do D1, 0001_votes.sql
+migrations/             SQL do D1, 0001_votes.sql e 0002_vote_totals.sql (o total por post e o hash da rede, T-142)
 src/styles/shiki/       pk-claro.json, pk-escuro.json
 scripts/build-data.py   acha e roda o data/build.py de cada post e grava o data.lock; o pnpm check:data confere o lock (T-73, T-79)
 scripts/lighthouse-scope.mjs  o que o job lighthouse mede, pelo diff do PR ou do push (T-86)
