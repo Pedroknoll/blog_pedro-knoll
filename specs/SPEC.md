@@ -161,7 +161,7 @@ Em produção, as páginas são arquivos do `dist/`; só `/api/*` roda no Worker
 
 ## 6. Modelo de conteúdo
 
-A v1 tem uma única collection, `posts`. O autor é único e vem de `src/site.config.ts`; tags são derivadas dos posts. Todo campo é validado por Zod no build, e um frontmatter inválido quebra o build (RNF-09). O schema inclui `kind`. O schema abaixo é o do `content.config.ts` desde a T-120.
+A v1 tem uma única collection, `posts`. O autor é único e vem de `src/site.config.ts`; tags são derivadas dos posts. Todo campo é validado por Zod no build, e um frontmatter inválido quebra o build (RNF-09). O schema está em `src/content.config.ts`, e o das citações, em `src/lib/citations.ts`.
 
 ### Convenção de pastas
 
@@ -181,97 +181,9 @@ src/
 
 ```
 
-### Schemas (`src/content.config.ts`)
-
-```ts
-import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
-import { z } from 'astro/zod'; // Zod 4
-import { KINDS } from './lib/kind';
-import { postIdFromEntry } from './lib/post-id';
-import { CITATION_TYPES, duplicateCitationKeys } from './lib/citations';
-
-// Tudo o que o post cita, direta ou indiretamente; o [@chave] no texto é
-// opcional. O schema fica em src/lib/citations.ts, ao lado de CITATION_TYPES e
-// dos rótulos dos grupos.
-const citation = z.strictObject({
-  key: z.string().regex(/^[a-z0-9-]+$/), // mesma regra de tags
-  type: z.enum(CITATION_TYPES), // model | dataset | paper | article | course | video
-  authors: z.array(z.string().min(1)).min(1),
-  title: z.string().min(1),
-  year: z.int(),
-  venue: z.string().min(1),
-  url: z.url(),
-});
-
-// Apêndice do autor, em texto puro: um <p> por parágrafo.
-const appendix = z.strictObject({
-  title: z.string().min(1),
-  paragraphs: z.array(z.string().min(1)).min(1),
-});
-
-const posts = defineCollection({
-  loader: glob({
-    pattern: '**/index.{md,mdx}',
-    base: './src/content/posts',
-    // id = nome da pasta, validado por postIdFromEntry; é o slug de /blog/[slug]
-    generateId: ({ entry }) => postIdFromEntry(entry),
-  }),
-  schema: ({ image }) =>
-    z
-      .object({
-        title: z.string().max(90),
-        description: z.string().min(50).max(160),
-        pubDate: z.coerce.date(),
-        updatedDate: z.coerce.date().optional(),
-        kind: z.enum(KINDS), // article | prototype, em src/lib/kind.ts
-        tags: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(6).default([]),
-        cover: image().optional(),
-        coverAlt: z.string().optional(),
-        draft: z.boolean().default(false),
-        citations: z
-          .array(citation)
-          .refine((items) => duplicateCitationKeys(items).length === 0, {
-            error: (iss) =>
-              `Chave de citação repetida: ${Array.isArray(iss.input) ? duplicateCitationKeys(iss.input)[0] : ''}`,
-          })
-          .default([]),
-        appendices: z.array(appendix).max(26).default([]),
-        canonical: z.url().optional(),
-      })
-      .refine((d) => !d.cover || d.coverAlt, {
-        error: 'coverAlt é obrigatório quando há cover',
-        path: ['coverAlt'],
-      }),
-});
-
-export const collections = { posts };
-
-```
-
-Notas de Zod 4: `z.url()` substitui `z.string().url()`, e o parâmetro `error` substitui `message`. As formas antigas ainda funcionam, mas estão depreciadas.
-
 ### Autor (`src/site.config.ts`)
 
-```ts
-import avatar from '~/assets/avatar.jpg';
-
-export const site = {
-  title: 'pk.log',
-  // SITE_URL é a variável do repositório; em produção, https://pedroknoll.com.
-  url: import.meta.env.SITE_URL ?? 'https://blog.exemplo.com',
-  author: {
-    name: 'Pedro Knoll',
-    avatar, // ImageMetadata: cada uso pede ao getImage a variante no dobro do tamanho mostrado (T-134)
-    bio: 'Aprendizados e experimentos em IA',
-    github: 'https://github.com/Pedroknoll',
-    linkedin: 'https://www.linkedin.com/in/pedro-henrique-knoll-giacometo/',
-  },
-} as const;
-
-```
-
-Os literais `pk.log`, `Pedro Knoll` e a descrição curta entraram na T-43. `github` e `linkedin` são as URLs completas dos perfis, usadas nos links da saudação; o `huggingface` saiu (T-69).
+O título, a URL (`SITE_URL`) e o autor ficam em `src/site.config.ts`. Os literais `pk.log`, `Pedro Knoll` e a descrição curta entraram na T-43. `github` e `linkedin` são as URLs completas dos perfis, usadas nos links da saudação; o `huggingface` saiu (T-69).
 
 ### Exemplo de frontmatter
 
@@ -321,48 +233,9 @@ O caderno é um arquivo marimo (`.py`) na pasta `notebooks/` do post, com as dep
 
 ### Processador Markdown e MDX
 
-`astro.config.mjs` usa o processador `unified()` para Markdown e MDX:
+O `astro.config.mjs` usa o processador `unified()` para Markdown e MDX, com os mesmos plugins remark e rehype, na mesma ordem, nos dois.
 
-```js
-import pkClaro from './src/styles/shiki/pk-claro.json';
-import pkEscuro from './src/styles/shiki/pk-escuro.json';
-import { defineConfig } from 'astro/config';
-import mdx from '@astrojs/mdx';
-import svelte from '@astrojs/svelte';
-import sitemap from '@astrojs/sitemap';
-import tailwindcss from '@tailwindcss/vite';
-import { unified } from '@astrojs/markdown-remark';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
-import { remarkCitations } from './src/lib/remark-citations.mjs';
-import { remarkReadingTime } from './src/lib/remark-reading-time.mjs';
-import { remarkHasCode } from './src/lib/remark-has-code.mjs';
-import { remarkNotebook } from './src/lib/remark-notebook.mjs';
-
-const remarkPlugins = [remarkMath, remarkCitations, remarkReadingTime, remarkHasCode, remarkNotebook];
-const rehypePlugins = [rehypeKatex];
-
-export default defineConfig({
-  site: process.env.SITE_URL ?? 'https://blog.exemplo.com',
-  output: 'static',
-  markdown: {
-    shikiConfig: {
-      themes: { light: pkClaro, dark: pkEscuro },
-      defaultColor: false,
-    },
-    processor: unified({ remarkPlugins, rehypePlugins }),
-  },
-  integrations: [
-    mdx({ processor: unified({ remarkPlugins, rehypePlugins }) }),
-    svelte(),
-    sitemap(),
-  ],
-  vite: { plugins: [tailwindcss()] },
-});
-
-```
-
-As opções `markdown.remarkPlugins` e `markdown.rehypePlugins` estão depreciadas no Astro 7; os plugins vão dentro de `unified()`. O Shiki fica em `markdown.shikiConfig`, fora do `unified()`; o MDX herda essa opção (`extendMarkdownConfig` tem default `true`) e não repete `shikiConfig`. Temas próprios entram como objeto importado do JSON, não pelo nome. `themes` aceita o JSON importado, sem `with { type: "json" }` (confirmado na T-41). A T-41 trocou os temas embutidos por esses arquivos, porque o `github-light` ficava abaixo de 4,5 sobre `sheet`. Com `defaultColor: false`, cada token sai só com `--shiki-light` e `--shiki-dark`. `shikiConfig.transformers` tem um transformer próprio, `shikiCodeFrame()` de `src/lib/shiki-code-frame.mjs` (T-48), que envolve o `pre` numa moldura com a barra do nome do arquivo; o MDX herda o transformer sem repetir. A meta da cerca chega ao transformer em `this.options.meta.__raw`, e a regra do `title=` é a função pura `codeTitle` de `src/lib/code-title.ts`. `markdown.syntaxHighlight` permanece no padrão. O CSS do KaTeX entra por import de `katex/dist/katex.min.css` no `PostLayout`, sem CDN, e a home não o recebe.
+O Shiki fica em `markdown.shikiConfig`, fora do `unified()`; o MDX herda essa opção (`extendMarkdownConfig` tem default `true`) e não repete `shikiConfig`. Temas próprios entram como objeto importado do JSON, não pelo nome. `themes` aceita o JSON importado, sem `with { type: "json" }` (confirmado na T-41). A T-41 trocou os temas embutidos por esses arquivos, porque o `github-light` ficava abaixo de 4,5 sobre `sheet`. Com `defaultColor: false`, cada token sai só com `--shiki-light` e `--shiki-dark`. `shikiConfig.transformers` tem um transformer próprio, `shikiCodeFrame()` de `src/lib/shiki-code-frame.mjs` (T-48), que envolve o `pre` numa moldura com a barra do nome do arquivo; o MDX herda o transformer sem repetir. A meta da cerca chega ao transformer em `this.options.meta.__raw`, e a regra do `title=` é a função pura `codeTitle` de `src/lib/code-title.ts`. `markdown.syntaxHighlight` permanece no padrão. O CSS do KaTeX entra por import de `katex/dist/katex.min.css` no `PostLayout`, sem CDN, e a home não o recebe.
 
 ### Caderno no molab
 
@@ -421,49 +294,11 @@ O mesmo componente de `src/components/viz/` sem `client:*` é figura estática (
 
 ### Contrato do componente
 
-```svelte
-<!-- src/components/viz/LineChart.svelte -->
-<script lang="ts">
-  import { scaleLinear, scaleUtc } from 'd3-scale';
-  import { line } from 'd3-shape';
-  import { extent } from 'd3-array';
-
-  type RawPoint = { date: string | Date; value: number }; // string ISO vinda de JSON/CSV
-  type Point = { date: Date; value: number };
-
-  let { data, title, summary, width = 640, height = 320 }:
-    { data: RawPoint[]; title: string; summary: string; width?: number; height?: number } = $props();
-
-  const m = { top: 16, right: 16, bottom: 28, left: 40 };
-  let hover = $state<Point | null>(null);
-
-  const points = $derived<Point[]>(data.map((d) => ({ date: new Date(d.date), value: d.value })));
-  const x = $derived(scaleUtc(extent(points, (d) => d.date) as [Date, Date], [m.left, width - m.right]));
-  const y = $derived(scaleLinear(extent(points, (d) => d.value) as [number, number], [height - m.bottom, m.top]).nice());
-  const path = $derived(line<Point>((d) => x(d.date), (d) => y(d.value))(points));
-</script>
-
-<svg data-viz="line-chart" viewBox="0 0 {width} {height}" role="img" aria-label={summary}>
-  <title>{title}</title>
-  <path d={path} fill="none" class="stroke-ink" stroke-width="2" />
-  <!-- eixos, pontos e tooltip controlados por `hover`; legenda e "Ver dados" são do Figure.astro -->
-</svg>
-
-```
-
-### Uso no post
-
-```mdx
-import LineChart from '~/components/viz/LineChart.svelte';
-import serie from './data/latencia.json'; // [{ "date": "2026-10-01", "value": 120 }, …]
-
-<LineChart client:visible data={serie} title="Latência p95 por dia" summary="Latência caiu de 120 ms para 45 ms após o cache." />
-
-```
+O contrato do componente está em `src/components/viz/AGENTS.md`, e o uso num post, na skill `post-figura`.
 
 ### Biblioteca
 
-O contrato do `LineChart` acima permanece como exemplo do padrão. `LineChart`, `BarChart` e `Scatter` entram quando um post pedir.
+`LineChart`, `BarChart` e `Scatter` entram quando um post pedir.
 
 
 | Componente   | Uso típico                                      | Módulos D3             |
@@ -485,17 +320,11 @@ O `src/components/viz/AGENTS.md` junta esta seção e a seção 9.8 da BRAND.
 
 Um único repositório com dois ambientes (Node e Python) que se encontram no `public/` e no `dist/`. A spec mora no próprio repo em `specs/`, para que mudanças de requisito e de código passem pelo mesmo PR.
 
-A estrutura do repositório e os arquivos da marca estão no "Mapa" do `AGENTS.md`, que muda no mesmo PR que cria, move ou apaga um arquivo de topo. Esta seção fica com as regras: as convenções, as dependências e a configuração.
+A estrutura do repositório e os arquivos da marca estão no "Mapa" do `AGENTS.md`, que muda no mesmo PR que cria, move ou apaga um arquivo de topo. As convenções (commits, branches, componentes, rotas, alias) também estão no `AGENTS.md`. Esta seção fica com as versões, as dependências e a configuração.
 
-### Convenções
+### Versões
 
-- **Commits:** Conventional Commits citando o requisito, ex.: `feat(post): lateral do cabeçalho com o título ao rolar [RF-04]`.
-- **Branches:** `main` = produção; toda mudança via PR com preview. Nome de branch: `t-XX-descricao-curta`.
-- **Componentes:** `.astro` para tudo que é estático; `.svelte` só quando houver estado no cliente. Exceção: em `src/components/viz/`, o mesmo `.svelte` sem `client:*` é figura estática (0 JS) e com `client:visible` é explorável.
-- **Rotas:** em pt-BR (`/blog/`, `/artigos/`, `/prototipos/`, `/mais-votados/`, `/comece-aqui/`, `/tags/[tag]`), com `/blog/[slug]`. `/tipos/` e `/page/n/` não existem (T-123).
-- **Alias:** `~/` aponta para `src/`.
-- **Versões:** Node LTS fixado em `.node-version`; Python fixado em `.python-version`; marimo no grupo `dev` do `pyproject.toml`, travado no `uv.lock` (0.25.2, a versão do molab em 16/11/2026, T-74), para o `marimo check` e o uso local; o caderno roda no molab, com a versão do marimo de lá (ADR-02).
-- **Mudança de spec:** PR que altera comportamento atualiza `specs/SPEC.md` no mesmo commit; o template de PR tem o campo "Requisitos afetados".
+Node LTS fixado em `.node-version`; Python fixado em `.python-version`; marimo no grupo `dev` do `pyproject.toml`, travado no `uv.lock`, para o `marimo check` e o uso local; o caderno roda no molab, com a versão do marimo de lá (ADR-02).
 
 ### Dependências pré-aprovadas
 
@@ -513,9 +342,9 @@ Um agente pode instalar, sem perguntar, as dependências abaixo, na versão est�
 
 Dependências de notebook (numpy, torch etc.) e do `data/build.py` de cada post ficam no bloco PEP 723 do próprio `.py`, não no `pyproject.toml`. No `build.py`, com dependência, o `uv lock --script` grava o `data/build.py.lock` ao lado; ele se commita e entra nas entradas do `data.lock` (T-79). O `scripts/build-data.py` usa só a stdlib e não entra em lock nenhum; dependência nova nele é pergunta.
 
-O `katex` é um só no `pnpm-lock.yaml`. O `rehype-katex` 7.0.1 e o `micromark-extension-math`, do `remark-math`, pedem `^0.16.0`; um `overrides` no `pnpm-workspace.yaml` os leva à versão do `katex` direto, de onde saem o CSS e as fontes do `PostLayout`. Desde o 0.18.0, que prefixou as classes internas, marcação e CSS de versões diferentes quebram as fórmulas. Ao subir o `katex`, o override sobe junto (T-68).
+O `katex` é um só no `pnpm-lock.yaml`. O `rehype-katex` 7.0.1 e o `micromark-extension-math`, do `remark-math`, pedem `^0.16.0`; um `overrides` no `pnpm-workspace.yaml` os leva à versão do `katex` direto, de onde saem o CSS e as fontes do `PostLayout`. Desde o 0.18.0, que prefixou as classes internas, marcação e CSS de versões diferentes quebram as fórmulas (T-68).
 
-Fontes: a opção `fonts` no topo do `defineConfig`, estável desde o Astro 6, e não `experimental.fonts`. Com `fontProviders.local()`, o build lê de `src/assets/fonts/` IBM Plex Sans Condensed (600 normal; fallbacks `Metric Sans` e `sans-serif`), IBM Plex Sans (400 e 600 normal; 400 itálico; fallbacks `Metric Plex Sans` e `sans-serif`, com `optimizedFallbacks: false`) e IBM Plex Mono (400 normal; fallbacks `Metric Mono` e `monospace`), subset `latin` e `woff2`, e o site serve os arquivos de `/_astro/fonts/`, sem fonte de outra origem. Os arquivos são os do Fontsource 5.3.0 (`…/ibm-plex-sans@5.3.0/latin-400-normal.woff2` e os outros), com a licença OFL em `src/assets/fonts/OFL.txt`, e cada variante declara o `unicode-range` do subset `latin` que a API dava (T-95). O Astro nomeia a fonte local pelo hash do conteúdo, e a remota pelo hash da URL: trocar o arquivo muda o nome, e é isso que permite o cache longo de `/_astro/fonts/` (§10). Atualizar uma fonte é trocar o arquivo; os descritores da `Metric Plex Sans` saem do arquivo de cada face e são conferidos pelo `fonts.spec.ts`. Duas entradas a mais, `--font-og-display` (IBM Plex Sans Condensed 600) e `--font-og-mono` (IBM Plex Mono 400), leem só `ttf` para a imagem OG (RF-16, T-23): nenhuma página renderiza `<Font>` delas, e o leitor não baixa os dois arquivos, que ficam em `dist/_astro/fonts/`. A rota da OG os lê pelo `fontData` e pelo `experimental_getFontFileURL`. Com o `optimizedFallbacks` no padrão, o Astro gera, para cada face de uma família, uma face de fallback ajustada sobre `local("Arial")`, ou `local("Courier New")` na Plex Mono, sempre sobre a fonte regular e com as métricas do primeiro arquivo da família; essas fontes não existem no runner do CI (T-85). Por isso a Plex Sans Condensed e a Plex Mono têm, logo depois dessa face, as famílias `Metric Sans` e `Metric Mono`, declaradas no fim do `global.css`: uma `@font-face` só com `local()` de fontes de mesmas métricas (Liberation Sans e Arimo; Liberation Mono e Cousine; pelo nome completo e pelo PostScript), com peso, estilo e descritores iguais aos da face gerada, conferidos pelo F8 de `tests/e2e/fonts.spec.ts`. Não há arquivo de fonte novo, e preload e `font-display` não mudam. A Plex Sans não usa as faces do Astro: na reserva do 600 e do itálico, a Arial regular mudava a largura do texto (no canvas a 100 px, "negrito" media 309,3 na reserva e 329,2 na Plex 600) e a linha quebrava em outro ponto quando a fonte chegava (T-90). Ela tem a família `Metric Plex Sans`, no fim do `global.css`, com três faces só com `local()`: 400 normal (Arial, Liberation Sans e Arimo, com os descritores que o Astro gerava), 600 normal (Arial Bold, Liberation Sans Bold e Arimo Bold) e 400 itálico (Arial Italic, Liberation Sans Italic e Arimo Italic), pelo nome completo e pelo PostScript, com `size-adjust`, `ascent-override` e `descent-override` pela mesma conta do Astro (Capsize) sobre o arquivo de cada face e `line-gap-override: 0%`. O teste "fallback métrico da Plex Sans por face", de `tests/e2e/fonts.spec.ts`, exige a família logo depois da Plex Sans na pilha, as três faces com essa ordem de `local()` e, no canvas a 1000 px, a largura de uma frase na reserva a no máximo 1,5% da largura na face da Plex; a 100 px, o Chromium do CI arredonda a largura de cada glifo e o erro chega a 0,8 ponto. Na guarda de fontes, a família conta como reserva por estar na pilha. Preload só de IBM Plex Sans 400 normal. Os tokens `--font-display`, `--font-sans` e `--font-mono` apontam para as variáveis das famílias; componente e página usam o token, e a troca de `--font-sans` e `--font-mono` é o que põe a IBM Plex Sans no texto e a IBM Plex Mono no código. Pacotes `@fontsource/*` não entram nesta lista. Não se usa `fontProviders.google()`. No Lighthouse 12, os arquivos de fonte que a página baixava antes do LCP entravam na simulação do Lantern em HTTP/1.1, e `font-display` e preload não mudavam isso (T-52). O custo de um arquivo não era fixo: seguia os bytes e a página, e não o número de requisições; o mesmo arquivo de 24 KB subiu um post 300 ms e outro menos de 2 ms (T-54). As fontes do KaTeX também entravam no LCP dos posts com math (T-54, T-61). No Lighthouse 13.6.0 (T-94), o LCP simulado dos posts e das fixtures é igual ao FCP e não muda com os arquivos de fonte (cerca de 905 ms no CI, com as mesmas requisições e os mesmos bytes): o custo das fontes fica com os tetos e a guarda abaixo, e não com o LCP. Nas páginas de `pagesForTheme`, as faces da marca carregadas cabem nesta lista: Plex Sans 400 normal, Plex Sans 600 normal, Plex Sans 400 itálico, Plex Mono 400 normal e Plex Sans Condensed 600 normal. O teto das fontes da marca é 3 arquivos e 61.000 bytes na home, na página de tag e na página de tipo, e 5 arquivos e 110.000 bytes nos posts. A guarda é `tests/e2e/font-budget.spec.ts`, nas páginas que ela confere: a home, os posts publicados, a primeira página de tag e a primeira página de tipo. Ela conta à parte os `.woff2` do KaTeX, pedidos de `/_astro/` com nome que começa por `KaTeX_`, com teto de 6 arquivos e 107.000 bytes em todas essas páginas (T-89): admite `KaTeX_Main-Regular`, `KaTeX_Math-Italic` e `KaTeX_Size2`, o que o post B pede, e mais `KaTeX_Size1` (`\sum` inline), `KaTeX_Main-Bold` (`\mathbf`) e `KaTeX_AMS-Regular` (`\mathbb`), 106.788 bytes; o menor arquivo que gera requisição, a `KaTeX_Size4` (4.928 bytes), não cabe na folga. O teto sai do tempo até a math, que é quando chega o último `.woff2` do KaTeX: o CSS do KaTeX declara `font-display: block`, e a fórmula fica invisível até a fonte dela chegar. A medida é `node scripts/measure-katex-fonts.mjs <dist> <caminho>...`, fora do CI e sem gate: Chromium do Playwright no viewport móvel do Lighthouse, com rede e CPU limitadas pelo CDP no `mobileSlow4G` do Lighthouse 13.6.0 com o ajuste do throttling aplicado (562,5 ms de latência por requisição, 1474,56 kbps de descida, 675 kbps de subida, CPU 4×), mediana de 5. Nessa carga, toda página com fórmula mostra a math depois de 2000 ms (de 2349 a 2827 ms no `main`), porque a fonte chega no fim da cadeia HTML → CSS → `.woff2`; o custo de um arquivo a mais é lido em relação ao pior caso anterior. Na `fixture-formulas`, os 3 arquivos novos somaram 428 ms ao tempo até a math (2827 → 3255 ms), sem mudar o FCP, o LCP observado nem o último arquivo da marca. A `KaTeX_Size3`, abaixo de 4 KB, vem embutida no CSS como `data:` e não conta. As seis faces desse teto têm faces de reserva em `src/styles/katex-metric.css`, que o `PostLayout` importa logo depois do CSS do KaTeX (T-88, T-136): `KaTeX Metric Main` (normal e negrito), `KaTeX Metric Math` (itálico), `KaTeX Metric Size1` (normal), `KaTeX Metric Size2` (normal) e `KaTeX Metric AMS` (normal), só com `local()` (Liberation Serif, Times New Roman, Noto Serif e Droid Serif, no negrito as faces Bold delas), com `ascent-override` e `descent-override` iguais aos da face do KaTeX (Main 90% e 27%, Main-Bold 95% e 27%, Math 72% e 22%, Size1 85% e 35%, Size2 136% e 86%, AMS 100% e 46%, a `hhea` de cada `.woff2`, igual ao canvas a 100 px), `line-gap-override: 0%` e sem `size-adjust`. Elas entram logo depois da família do KaTeX nas 13 regras do CSS dele que declaram essas famílias (o `\mathbf` acha a face negrita pelo peso, sem regra própria) e não geram requisição; na guarda, contam como reserva do KaTeX, pelos nomes de `tests/e2e/katex-metric.ts`, e o teste "fallback métrico do KaTeX na fixture-mdx", de `tests/e2e/fonts.spec.ts`, confere a ascendente e a descendente de cada face, pelo estilo e pelo peso, contra a face do KaTeX, com 1 px de tolerância a 100 px. A largura dos glifos continua a da fonte de reserva, e um bloco centralizado ainda se move na horizontal quando a fonte chega. O Safari estável ainda não aplica os três descritores (MDN, 13/11/2026). Sem a reserva, com `\mathbb` no primeiro viewport do celular, a checagem de posição acusava o `span.mathbb` 3 px acima quando a `KaTeX_AMS` chegava (T-136). As famílias fora do teto, como `KaTeX_Caligraphic` e `KaTeX_Main-Italic`, não têm reserva; a tarefa que admitir uma delas traz a face junto. Com os 6 arquivos do KaTeX pedidos no primeiro viewport, eles disputam a banda com os da marca: na `fixture-mdx`, no Slow 4G do script, o último `.woff2` da marca chegou 500 ms depois (2604 → 3104 ms) e o tempo até a math foi de 2388 a 2898 ms, com FCP e LCP observado iguais (T-136). Qualquer outro `.woff2` fora de `/_astro/fonts/` reprova. Post que passe do teto do KaTeX pede uma tarefa que meça o custo do arquivo a mais antes de mudar o teto, com o mesmo script (T-61, T-89). O pior caso que os dois tetos admitem juntos, 5 arquivos da marca e 6 do KaTeX, tem URL na passada de fixtures do Lighthouse: a `fixture-formulas` (T-87, T-89). A math que pede outro arquivo do KaTeX, como `\mathcal` ou `\textit`, pede uma tarefa nova. A fonte de display não tem itálico declarado: um trecho em itálico num título usa o itálico que o navegador sintetiza, sem arquivo a mais (T-60).
+Fontes: com `fontProviders.local()`, o build lê de `src/assets/fonts/` IBM Plex Sans Condensed (600 normal; fallbacks `Metric Sans` e `sans-serif`), IBM Plex Sans (400 e 600 normal; 400 itálico; fallbacks `Metric Plex Sans` e `sans-serif`, com `optimizedFallbacks: false`) e IBM Plex Mono (400 normal; fallbacks `Metric Mono` e `monospace`), subset `latin` e `woff2`, e o site serve os arquivos de `/_astro/fonts/`, sem fonte de outra origem. Os arquivos são os do Fontsource 5.3.0 (`…/ibm-plex-sans@5.3.0/latin-400-normal.woff2` e os outros), com a licença OFL em `src/assets/fonts/OFL.txt`, e cada variante declara o `unicode-range` do subset `latin` que a API dava (T-95). O Astro nomeia a fonte local pelo hash do conteúdo, e a remota pelo hash da URL: trocar o arquivo muda o nome, e é isso que permite o cache longo de `/_astro/fonts/` (§10). Atualizar uma fonte é trocar o arquivo; os descritores da `Metric Plex Sans` saem do arquivo de cada face e são conferidos pelo `fonts.spec.ts`. Duas entradas a mais, `--font-og-display` (IBM Plex Sans Condensed 600) e `--font-og-mono` (IBM Plex Mono 400), leem só `ttf` para a imagem OG (RF-16, T-23): nenhuma página renderiza `<Font>` delas, e o leitor não baixa os dois arquivos, que ficam em `dist/_astro/fonts/`. A rota da OG os lê pelo `fontData` e pelo `experimental_getFontFileURL`. Com o `optimizedFallbacks` no padrão, o Astro gera, para cada face de uma família, uma face de fallback ajustada sobre `local("Arial")`, ou `local("Courier New")` na Plex Mono, sempre sobre a fonte regular e com as métricas do primeiro arquivo da família; essas fontes não existem no runner do CI (T-85). Por isso a Plex Sans Condensed e a Plex Mono têm, logo depois dessa face, as famílias `Metric Sans` e `Metric Mono`, declaradas no fim do `global.css`: uma `@font-face` só com `local()` de fontes de mesmas métricas (Liberation Sans e Arimo; Liberation Mono e Cousine; pelo nome completo e pelo PostScript), com peso, estilo e descritores iguais aos da face gerada, conferidos pelo F8 de `tests/e2e/fonts.spec.ts`. Não há arquivo de fonte novo, e preload e `font-display` não mudam. A Plex Sans não usa as faces do Astro: na reserva do 600 e do itálico, a Arial regular mudava a largura do texto (no canvas a 100 px, "negrito" media 309,3 na reserva e 329,2 na Plex 600) e a linha quebrava em outro ponto quando a fonte chegava (T-90). Ela tem a família `Metric Plex Sans`, no fim do `global.css`, com três faces só com `local()`: 400 normal (Arial, Liberation Sans e Arimo, com os descritores que o Astro gerava), 600 normal (Arial Bold, Liberation Sans Bold e Arimo Bold) e 400 itálico (Arial Italic, Liberation Sans Italic e Arimo Italic), pelo nome completo e pelo PostScript, com `size-adjust`, `ascent-override` e `descent-override` pela mesma conta do Astro (Capsize) sobre o arquivo de cada face e `line-gap-override: 0%`. O teste "fallback métrico da Plex Sans por face", de `tests/e2e/fonts.spec.ts`, exige a família logo depois da Plex Sans na pilha, as três faces com essa ordem de `local()` e, no canvas a 1000 px, a largura de uma frase na reserva a no máximo 1,5% da largura na face da Plex; a 100 px, o Chromium do CI arredonda a largura de cada glifo e o erro chega a 0,8 ponto. Na guarda de fontes, a família conta como reserva por estar na pilha. Preload só de IBM Plex Sans 400 normal. No Lighthouse 12, os arquivos de fonte que a página baixava antes do LCP entravam na simulação do Lantern em HTTP/1.1, e `font-display` e preload não mudavam isso (T-52). O custo de um arquivo não era fixo: seguia os bytes e a página, e não o número de requisições; o mesmo arquivo de 24 KB subiu um post 300 ms e outro menos de 2 ms (T-54). As fontes do KaTeX também entravam no LCP dos posts com math (T-54, T-61). No Lighthouse 13.6.0 (T-94), o LCP simulado dos posts e das fixtures é igual ao FCP e não muda com os arquivos de fonte (cerca de 905 ms no CI, com as mesmas requisições e os mesmos bytes): o custo das fontes fica com os tetos e a guarda abaixo, e não com o LCP. Nas páginas de `pagesForTheme`, as faces da marca carregadas cabem nesta lista: Plex Sans 400 normal, Plex Sans 600 normal, Plex Sans 400 itálico, Plex Mono 400 normal e Plex Sans Condensed 600 normal. O teto das fontes da marca é 3 arquivos e 61.000 bytes na home, na página de tag e na página de tipo, e 5 arquivos e 110.000 bytes nos posts. A guarda é `tests/e2e/font-budget.spec.ts`, nas páginas que ela confere: a home, os posts publicados, a primeira página de tag e a primeira página de tipo. Ela conta à parte os `.woff2` do KaTeX, pedidos de `/_astro/` com nome que começa por `KaTeX_`, com teto de 6 arquivos e 107.000 bytes em todas essas páginas (T-89): admite `KaTeX_Main-Regular`, `KaTeX_Math-Italic` e `KaTeX_Size2`, o que o post B pede, e mais `KaTeX_Size1` (`\sum` inline), `KaTeX_Main-Bold` (`\mathbf`) e `KaTeX_AMS-Regular` (`\mathbb`), 106.788 bytes; o menor arquivo que gera requisição, a `KaTeX_Size4` (4.928 bytes), não cabe na folga. O teto sai do tempo até a math, que é quando chega o último `.woff2` do KaTeX: o CSS do KaTeX declara `font-display: block`, e a fórmula fica invisível até a fonte dela chegar. A medida é `node scripts/measure-katex-fonts.mjs <dist> <caminho>...`, fora do CI e sem gate: Chromium do Playwright no viewport móvel do Lighthouse, com rede e CPU limitadas pelo CDP no `mobileSlow4G` do Lighthouse 13.6.0 com o ajuste do throttling aplicado (562,5 ms de latência por requisição, 1474,56 kbps de descida, 675 kbps de subida, CPU 4×), mediana de 5. Nessa carga, toda página com fórmula mostra a math depois de 2000 ms (de 2349 a 2827 ms no `main`), porque a fonte chega no fim da cadeia HTML → CSS → `.woff2`; o custo de um arquivo a mais é lido em relação ao pior caso anterior. Na `fixture-formulas`, os 3 arquivos novos somaram 428 ms ao tempo até a math (2827 → 3255 ms), sem mudar o FCP, o LCP observado nem o último arquivo da marca. A `KaTeX_Size3`, abaixo de 4 KB, vem embutida no CSS como `data:` e não conta. As seis faces desse teto têm faces de reserva em `src/styles/katex-metric.css`, que o `PostLayout` importa logo depois do CSS do KaTeX (T-88, T-136): `KaTeX Metric Main` (normal e negrito), `KaTeX Metric Math` (itálico), `KaTeX Metric Size1` (normal), `KaTeX Metric Size2` (normal) e `KaTeX Metric AMS` (normal), só com `local()` (Liberation Serif, Times New Roman, Noto Serif e Droid Serif, no negrito as faces Bold delas), com `ascent-override` e `descent-override` iguais aos da face do KaTeX (Main 90% e 27%, Main-Bold 95% e 27%, Math 72% e 22%, Size1 85% e 35%, Size2 136% e 86%, AMS 100% e 46%, a `hhea` de cada `.woff2`, igual ao canvas a 100 px), `line-gap-override: 0%` e sem `size-adjust`. Elas entram logo depois da família do KaTeX nas 13 regras do CSS dele que declaram essas famílias (o `\mathbf` acha a face negrita pelo peso, sem regra própria) e não geram requisição; na guarda, contam como reserva do KaTeX, pelos nomes de `tests/e2e/katex-metric.ts`, e o teste "fallback métrico do KaTeX na fixture-mdx", de `tests/e2e/fonts.spec.ts`, confere a ascendente e a descendente de cada face, pelo estilo e pelo peso, contra a face do KaTeX, com 1 px de tolerância a 100 px. A largura dos glifos continua a da fonte de reserva, e um bloco centralizado ainda se move na horizontal quando a fonte chega. O Safari estável ainda não aplica os três descritores (MDN, 13/11/2026). Sem a reserva, com `\mathbb` no primeiro viewport do celular, a checagem de posição acusava o `span.mathbb` 3 px acima quando a `KaTeX_AMS` chegava (T-136). As famílias fora do teto, como `KaTeX_Caligraphic` e `KaTeX_Main-Italic`, não têm reserva; a tarefa que admitir uma delas traz a face junto. Com os 6 arquivos do KaTeX pedidos no primeiro viewport, eles disputam a banda com os da marca: na `fixture-mdx`, no Slow 4G do script, o último `.woff2` da marca chegou 500 ms depois (2604 → 3104 ms) e o tempo até a math foi de 2388 a 2898 ms, com FCP e LCP observado iguais (T-136). Qualquer outro `.woff2` fora de `/_astro/fonts/` reprova. Post que passe do teto do KaTeX pede uma tarefa que meça o custo do arquivo a mais antes de mudar o teto, com o mesmo script (T-61, T-89). O pior caso que os dois tetos admitem juntos, 5 arquivos da marca e 6 do KaTeX, tem URL na passada de fixtures do Lighthouse: a `fixture-formulas` (T-87, T-89). A math que pede outro arquivo do KaTeX, como `\mathcal` ou `\textit`, pede uma tarefa nova.
 
 ## 10. Deploy, CI/CD e ambientes
 
@@ -523,46 +352,7 @@ O deploy roda no GitHub Actions, e não no build nativo da Cloudflare, porque o 
 
 ### `wrangler.jsonc` (Static Assets e Worker só para `/api/*`)
 
-```jsonc
-{
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "blog",
-  "main": "./worker/index.ts",
-  "compatibility_date": "2026-10-06",
-  "workers_dev": true,
-  "preview_urls": false,
-  "routes": [{ "pattern": "pedroknoll.com", "custom_domain": true }],
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*"]
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "blog-votes",
-      "database_id": "01066d57-d585-4090-b1ce-392969a29445",
-      "migrations_dir": "migrations"
-    }
-  ],
-  "env": {
-    "preview": {
-      "preview_urls": true,
-      "routes": [],
-      "vars": { "VOTES_WRITE": "preview" },
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "blog-votes-preview",
-          "database_id": "6e193f39-43ca-4a17-816b-c8e0628891da",
-          "migrations_dir": "migrations"
-        }
-      ]
-    }
-  }
-}
-```
+A configuração está no `wrangler.jsonc` da raiz: os Static Assets do `dist/`, o Worker de `worker/index.ts` só em `/api/*` (`run_worker_first`), o D1 `blog-votes` e o ambiente `preview`.
 
 O `database_id` não é secret: sem token da conta, ele não abre o banco. Não há `cache`, e o nível de cima não tem `vars`: no Worker `blog`, o `VOTES_WRITE` só entra no `wrangler dev` dos testes, por `--var`. O GET e o POST de `/api/votes` respondem com `Cache-Control: no-store`. A Cache API (`caches.default`) ficou de fora: o Worker roda em todo pedido de `/api/*`, então ela não alivia os 100.000 pedidos por dia, e a contagem precisa chegar fresca ao botão (T-122) e às listas (T-123). Os headers da API estão em `worker/votes.ts`, porque o `_headers` não vale para a resposta do Worker.
 
