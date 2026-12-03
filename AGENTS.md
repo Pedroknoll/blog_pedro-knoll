@@ -4,7 +4,7 @@ Blog técnico estático no estilo do Hugging Face Blog: Astro 7 gera o HTML, a C
 
 - **O quê:** `[specs/SPEC.md](specs/SPEC.md)` é a fonte de verdade. Requisitos têm IDs (`RF-xx`, `RNF-xx`, `ADR-xx`).
 - **Identidade:** `[specs/BRAND.md](specs/BRAND.md)`, só a seção citada pela tarefa. Se a marca e a SPEC discordarem no comportamento, seguir a SPEC e avisar.
-- **Em que ordem:** `[specs/ROADMAP.md](specs/ROADMAP.md)` tem as tarefas (`T-xx`), dependências, gates e status.
+- **Em que ordem:** `[specs/ROADMAP.md](specs/ROADMAP.md)` tem a fila das tarefas abertas (`T-xx`), com as dependências e o status.
 - **Este arquivo:** como trabalhar no repositório. Pastas com regras próprias têm um `AGENTS.md` aninhado, que complementa este e prevalece no que for mais específico.
 
 
@@ -15,21 +15,21 @@ Toda mudança entra por uma de três trilhas. Na dúvida, a completa.
 
 | Trilha | Quando | Branch | Prova | ROADMAP |
 | --- | --- | --- | --- | --- |
-| **Post** | Só arquivos dentro de `src/content/posts/<slug>/` | `post/<slug>` | CI verde e preview olhado a 360 px e no desktop | Não entra: sem ID e sem handoff |
-| **Tarefa leve** | Docs, dependência da lista da SPEC §9, correção sem mudança de comportamento | `t-XX-descricao-curta` | CI verde; plano de uma linha e a saída que prova, no PR | Tarefa `concluída` e handoff de 1 linha |
-| **Tarefa completa** | Comportamento novo (RF ou RNF), infraestrutura, budget, CSP, schema | `t-XX-descricao-curta` | Os passos abaixo | Tarefa `concluída` e handoff de até 3 linhas |
+| **Post** | Só arquivos dentro de `src/content/posts/<slug>/` | `post/<slug>` | CI verde e preview olhado a 360 px e no desktop | Não entra: sem ID |
+| **Tarefa leve** | Docs, dependência da lista da SPEC §9, correção sem mudança de comportamento | `t-XX-descricao-curta` | CI verde; plano de uma linha e a saída que prova, no PR | A linha da tarefa sai; o que a próxima precisa saber entra no AGENTS ou na SPEC |
+| **Tarefa completa** | Comportamento novo (RF ou RNF), infraestrutura, budget, CSP, schema | `t-XX-descricao-curta` | Os passos abaixo | A linha da tarefa sai; o que a próxima precisa saber entra no AGENTS ou na SPEC |
 
-Um post que precisa mudar algo fora da pasta dele não é post: a mudança vira tarefa, e o post espera (RNF-14). As pastas `fixture-*` de `src/content/posts/` são fixtures de teste, não posts: mudar uma é tarefa (T-39). O detalhe de uma tarefa (o que foi medido, tentado e descartado) fica na descrição do PR; o handoff guarda só o que a próxima tarefa precisa saber.
+Um post que precisa mudar algo fora da pasta dele não é post: a mudança vira tarefa, e o post espera (RNF-14). As pastas `fixture-*` de `src/content/posts/` são fixtures de teste, não posts: mudar uma é tarefa (T-39). O detalhe de uma tarefa (o que foi medido, tentado e descartado) fica na descrição do PR; o que a próxima tarefa precisa saber e não está óbvio no código vai para o AGENTS ou para a SPEC.
 
 ## Como trabalhar uma tarefa completa
 
-1. Leia a linha da tarefa no `ROADMAP.md` e o registro de handoff das tarefas de que ela depende. As tarefas das Fases 0 a 4 estão em `specs/arquivo/`: a linha delas em `roadmap-fases-0-a-3.md` e `roadmap-fase-4.md`, e o handoff em `handoff-ate-2026-11-10.md` (até a T-20), `handoff-2026-11-10-a-2026-11-18.md` (da T-75 à T-105) e `handoff-2026-11-18-a-2026-11-30.md` (da T-106 à T-138; o da T-86 fica no ROADMAP enquanto a T-137 depender dele).
+1. Leia a linha da tarefa no `ROADMAP.md`. O histórico de uma tarefa fechada está no PR dela, e não no repositório.
 2. Leia só as seções da SPEC ligadas aos requisitos citados. Não leia a spec inteira por hábito. Se a tarefa citar o BRAND, leia só essa seção.
 3. **Antes de editar código**, apresente um plano curto e espere confirmação: arquivos a criar ou mudar, o que fica fora, como vai provar. O mesmo plano vai para a descrição do PR.
 4. Testes primeiro, nas tarefas que entregam comportamento (RF ou RNF). Tire o `test.fixme` dos cenários da tarefa, ou escreva os testes a partir dos critérios de aceite da SPEC §3, §4 e §11. **Rode-os e mostre que falham antes de implementar**: um teste que já passa sem o código não prova nada.
-  - Exceções: spikes (T-03, T-04, T-05) provam com o doc em `specs/spikes/`; tarefas de infraestrutura (T-01, T-02, T-13, T-36, T-50, T-59) provam com o comando ou o pipeline rodando e com a saída colada no PR. Não invente testes artificiais para elas.
+  - Exceções: um spike prova com um doc em `specs/spikes/`; uma tarefa de infraestrutura prova com o comando ou o pipeline rodando e com a saída colada no PR. Não invente testes artificiais para elas.
 5. Implemente até os testes e os gates ficarem verdes.
-6. Feche: tarefa `concluída` e entrada de handoff de até 3 linhas no `ROADMAP.md`; `SPEC.md` atualizado se o comportamento mudou, no requisito e na seção, sem parágrafo de revisão no topo (a revisão fica no handoff e no PR); tudo no mesmo PR.
+6. Feche: a linha da tarefa sai do `ROADMAP.md` (item 4 do "Como usar" dele), e o que a próxima tarefa precisa saber entra no AGENTS ou na SPEC; `SPEC.md` atualizado se o comportamento mudou, no requisito e na seção, sem parágrafo de revisão no topo (a revisão fica no PR); tudo no mesmo PR.
 
 Uma tarefa = um PR, num branch `t-XX-descricao-curta`. Trabalho descoberto no caminho vira tarefa nova no roadmap, não escopo extra. Na tarefa leve, o passo 3 vira uma linha de plano na descrição do PR, e os passos 4 e 5 viram o CI verde.
 
@@ -58,7 +58,7 @@ Sempre `pnpm`, nunca `npm` ou `yarn`. Sempre `uv run`, nunca `python` ou `pip` d
 ## Mapa
 
 ```text
-specs/                  SPEC, ROADMAP, BRAND.md, spikes/, adr/ (só ADRs substituídos), arquivo/ (fases fechadas do ROADMAP, handoffs, revisões da SPEC e o texto das decisões Q1 a Q24; não leia por hábito)
+specs/                  SPEC, ROADMAP (só a fila aberta), BRAND.md e spikes/ (só o que uma regra atual manda ler); o histórico está no git e nos PRs
 src/site.config.ts      título, URL (SITE_URL) e autor (não existe collection de autores)
 src/content.config.ts   collection `posts` com schema Zod 4
 src/content/posts/<slug>/index.mdx   cada post é uma pasta: texto, capa, figs/, data/, notebooks/
@@ -172,10 +172,9 @@ Post, além disso:
 Tarefa leve, além do comum:
 
 - [ ] Requisitos citados no PR e na mensagem de commit.
-- [ ] `ROADMAP.md`: tarefa `concluída` e handoff de 1 linha.
+- [ ] `ROADMAP.md`: a linha da tarefa apagada, e o que a próxima precisa saber no AGENTS ou na SPEC.
 
 Tarefa completa, além da leve:
 
 - [ ] Testes do nível adequado escritos, vistos falhando antes e passando depois (spikes e infra: prova pelo doc de spike ou pela saída do pipeline).
-- [ ] Handoff de até 3 linhas no lugar da linha única e, se for o caso, status do gate.
 - [ ] `SPEC.md` atualizado se o comportamento mudou.

@@ -11,4 +11,3 @@ test-results/
 .lighthouseci/
 lhci-report/
 .wrangler/
-.cursor/plans
