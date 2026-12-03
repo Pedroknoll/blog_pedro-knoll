@@ -48,6 +48,27 @@ export default [
     },
   },
   {
+    // Os posts só por `getPublishedPosts()`, que esconde os rascunhos quando
+    // `SHOW_DRAFTS` não é `true`: o acesso direto à collection fica nele.
+    files: ["src/**", "worker/**", "scripts/**"],
+    ignores: ["src/lib/getPublishedPosts.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "astro:content",
+              importNames: ["getCollection", "getEntry", "getEntries"],
+              message:
+                "Leia os posts por getPublishedPosts() (~/lib/getPublishedPosts), que esconde os rascunhos.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["lighthouserc.cjs"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
