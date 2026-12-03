@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
-import { lighthouseScope } from "../src/lib/lighthouse-scope.ts";
+import { lighthouseScope } from "./lib/lighthouse-scope.ts";
 
 function changedFiles(base) {
   if (!base || /^0+$/.test(base)) {

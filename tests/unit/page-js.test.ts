@@ -2,7 +2,7 @@ import { gzipSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
-import { countPageJs } from "../../src/lib/page-js";
+import { countPageJs } from "../../scripts/lib/page-js";
 
 const postB = "blog/2026-10-como-o-blog-e-feito/index.html";
 

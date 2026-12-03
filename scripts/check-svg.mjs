@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { svgBreakouts } from "../src/lib/svg-breakout.ts";
+import { svgBreakouts } from "./lib/svg-breakout.ts";
 
 const distName = process.argv[2] ?? "dist";
 const distDir = path.resolve(distName);

@@ -35,7 +35,11 @@ export default [
     // Exceção só por `eslint-disable-next-line <regra> -- <motivo>` na linha
     // da função. O código de nível superior de um `<script>` de `.astro` fica
     // de fora (só o `max-depth` o vê): o script de componente vai em funções.
-    files: ["src/**/*.{ts,js,mjs,astro,svelte}", "worker/**/*.{ts,js,mjs}"],
+    files: [
+      "src/**/*.{ts,js,mjs,astro,svelte}",
+      "worker/**/*.{ts,js,mjs}",
+      "scripts/lib/**/*.ts",
+    ],
     rules: {
       complexity: ["error", 15],
       "max-statements": ["error", 30],

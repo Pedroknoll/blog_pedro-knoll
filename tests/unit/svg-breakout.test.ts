@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { BREAKOUT_START_TAGS, svgBreakouts } from "../../src/lib/svg-breakout";
+import {
+  BREAKOUT_START_TAGS,
+  svgBreakouts,
+} from "../../scripts/lib/svg-breakout";
 
 const figure = (inner: string) =>
   `<figure><svg data-viz="vetor" viewBox="0 0 10 10" role="img"><title>Vetor</title>${inner}</svg><figcaption>Figura 1</figcaption></figure>`;

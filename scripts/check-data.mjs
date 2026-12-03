@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 
-import { checkDataDir, findDataDirs } from "../src/lib/data-lock.ts";
+import { checkDataDir, findDataDirs } from "./lib/data-lock.ts";
 
 function exists(file) {
   try {

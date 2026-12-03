@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { countPageJs } from "../src/lib/page-js.ts";
+import { countPageJs } from "./lib/page-js.ts";
 
 const distName = process.argv[2] ?? "dist";
 const distDir = path.resolve(distName);

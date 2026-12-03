@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isBinaryPath, utf8Problem } from "../../src/lib/utf8";
+import { isBinaryPath, utf8Problem } from "../../scripts/lib/utf8";
 
 describe("utf8Problem", () => {
   it("ASCII passa", () => {

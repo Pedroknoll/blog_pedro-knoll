@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { checkDataDir, findDataDirs, sha256Hex } from "../../src/lib/data-lock";
+import {
+  checkDataDir,
+  findDataDirs,
+  sha256Hex,
+} from "../../scripts/lib/data-lock";
 
 const dataDir = "src/content/posts/2026-10-como-o-blog-e-feito/data";
 const postB = "src/content/posts/2026-10-como-o-blog-e-feito";
