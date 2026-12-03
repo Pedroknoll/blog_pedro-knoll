@@ -47,6 +47,7 @@ Uma tarefa = um PR, num branch `t-XX-descricao-curta`. Trabalho descoberto no ca
 | Cadernos               | `uv run marimo check --strict src/content/posts/*/notebooks/*.py` (o do job `lint`; um caderno: `uv run marimo check --strict <arquivo.py>`) |
 | Testes unitários       | `pnpm vitest run`                                                              |
 | Testes E2E             | `pnpm playwright test` (contra `astro preview` do build de teste; local, o webServer roda `SHOW_FIXTURES=true pnpm build`; de dentro de um agente, `env -u AI_AGENT -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT pnpm playwright test`, porque o `astro preview` que detecta agente vai para segundo plano e o webServer acusa saída precoce) |
+| Testes de API          | `SHOW_FIXTURES=true pnpm build && pnpm exec playwright test -c playwright.api.config.ts` (`tests/api/`, contra o `wrangler dev` com um D1 local zerado a cada execução; no CI, o job `api` usa o `dist-fixtures`) |
 | Dados pré-calculados   | `uv run scripts/build-data.py <pasta do post>` (na máquina do autor; roda o `data/build.py` do post e grava o lock; sem argumento, todos) |
 | Frescor dos dados      | `pnpm check:data` (também no `pnpm lint`; confere o `data.lock` sem Python)    |
 | Figuras no `dist/`     | `pnpm check:svg` (depois do build; no de teste, `node scripts/check-svg.mjs dist-fixtures`; reprova tag que fecha o `svg`) |
@@ -55,36 +56,13 @@ Uma tarefa = um PR, num branch `t-XX-descricao-curta`. Trabalho descoberto no ca
 
 Sempre `pnpm`, nunca `npm` ou `yarn`. Sempre `uv run`, nunca `python` ou `pip` direto.
 
-## Mapa
-
-O que se acha listando as pastas não está aqui: só o lugar do que não é óbvio e o que não existe.
-
-```text
-specs/spikes/           só o que uma regra atual manda ler; o histórico está no git e nos PRs
-src/site.config.ts      título, URL (SITE_URL) e autor
-src/content/posts/<slug>/  cada post é uma pasta: index.md(x), capa, figs/, data/, notebooks/
-src/lib/viz/            geometria pura da viz, fora dos componentes
-src/lib/ui-classes.ts   classes que mais de um componente usa
-src/integrations/       headers.ts gera o dist/_headers (a CSP, na regra /*); pagefind.ts indexa a busca no fim do build
-src/pages/api/catalogo.json.ts  catálogo dos posts para o Worker; o público recebe 404
-src/styles/shiki/       os temas do código (pk-claro.json, pk-escuro.json)
-giscus.json             origens que podem embutir as discussões dos comentários
-scripts/lib/            funções puras dos scripts, fora de src/ (que o Tailwind lê); o teste unitário importa daqui
-tests/api/              Playwright contra o wrangler dev com o D1 local (playwright.api.config.ts, job api)
-tests/e2e/page-helpers.ts  helper que mais de um spec usa (abrir a página, fonte, cor do token, mock dos votos, data), e não copiado no spec
-```
-
-Não existem: collection de autores, `icon-192.png` e `icon-512.png`, `src/components/marimo/pk.css` (o molab não aplica o `css_file` do caderno).
-
-
-
 ## Convenções
 
 - **Commits:** Conventional Commits citando o requisito, ex.: `feat(post): lateral do cabeçalho com o título ao rolar [RF-04]`.
 - **Branches:** `main` é produção; toda mudança entra por PR com preview.
-- **Complexidade:** o `eslint.config.js` reprova, em `src/`, `worker/` e `scripts/lib/`, função com complexidade acima de 15, mais de 30 instruções, profundidade acima de 4, mais de 90 linhas ou mais de 5 parâmetros. Passou, divida a função; exceção só com `eslint-disable-next-line <regra> -- <motivo>` (hoje, `svgBreakouts` e `checkDataDir`). O nível superior de um `<script>` de `.astro` escapa das regras: o script de componente fica em funções.
-- **Componentes:** `.astro` para tudo que é estático; `.svelte` só quando houver estado no cliente. Hidratação padrão `client:visible`; `client:load` exige justificativa no PR. Exceção: em `src/components/viz/`, sem `client:*` é figura estática (0 JS); com `client:visible` é explorável.
-- **Conteúdo:** as páginas acessam posts só por `getPublishedPosts()`, nunca por `getCollection('posts')` direto (é o que esconde rascunhos quando `SHOW_DRAFTS` não é `true`); o ESLint reprova importar `getCollection`, `getEntry` ou `getEntries` de `astro:content` fora de `src/lib/getPublishedPosts.ts`. Editar a Comece aqui é mudar só o MDX, e a página de inscrição confirmada, só `src/content/inscricao-confirmada.mdx` (título no frontmatter, texto e links no corpo). Teste de funcionalidade abre uma fixture, pelos literais de `tests/e2e/fixtures.ts`, nunca um post publicado; um laço sobre os posts publicados só confere o que vale para qualquer post (RNF-14).
+- **Complexidade:** o `eslint.config.js` reprova, em `src/`, `worker/` e `scripts/lib/`, função com complexidade acima de 15, mais de 30 instruções, profundidade acima de 4, mais de 90 linhas ou mais de 5 parâmetros. Passou, divida a função; exceção só com `eslint-disable-next-line <regra> -- <motivo>` (hoje, `svgBreakouts` e `checkDataDir`). O nível superior de um `<script>` de `.astro` escapa das regras: o script de componente fica em funções. Função pura de script fica em `scripts/lib/`, fora de `src/` (que o Tailwind lê), e o teste unitário importa de lá.
+- **Componentes:** `.astro` para tudo que é estático; `.svelte` só quando houver estado no cliente. Hidratação padrão `client:visible`; `client:load` exige justificativa no PR. Exceção: em `src/components/viz/`, sem `client:*` é figura estática (0 JS); com `client:visible` é explorável. Classe que mais de um componente usa fica em `src/lib/ui-classes.ts`, e não repetida.
+- **Conteúdo:** as páginas acessam posts só por `getPublishedPosts()`, nunca por `getCollection('posts')` direto (é o que esconde rascunhos quando `SHOW_DRAFTS` não é `true`); o ESLint reprova importar `getCollection`, `getEntry` ou `getEntries` de `astro:content` fora de `src/lib/getPublishedPosts.ts`. Editar a Comece aqui é mudar só o MDX, e a página de inscrição confirmada, só `src/content/inscricao-confirmada.mdx` (título no frontmatter, texto e links no corpo). Teste de funcionalidade abre uma fixture, pelos literais de `tests/e2e/fixtures.ts`, nunca um post publicado; um laço sobre os posts publicados só confere o que vale para qualquer post (RNF-14). Helper que mais de um spec usa (abrir a página, família da fonte, cor do token, mock dos votos, data) fica em `tests/e2e/page-helpers.ts`, e não copiado no spec. Não há collection de autores: o autor está em `src/site.config.ts`.
 - **Slug:** é o `id` da entrada, gerado pelo `generateId` do loader (nome da pasta). Não recalcule slug nas páginas.
 - **Nomes:** identificadores de código em inglês; texto visível e rotas em pt-BR (`/blog/`, `/artigos/`, `/prototipos/`, `/mais-votados/`, `/comece-aqui/`, `/inscricao-confirmada/`, `/tags/[tag]`). A exceção fixada na SPEC é `/blog/[slug]`. `/tipos/` e `/page/[n]` não existem.
 - **Alias:** `~/` aponta para `src/`.
