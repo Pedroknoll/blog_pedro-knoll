@@ -46,7 +46,7 @@ Uma tarefa = um PR, num branch `t-XX-descricao-curta`. Trabalho descoberto no ca
 | Lint e tipos           | `pnpm lint` · `pnpm astro check` · `pnpm check:svelte` · `pnpm check:worker` · `uv run ruff check` |
 | Cadernos               | `uv run marimo check --strict src/content/posts/*/notebooks/*.py` (o do job `lint`; um caderno: `uv run marimo check --strict <arquivo.py>`) |
 | Testes unitários       | `pnpm vitest run`                                                              |
-| Testes E2E             | `pnpm playwright test` (contra `astro preview` do build de teste; local, o webServer roda `SHOW_FIXTURES=true pnpm build`) |
+| Testes E2E             | `pnpm playwright test` (contra `astro preview` do build de teste; local, o webServer roda `SHOW_FIXTURES=true pnpm build`; de dentro de um agente, `env -u AI_AGENT -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT pnpm playwright test`, porque o `astro preview` que detecta agente vai para segundo plano e o webServer acusa saída precoce) |
 | Dados pré-calculados   | `uv run scripts/build-data.py <pasta do post>` (na máquina do autor; roda o `data/build.py` do post e grava o lock; sem argumento, todos) |
 | Frescor dos dados      | `pnpm check:data` (também no `pnpm lint`; confere o `data.lock` sem Python)    |
 | Figuras no `dist/`     | `pnpm check:svg` (depois do build; no de teste, `node scripts/check-svg.mjs dist-fixtures`; reprova tag que fecha o `svg`, T-104) |
@@ -88,7 +88,8 @@ scripts/lighthouse-scope.mjs  o que o job lighthouse mede, pelo diff do PR ou do
 scripts/lib/            funções puras dos scripts (data-lock, lighthouse-scope, no-fixtures, page-js, svg-breakout, utf8), fora de src/, que o Tailwind lê; o teste unitário importa daqui
 public/                 favicon.svg, favicon.ico, favicon-16.png, favicon-32.png, apple-touch-icon.png
 tests/                  vitest (unit), playwright (e2e) e playwright contra o wrangler dev (api); literais das fixtures (slug e href) em tests/e2e/fixtures.ts; helper que mais de um spec usa (abrir a página, família da fonte, cor do token, mock dos votos, data) em tests/e2e/page-helpers.ts, e não copiado no spec
-.cursor/skills/         novo-post e as skills de bloco do post: post-prosa, post-figura, post-dados, post-caderno (T-80)
+.claude/skills/         novo-post e as skills de bloco do post: post-prosa, post-figura, post-dados, post-caderno (T-80)
+CLAUDE.md, .mcp.json    configuração do Claude Code: cada CLAUDE.md só importa o AGENTS.md da pasta (raiz, viz, marimo); o .mcp.json traz o Context7
 ```
 
 Sem `icon-192.png` e sem `icon-512.png`. Não há `src/components/marimo/pk.css`: o molab não aplica o `css_file` do caderno (T-97).
