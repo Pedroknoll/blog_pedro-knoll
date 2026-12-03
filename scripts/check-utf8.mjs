@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 
-import { isBinaryPath, utf8Problem } from "../src/lib/utf8.ts";
+import { isBinaryPath, utf8Problem } from "./lib/utf8.ts";
 
 function exists(file) {
   try {

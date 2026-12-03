@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lighthouseScope } from "../../src/lib/lighthouse-scope";
+import { lighthouseScope } from "../../scripts/lib/lighthouse-scope";
 
 const postA = "src/content/posts/2026-10-por-que-este-blog";
 const postB = "src/content/posts/2026-10-como-o-blog-e-feito";

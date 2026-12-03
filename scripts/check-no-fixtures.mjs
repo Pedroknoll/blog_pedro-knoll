@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { distLeaksFixtures } from "../src/lib/published.ts";
+import { distLeaksFixtures } from "./lib/no-fixtures.ts";
 
 const rootArg = process.argv[2] ?? "dist";
 const distDir = path.resolve(rootArg);
