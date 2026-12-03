@@ -132,7 +132,17 @@ export async function handleVotes(
 ): Promise<Response> {
   if (request.method === "GET") return listVotes(request, env);
   if (request.method !== "POST") return jsonResponse({ error: "method" }, 405);
+  const slug = await votableSlug(request, env);
+  if (slug instanceof Response) return slug;
+  return recordVote(request, env, slug, now);
+}
 
+// O slug de um POST que pode votar, ou a resposta que o recusa: a origem
+// (403), o tipo do corpo (415), o corpo e o catálogo (400 e 500).
+async function votableSlug(
+  request: Request,
+  env: VoteEnv,
+): Promise<string | Response> {
   const url = new URL(request.url);
   if (
     !canWrite({
@@ -156,7 +166,16 @@ export async function handleVotes(
   if (!catalog) return jsonResponse({ error: "unavailable" }, 500);
   if (!catalog.includes(slug))
     return jsonResponse({ error: "bad_request" }, 400);
+  return slug;
+}
 
+// Grava o voto do IP, com o teto diário da rede (429), e devolve o total.
+async function recordVote(
+  request: Request,
+  env: VoteEnv,
+  slug: string,
+  now: Date,
+): Promise<Response> {
   const keys = keysOf(request.headers.get("cf-connecting-ip"));
   if (!keys) return jsonResponse({ error: "bad_request" }, 400);
   const salt = env.VOTE_IP_SALT;

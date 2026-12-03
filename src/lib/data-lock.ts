@@ -112,6 +112,7 @@ function parseLock(
   return { inputs: value.inputs, outputs: value.outputs };
 }
 
+// eslint-disable-next-line complexity, max-statements -- uma verificação por problema do lock (RNF-09), com teste unitário
 export function checkDataDir(
   dataDir: string,
   dataFiles: readonly string[],
