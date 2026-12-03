@@ -4,6 +4,7 @@ import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 
+import { GISCUS_ORIGIN } from "../lib/giscus.ts";
 import { KIT_ORIGIN } from "../lib/newsletter.ts";
 
 const MAX_RULES = 100;
@@ -148,7 +149,7 @@ export function buildHeaders(hashes: Hashes): string {
     // O envio da newsletter em segundo plano (RF-24, T-138).
     `connect-src 'self' ${KIT_ORIGIN}`,
     // Só o iframe dos comentários (RF-19, T-28); o script é do próprio site.
-    "frame-src https://giscus.app",
+    `frame-src ${GISCUS_ORIGIN}`,
     "base-uri 'none'",
     // Só o Kit, onde a newsletter posta e redireciona (RF-24, T-116).
     `form-action ${KIT_ORIGIN}`,

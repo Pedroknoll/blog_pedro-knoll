@@ -1,4 +1,5 @@
 ---
+import SectionHeader from "~/components/ui/SectionHeader.astro";
 import type { BandLink } from "~/lib/home-lists";
 
 interface Props {
@@ -18,17 +19,14 @@ const { label, href, link, padded = true, compact = false } = Astro.props;
     padded && "px-4",
   ]}
 >
-  <div class="flex items-baseline justify-between gap-x-4 border-b-2 border-ink pb-2 sm:border-b">
-    <h2 class="font-mono text-[15px] uppercase tracking-widest text-ink sm:text-xs">
-      {label}
-    </h2>
+  <SectionHeader label={label}>
     <a
       class="relative shrink-0 font-mono text-xs whitespace-nowrap text-accent no-underline underline-offset-3 after:absolute after:inset-x-0 after:-inset-y-3.5 hover:underline focus-visible:underline"
       href={href}
     >
       {link.name} <span aria-hidden="true">→</span>
     </a>
-  </div>
+  </SectionHeader>
   <div class:list={[compact ? "mt-2" : "mt-6"]}>
     <slot />
   </div>

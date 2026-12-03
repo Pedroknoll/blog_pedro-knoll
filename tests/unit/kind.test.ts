@@ -3,11 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   KINDS,
   KIND_LABELS,
+  KIND_NOUNS,
+  KIND_PLURALS,
   KIND_SLUGS,
-  kindCountText,
-  kindCountWord,
   kindCounts,
-  kindFromSlug,
   kindPath,
   postsWithKind,
   type Kind,
@@ -39,11 +38,15 @@ describe("kind", () => {
     }
   });
 
-  it("kindFromSlug ida e volta e slug desconhecido", () => {
-    for (const kind of KINDS) {
-      expect(kindFromSlug(KIND_SLUGS[kind])).toBe(kind);
-    }
-    expect(kindFromSlug("ausente")).toBeUndefined();
+  it("plural e substantivo de cada tipo", () => {
+    expect(KIND_PLURALS).toEqual({
+      article: "Artigos",
+      prototype: "Protótipos",
+    });
+    expect(KIND_NOUNS).toEqual({
+      article: { one: "artigo", many: "artigos" },
+      prototype: { one: "protótipo", many: "protótipos" },
+    });
   });
 
   it("contagem na ordem de KINDS e sem o tipo vazio", () => {
@@ -99,12 +102,5 @@ describe("kind", () => {
       "a",
       "a2",
     ]);
-  });
-
-  it("texto da contagem", () => {
-    expect(kindCountWord(1)).toBe("post");
-    expect(kindCountWord(2)).toBe("posts");
-    expect(kindCountText(1)).toBe("1 post");
-    expect(kindCountText(2)).toBe("2 posts");
   });
 });

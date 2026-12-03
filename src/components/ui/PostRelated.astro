@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 
 import Card from "~/components/ui/Card.astro";
+import PostColumn from "~/components/ui/PostColumn.astro";
 import VoteItems from "~/components/ui/VoteItems.astro";
 import { listItemOf } from "~/lib/reading-minutes";
 
@@ -18,25 +19,17 @@ const { posts } = Astro.props;
 const items = await Promise.all(posts.map(listItemOf));
 ---
 
-<section
-  data-post-related
+<PostColumn
+  data-post-related=""
   aria-labelledby="posts-relacionados"
-  class="mx-auto w-full max-w-site px-4 pb-12 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-16"
+  label={{ id: "posts-relacionados", text: "/ POSTS RELACIONADOS" }}
 >
-  <div class="min-w-0 max-w-[65ch] text-lg lg:col-start-2">
-    <h2
-      id="posts-relacionados"
-      class="border-b border-ink pb-2 font-mono text-xs font-normal tracking-widest text-ink uppercase"
-    >
-      / POSTS RELACIONADOS
-    </h2>
-    <ul class="divide-y divide-line border-b border-line">
-      {items.map((item) => (
-        <li>
-          <Card item={item} headingLevel={3} layout="list" />
-        </li>
-      ))}
-    </ul>
-    <VoteItems />
-  </div>
-</section>
+  <ul class="divide-y divide-line border-b border-line">
+    {items.map((item) => (
+      <li>
+        <Card item={item} headingLevel={3} layout="list" />
+      </li>
+    ))}
+  </ul>
+  <VoteItems />
+</PostColumn>

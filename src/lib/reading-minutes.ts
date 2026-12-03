@@ -11,8 +11,8 @@ export async function minutesReadOf(
   return minutesRead;
 }
 
-// O item das listas inteiras (BRAND §9.2), usado pelo `PostList` e pelos
-// posts relacionados (T-26).
+// O item das listas (BRAND §9.2), usado pelo `PostList`, pelas faixas da
+// home (`Listing`) e pelos posts relacionados (T-26).
 export async function listItemOf(entry: CollectionEntry<"posts">) {
   return {
     slug: entry.id,

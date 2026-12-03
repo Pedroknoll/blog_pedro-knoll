@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  ORDERS,
-  orderFromSearch,
-  sortRows,
-  withParam,
-} from "../../src/lib/list-order";
+import { ORDERS, orderFromSearch, sortRows } from "../../src/lib/list-order";
 
 const rows = [
   { index: 0, slug: "d", date: "2026-11-20" },
@@ -81,23 +76,5 @@ describe("orderFromSearch", () => {
 
   it("devolve null para uma ordem indisponível", () => {
     expect(orderFromSearch("?ordem=votados", ["antigos"])).toBeNull();
-  });
-});
-
-describe("withParam", () => {
-  it("grava um parâmetro e mantém os outros", () => {
-    expect(withParam("?tag=md", "ordem", "antigos")).toBe(
-      "?tag=md&ordem=antigos",
-    );
-    expect(withParam("?tag=md&ordem=antigos", "tag", "mdx")).toBe(
-      "?tag=mdx&ordem=antigos",
-    );
-    expect(withParam("", "ordem", "votados")).toBe("?ordem=votados");
-  });
-
-  it("tira o parâmetro e a interrogação quando nada sobra", () => {
-    expect(withParam("?tag=md&ordem=antigos", "ordem", null)).toBe("?tag=md");
-    expect(withParam("?ordem=antigos", "ordem", null)).toBe("");
-    expect(withParam("ordem=antigos", "ordem", null)).toBe("");
   });
 });

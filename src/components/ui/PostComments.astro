@@ -1,4 +1,5 @@
 ---
+import PostColumn from "~/components/ui/PostColumn.astro";
 import { site } from "~/site.config";
 
 // Comentários pelo Giscus (RF-19, T-28, BRAND §9.14): na coluna do
@@ -17,8 +18,8 @@ const { slug, description, url } = Astro.props;
 const { repo, repoId, category, categoryId, lang, discussions } = site.comments;
 ---
 
-<section
-  data-post-comments
+<PostColumn
+  data-post-comments=""
   data-repo={repo}
   data-repo-id={repoId}
   data-category={category}
@@ -28,26 +29,18 @@ const { repo, repoId, category, categoryId, lang, discussions } = site.comments;
   data-description={description}
   data-back-link={url}
   aria-labelledby="comentarios"
-  class="mx-auto w-full max-w-site px-4 pb-12 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-16"
+  label={{ id: "comentarios", text: "/ COMENTÁRIOS" }}
 >
-  <div class="min-w-0 max-w-[65ch] text-lg lg:col-start-2">
-    <h2
-      id="comentarios"
-      class="border-b border-ink pb-2 font-mono text-xs font-normal tracking-widest text-ink uppercase"
-    >
-      / COMENTÁRIOS
-    </h2>
-    <div data-comments-frame class="mt-6 min-h-48 noscript:min-h-0">
-      <p class="hidden text-base text-muted noscript:block">
-        Os comentários precisam de JavaScript. Você também pode comentar no{" "}
-        <a class="text-accent underline" href={discussions}>
-          GitHub Discussions
-        </a>
-        .
-      </p>
-    </div>
+  <div data-comments-frame class="mt-6 min-h-48 noscript:min-h-0">
+    <p class="hidden text-base text-muted noscript:block">
+      Os comentários precisam de JavaScript. Você também pode comentar no{" "}
+      <a class="text-accent underline" href={discussions}>
+        GitHub Discussions
+      </a>
+      .
+    </p>
   </div>
-</section>
+</PostColumn>
 
 <script>
   import { initPostComments } from "~/lib/post-comments";

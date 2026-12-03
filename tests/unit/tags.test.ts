@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { selectPublished } from "../../src/lib/published";
-import { collectTags, postsWithTag, tagPath } from "../../src/lib/tags";
+import {
+  collectTags,
+  postsWithTag,
+  sortedTags,
+  tagPath,
+} from "../../src/lib/tags";
 
 type Entry = { id: string; data: { tags: string[] } };
 
@@ -98,5 +103,15 @@ describe("postsWithTag", () => {
 describe("tagPath", () => {
   it("U11 nlp dá /tags/nlp/", () => {
     expect(tagPath("nlp")).toBe("/tags/nlp/");
+  });
+});
+
+describe("sortedTags", () => {
+  it("junta as tags sem repetir, em ordem", () => {
+    expect(sortedTags([["mdx", "fixture"], ["fixture", "math"], []])).toEqual([
+      "fixture",
+      "math",
+      "mdx",
+    ]);
   });
 });

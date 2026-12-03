@@ -1,5 +1,6 @@
 ---
-import { countLabel, type Noun } from "~/lib/tag-filter";
+import type { Noun } from "~/lib/kind";
+import { countLabel } from "~/lib/tag-filter";
 import { tagPath } from "~/lib/tags";
 
 interface Props {
@@ -61,6 +62,7 @@ const linkClass =
 </div>
 
 <script>
+  import { replaceSearch } from "~/lib/search-param";
   import { countLabel, searchWith, selectedTag } from "~/lib/tag-filter";
 
   function setup(root: HTMLElement) {
@@ -101,19 +103,12 @@ const linkClass =
     }
 
     function writeUrl(tag: string | null) {
-      const next = `${location.pathname}${searchWith(tag, location.search)}`;
-      if (`${location.pathname}${location.search}` !== next) {
-        history.replaceState(null, "", next);
-      }
+      replaceSearch(searchWith(tag, location.search));
     }
 
     function tagFromUrl() {
       const tag = selectedTag(location.search, allowed());
-      const params = new URLSearchParams(
-        location.search.startsWith("?")
-          ? location.search.slice(1)
-          : location.search,
-      );
+      const params = new URLSearchParams(location.search);
       if (params.has("tag") && tag === null) writeUrl(null);
       return tag;
     }

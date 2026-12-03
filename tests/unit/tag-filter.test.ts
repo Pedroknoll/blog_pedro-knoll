@@ -5,7 +5,6 @@ import {
   countLabel,
   searchWith,
   selectedTag,
-  tagsOf,
 } from "../../src/lib/tag-filter";
 
 const artigos = { one: "artigo", many: "artigos" };
@@ -97,17 +96,5 @@ describe("searchWith", () => {
     expect(selectedTag(searchWith("fine-tuning"), ["fine-tuning"])).toBe(
       "fine-tuning",
     );
-  });
-});
-
-describe("tagsOf", () => {
-  it("junta as tags sem repetir, em ordem", () => {
-    expect(
-      tagsOf([
-        { tags: ["mdx", "fixture"] },
-        { tags: ["fixture", "math"] },
-        { tags: [] },
-      ]),
-    ).toEqual(["fixture", "math", "mdx"]);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  byNewest,
   distLeaksFixtures,
   postsGlobPattern,
   selectPublished,
@@ -135,5 +136,30 @@ describe("selectPublished", () => {
     selectPublished(input, true);
 
     expect(input.map((item) => item.id)).toEqual(idsBefore);
+  });
+});
+
+describe("byNewest", () => {
+  it("a data mais recente vem antes, em número ou em data ISO", () => {
+    expect(byNewest({ date: 2, slug: "a" }, { date: 1, slug: "b" })).toBe(-1);
+    expect(
+      byNewest(
+        { date: "2026-01-01", slug: "a" },
+        { date: "2026-02-01", slug: "b" },
+      ),
+    ).toBe(1);
+  });
+
+  it("na mesma data, o slug em ordem crescente", () => {
+    const same = "2026-01-01";
+    expect(byNewest({ date: same, slug: "a" }, { date: same, slug: "b" })).toBe(
+      -1,
+    );
+    expect(byNewest({ date: same, slug: "b" }, { date: same, slug: "a" })).toBe(
+      1,
+    );
+    expect(byNewest({ date: same, slug: "a" }, { date: same, slug: "a" })).toBe(
+      0,
+    );
   });
 });

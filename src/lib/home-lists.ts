@@ -1,4 +1,4 @@
-import type { Kind } from "./kind";
+import { KIND_NOUNS, type Kind } from "./kind";
 import { allLinkName } from "./tag-filter";
 
 const LIMIT = 5;
@@ -37,12 +37,7 @@ export function homeLinks(totals: { posts: number; prototypes: number }): {
 } {
   return {
     posts: bandLink(allLinkName(totals.posts, { one: "post", many: "posts" })),
-    prototypes: bandLink(
-      allLinkName(totals.prototypes, {
-        one: "protótipo",
-        many: "protótipos",
-      }),
-    ),
+    prototypes: bandLink(allLinkName(totals.prototypes, KIND_NOUNS.prototype)),
     ranking: bandLink("Ver ranking"),
   };
 }

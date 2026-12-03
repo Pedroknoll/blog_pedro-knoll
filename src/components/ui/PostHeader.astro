@@ -1,6 +1,6 @@
 ---
 import { getImage } from "astro:assets";
-import Clock from "~/assets/brand/icones/icone-relogio.svg";
+import ReadingTime from "~/components/ui/ReadingTime.astro";
 import TagList from "~/components/ui/TagList.astro";
 import { formatPubDate } from "~/lib/format-date";
 import { formatMinutes } from "~/lib/format-minutes";
@@ -56,20 +56,7 @@ const photo = await getImage({ src: site.author.avatar, width: 56 });
     {minutesText && (
       <>
         <span aria-hidden="true">·</span>
-        <span
-          data-reading
-          title={`${minutesText} de leitura`}
-          class="inline-flex items-center gap-1.5 whitespace-nowrap"
-        >
-          <Clock
-            aria-hidden="true"
-            width={12}
-            height={12}
-            class="inline-block shrink-0"
-          />
-          <span>{minutesText}</span>
-          <span class="sr-only">{" de leitura"}</span>
-        </span>
+        <ReadingTime minutesText={minutesText} />
       </>
     )}
     <span aria-hidden="true">·</span>

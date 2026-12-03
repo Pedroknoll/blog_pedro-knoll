@@ -1,6 +1,7 @@
 import { formatPubDate } from "./format-date";
 import { formatMinutes } from "./format-minutes";
 import { isNew } from "./novo";
+import { byNewest } from "./published";
 import type { CatalogEntry } from "./votes-catalog";
 import { voteDisplay, type VoteDisplay } from "./votes-format";
 
@@ -12,11 +13,7 @@ export function rankPosts(
   const ranked = catalog.filter((post) => (votes[post.slug] ?? 0) >= 1);
   ranked.sort((a, b) => {
     const byVotes = (votes[b.slug] ?? 0) - (votes[a.slug] ?? 0);
-    if (byVotes !== 0) return byVotes;
-    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
-    if (a.slug < b.slug) return -1;
-    if (a.slug > b.slug) return 1;
-    return 0;
+    return byVotes !== 0 ? byVotes : byNewest(a, b);
   });
   return limit === undefined ? ranked : ranked.slice(0, limit);
 }

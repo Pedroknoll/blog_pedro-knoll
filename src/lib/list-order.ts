@@ -1,6 +1,8 @@
 // Ordenação das listas inteiras (T-133, RF-02, BRAND §9.2). O padrão é a
 // ordem do HTML (mais recentes) e não vai para a URL; as outras ficam em
 // `?ordem=`.
+import { byNewest } from "./published";
+import { paramFrom } from "./search-param";
 
 export type Order = "antigos" | "votados";
 
@@ -18,38 +20,15 @@ export type OrderRow = {
   date: string;
 };
 
-function params(search: string): URLSearchParams {
-  return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-}
-
 export function orderFromSearch(
   search: string,
   available: readonly string[],
 ): Order | null {
-  const value = params(search).get(ORDER_PARAM);
-  if (!value || !available.includes(value)) return null;
-  return value as Order;
-}
-
-export function withParam(
-  search: string,
-  key: string,
-  value: string | null,
-): string {
-  const next = params(search);
-  if (value === null) next.delete(key);
-  else next.set(key, value);
-  const text = next.toString();
-  return text === "" ? "" : `?${text}`;
+  return paramFrom(search, ORDER_PARAM, available) as Order | null;
 }
 
 function bySlug(left: OrderRow, right: OrderRow): number {
   return left.slug < right.slug ? -1 : left.slug > right.slug ? 1 : 0;
-}
-
-function byNewest(left: OrderRow, right: OrderRow): number {
-  if (left.date !== right.date) return left.date < right.date ? 1 : -1;
-  return bySlug(left, right);
 }
 
 export function sortRows<T extends OrderRow>(

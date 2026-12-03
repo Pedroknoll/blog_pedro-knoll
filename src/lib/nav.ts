@@ -1,9 +1,4 @@
-import { kindCounts, kindPath, type Kind } from "./kind";
-
-const HEADER_LABELS: Record<Kind, string> = {
-  article: "Artigos",
-  prototype: "Protótipos",
-};
+import { KIND_PLURALS, kindCounts, kindPath, type Kind } from "./kind";
 
 type WithKind = { data: { kind: Kind } };
 
@@ -16,7 +11,7 @@ export function headerLinks<T extends WithKind>(
     startHere,
     ...kindCounts(posts).map(({ kind }) => ({
       href: kindPath(kind),
-      label: HEADER_LABELS[kind],
+      label: KIND_PLURALS[kind],
     })),
   ];
 }

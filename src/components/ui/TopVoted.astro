@@ -38,7 +38,7 @@ const placeholder = {
 
 <script>
   import { rankItemText, rankPosts, type RankItemText } from "~/lib/ranking";
-  import { tagsOf } from "~/lib/tag-filter";
+  import { sortedTags } from "~/lib/tags";
   import type { CatalogEntry } from "~/lib/votes-catalog";
   import { loadVotes, type VoteMap } from "~/lib/votes-client";
   import { ITEM, ITEM_ATTR, NOVO, writeItemVotes } from "~/lib/votes-dom";
@@ -125,7 +125,9 @@ const placeholder = {
       );
       list.append(fragment);
     }
-    root.dataset.rankTags = tagsOf(rankedAll).join(" ");
+    root.dataset.rankTags = sortedTags(rankedAll.map((post) => post.tags)).join(
+      " ",
+    );
     root.dataset.rankReady = "1";
     root.dispatchEvent(new Event("pk-ranking"));
   }
