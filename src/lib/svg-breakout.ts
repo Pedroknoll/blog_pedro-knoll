@@ -79,6 +79,7 @@ function lineAt(html: string, offset: number) {
   return line;
 }
 
+// eslint-disable-next-line complexity, max-statements -- um ramo por regra do HTML Standard para a tag que fecha o svg, com teste unitário
 export function svgBreakouts(html: string): SvgBreakoutResult {
   const breakouts: SvgBreakout[] = [];
   let svgs = 0;

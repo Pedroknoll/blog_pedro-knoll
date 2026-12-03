@@ -31,6 +31,23 @@ export default [
     },
   },
   {
+    // Guarda de complexidade: impede que uma função cresça além destes tetos.
+    // Exceção só por `eslint-disable-next-line <regra> -- <motivo>` na linha
+    // da função. O código de nível superior de um `<script>` de `.astro` fica
+    // de fora (só o `max-depth` o vê): o script de componente vai em funções.
+    files: ["src/**/*.{ts,js,mjs,astro,svelte}", "worker/**/*.{ts,js,mjs}"],
+    rules: {
+      complexity: ["error", 15],
+      "max-statements": ["error", 30],
+      "max-depth": ["error", 4],
+      "max-lines-per-function": [
+        "error",
+        { max: 90, skipBlankLines: true, skipComments: true },
+      ],
+      "max-params": ["error", 5],
+    },
+  },
+  {
     files: ["lighthouserc.cjs"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",

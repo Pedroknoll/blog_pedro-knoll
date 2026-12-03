@@ -111,29 +111,32 @@ function sumBytes(items: PageJsItem[]): number {
   return items.reduce((sum, item) => sum + item.gzipBytes, 0);
 }
 
-export function countPageJs(
+function walkFile(
+  readFile: ReadDist,
+  resolved: string,
+  items: PageJsItem[],
+  seen: Set<string>,
+): void {
+  if (seen.has(resolved)) return;
+  const content = readFile(resolved);
+  if (content === undefined) {
+    throw new Error(`arquivo inexistente: ${resolved}`);
+  }
+  seen.add(resolved);
+  items.push({ origin: resolved, gzipBytes: gzipSize(content) });
+  for (const spec of staticSpecifiers(content)) {
+    if (!shouldFollow(spec)) continue;
+    walkFile(readFile, resolveDist(resolved, spec), items, seen);
+  }
+}
+
+// Cada ilha conta à parte: o componente, o renderer e o before-hydration,
+// com o que eles importam.
+function countIslands(
   html: string,
   pagePath: string,
   readFile: ReadDist,
-): PageJsResult {
-  function walkFile(
-    resolved: string,
-    items: PageJsItem[],
-    seen: Set<string>,
-  ): void {
-    if (seen.has(resolved)) return;
-    const content = readFile(resolved);
-    if (content === undefined) {
-      throw new Error(`arquivo inexistente: ${resolved}`);
-    }
-    seen.add(resolved);
-    items.push({ origin: resolved, gzipBytes: gzipSize(content) });
-    for (const spec of staticSpecifiers(content)) {
-      if (!shouldFollow(spec)) continue;
-      walkFile(resolveDist(resolved, spec), items, seen);
-    }
-  }
-
+): PageJsIsland[] {
   const islands: PageJsIsland[] = [];
   const seenComponents = new Set<string>();
 
@@ -149,7 +152,7 @@ export function countPageJs(
     const items: PageJsItem[] = [];
     const seen = new Set<string>();
     const addUrl = (url: string) => {
-      walkFile(resolveDist(pagePath, url), items, seen);
+      walkFile(readFile, resolveDist(pagePath, url), items, seen);
     };
     addUrl(componentUrl);
     addUrl(rendererUrl);
@@ -157,13 +160,22 @@ export function countPageJs(
     if (before) addUrl(before);
     islands.push({ component: componentUrl, items, total: sumBytes(items) });
   }
+  return islands;
+}
 
+// Os scripts executáveis da página (com src ou inline) e os modulepreload,
+// com o que eles importam.
+function pageScripts(
+  html: string,
+  pagePath: string,
+  readFile: ReadDist,
+): PageJsItem[] {
   const items: PageJsItem[] = [];
   const seen = new Set<string>();
   let inlineIndex = 0;
 
   function addFile(resolved: string): void {
-    walkFile(resolved, items, seen);
+    walkFile(readFile, resolved, items, seen);
   }
 
   function follow(baseFile: string, spec: string): void {
@@ -199,6 +211,15 @@ export function countPageJs(
     if (href === undefined) continue;
     addFile(resolveDist(pagePath, href));
   }
+  return items;
+}
 
+export function countPageJs(
+  html: string,
+  pagePath: string,
+  readFile: ReadDist,
+): PageJsResult {
+  const islands = countIslands(html, pagePath, readFile);
+  const items = pageScripts(html, pagePath, readFile);
   return { items, total: sumBytes(items), islands };
 }
