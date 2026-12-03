@@ -29,7 +29,7 @@ Um post que precisa mudar algo fora da pasta dele não é post: a mudança vira 
 4. Testes primeiro, nas tarefas que entregam comportamento (RF ou RNF). Tire o `test.fixme` dos cenários da tarefa, ou escreva os testes a partir dos critérios de aceite da SPEC §3, §4 e §11. **Rode-os e mostre que falham antes de implementar**: um teste que já passa sem o código não prova nada.
   - Exceções: um spike prova com um doc em `specs/spikes/`; uma tarefa de infraestrutura prova com o comando ou o pipeline rodando e com a saída colada no PR. Não invente testes artificiais para elas.
 5. Implemente até os testes e os gates ficarem verdes.
-6. Feche: a linha da tarefa sai do `ROADMAP.md` (item 4 do "Como usar" dele), e o que a próxima tarefa precisa saber entra no AGENTS ou na SPEC; `SPEC.md` atualizado se o comportamento mudou, no requisito e na seção, sem parágrafo de revisão no topo (a revisão fica no PR); tudo no mesmo PR.
+6. Feche: a linha da tarefa sai do `ROADMAP.md` (item 3 do "Como usar" dele), e o que a próxima tarefa precisa saber entra no AGENTS ou na SPEC; `SPEC.md` atualizado se o comportamento mudou, no requisito e na seção, sem parágrafo de revisão no topo (a revisão fica no PR); tudo no mesmo PR.
 
 Uma tarefa = um PR, num branch `t-XX-descricao-curta`. Trabalho descoberto no caminho vira tarefa nova no roadmap, não escopo extra. Na tarefa leve, o passo 3 vira uma linha de plano na descrição do PR, e os passos 4 e 5 viram o CI verde.
 
