@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { rankPosts, type CatalogPost } from "../../src/lib/ranking";
+import { rankItemText, rankPosts } from "../../src/lib/ranking";
+import type { CatalogEntry } from "../../src/lib/votes-catalog";
 
-function post(slug: string, date: string, title = slug): CatalogPost {
+function post(slug: string, date: string, title = slug): CatalogEntry {
   return {
     slug,
     title,
@@ -69,5 +70,61 @@ describe("rankPosts", () => {
       "p02",
     ]);
     expect(rankPosts(many, votes).map((item) => item.slug)).toHaveLength(12);
+  });
+});
+
+describe("rankItemText", () => {
+  const item = { ...post("novo", "2026-06-01", "Novo"), minutes: 11 };
+
+  it("dá a posição com dois dígitos, o link, a data e as tags", () => {
+    const text = rankItemText(item, 5, 0, new Date("2026-12-01T12:00:00Z"));
+    expect(text).toMatchObject({
+      slug: "novo",
+      position: "01",
+      href: "/blog/novo/",
+      title: "Novo",
+      description: "Resumo de novo",
+      tags: "t",
+      datetime: "2026-06-01",
+      date: "01.jun.2026",
+    });
+    expect(rankItemText(item, 5, 11, new Date()).position).toBe("12");
+  });
+
+  it("marca NOVO só nos 7 dias da data UTC", () => {
+    expect(
+      rankItemText(item, 1, 0, new Date("2026-06-07T23:00:00Z")).novo,
+    ).toBe("NOVO");
+    expect(
+      rankItemText(item, 1, 0, new Date("2026-06-08T00:00:00Z")).novo,
+    ).toBe("");
+  });
+
+  it("escreve o tempo como o Card, com o title de leitura", () => {
+    const text = rankItemText(item, 1, 0, new Date());
+    expect(text.minutes).toBe("11 minutos");
+    expect(text.readingTitle).toBe("11 minutos de leitura");
+    expect(
+      rankItemText({ ...item, minutes: 1 }, 1, 0, new Date()).minutes,
+    ).toBe("1 minuto");
+  });
+
+  it("dá os votos no plural certo e esconde com menos de 1", () => {
+    const now = new Date();
+    expect(rankItemText(item, 1, 0, now).votes).toEqual({
+      value: "1",
+      word: "voto",
+      hidden: false,
+    });
+    expect(rankItemText(item, 4, 0, now).votes).toEqual({
+      value: "4",
+      word: "votos",
+      hidden: false,
+    });
+    expect(rankItemText(item, 0, 0, now).votes).toEqual({
+      value: "0",
+      word: "votos",
+      hidden: true,
+    });
   });
 });

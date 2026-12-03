@@ -120,16 +120,15 @@ test("home, listas e tags só com o script do item [RNF-02]", async ({
         const executable = page.locator(
           'script:not([type="application/ld+json"]):not([type="application/json"])',
         );
-        // Comece aqui repete o script do card: o script da busca no layout
-        // impede o Astro de juntar os scripts que vêm do MDX. As listas
-        // inteiras somam o módulo da ordenação (T-133): 3 na página de tag,
+        // Comece aqui soma o script dos itens (`VoteItems`), uma vez só.
+        // As listas inteiras somam o módulo da ordenação (T-133): 3 na página de tag,
         // 4 em /blog/, com o do filtro. O tema (T-24) soma 2 em toda página:
         // o script inline do <head> e o módulo do controle. A inscrição
         // confirmada (T-116) não tem script próprio: só o tema e a busca. A
         // home soma o módulo da newsletter (T-138).
         const scripts: Record<string, number> = {
           "/": 6,
-          "/comece-aqui/": 5,
+          "/comece-aqui/": 4,
           "/blog/": 6,
           "/inscricao-confirmada/": 3,
         };

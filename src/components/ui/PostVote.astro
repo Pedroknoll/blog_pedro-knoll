@@ -42,7 +42,9 @@ const { slug, class: className } = Astro.props;
     </button>
   </div>
   <script>
-    import { loadVotes } from "~/lib/votes-client";
+    import { loadVotes, sendVote } from "~/lib/votes-client";
+    import { POST_VOTE, VOTE_VALUE } from "~/lib/votes-dom";
+    import { voteWord } from "~/lib/votes-format";
 
     type Block = {
       notice: HTMLElement;
@@ -70,11 +72,11 @@ const { slug, class: className } = Astro.props;
       }
     }
 
-    function setCount(count: HTMLElement, value: string) {
-      const node = count.querySelector("[data-vote-value]");
-      if (node) node.textContent = value;
+    function setCount(count: HTMLElement, value: number) {
+      const node = count.querySelector(VOTE_VALUE);
+      if (node) node.textContent = String(value);
       const unit = count.querySelector("[data-vote-unit]");
-      if (unit) unit.textContent = value === "1" ? " voto" : " votos";
+      if (unit) unit.textContent = ` ${voteWord(value)}`;
     }
 
     function showReady(block: Block) {
@@ -93,87 +95,76 @@ const { slug, class: className } = Astro.props;
       block.button.disabled = true;
     }
 
-    function finiteNumber(value: unknown) {
-      return typeof value === "number" && Number.isFinite(value) ? value : null;
+    function showVote(block: Block) {
+      const label = labelOf(block);
+      if (label) label.textContent = "Votar";
+      block.button.disabled = false;
     }
 
-    function voteCount(body: unknown) {
-      if (!body || typeof body !== "object") return null;
-      return finiteNumber((body as { votes?: unknown }).votes);
+    function blockOf(root: HTMLElement): Block | null {
+      const notice = root.querySelector<HTMLElement>("[data-vote-notice]");
+      const button =
+        root.querySelector<HTMLButtonElement>("[data-vote-button]");
+      const count = root.querySelector<HTMLElement>("[data-vote-count]");
+      if (!notice || !button || !count) return null;
+      return { notice, button, count };
     }
 
-    const view = window as Window & { __pkVote?: boolean };
-    if (!view.__pkVote) {
-      view.__pkVote = true;
-
+    // Os blocos do mesmo post (o do fim do texto e o da lateral) andam juntos.
+    function collectBlocks(): Map<string, Block[]> {
       const found = new Map<string, Block[]>();
-      for (const root of document.querySelectorAll<HTMLElement>(
-        "[data-post-vote]",
-      )) {
+      for (const root of document.querySelectorAll<HTMLElement>(POST_VOTE)) {
         const slug = root.dataset.postVote;
-        const notice = root.querySelector<HTMLElement>("[data-vote-notice]");
-        const button =
-          root.querySelector<HTMLButtonElement>("[data-vote-button]");
-        const count = root.querySelector<HTMLElement>("[data-vote-count]");
-        if (!slug || !notice || !button || !count) continue;
-        const blocks = found.get(slug) ?? [];
-        blocks.push({ notice, button, count });
-        found.set(slug, blocks);
+        const block = blockOf(root);
+        if (!slug || !block) continue;
+        found.set(slug, [...(found.get(slug) ?? []), block]);
+      }
+      return found;
+    }
+
+    function setupVote(slug: string, blocks: Block[]) {
+      const voted = readVoted(slug);
+      // O GET também preenche a contagem com Votado. locked só impede
+      // que um GET atrasado cubra o número do POST desta visita.
+      let locked = false;
+      for (const block of blocks) {
+        showReady(block);
+        if (voted) showVoted(block);
       }
 
-      for (const [slug, blocks] of found) {
-        const voted = readVoted(slug);
-        // O GET também preenche a contagem com Votado. locked só impede
-        // que um GET atrasado cubra o número do POST desta visita.
-        let locked = false;
-        for (const block of blocks) {
-          showReady(block);
-          if (voted) showVoted(block);
-        }
+      // O mesmo GET dos itens da página (posts relacionados, T-26).
+      void loadVotes().then((votes) => {
+        if (!votes || locked) return;
+        const value = votes[slug];
+        if (value === undefined) return;
+        for (const block of blocks) setCount(block.count, value);
+      });
 
-        // O mesmo GET dos itens da página (posts relacionados, T-26).
-        void loadVotes().then((votes) => {
-          if (!votes || locked) return;
-          const value = votes[slug];
-          if (value === undefined) return;
-          for (const block of blocks) setCount(block.count, String(value));
-        });
+      if (voted) return;
 
-        if (voted) continue;
-
-        const onClick = () => {
-          if (locked) return;
-          for (const block of blocks) block.button.disabled = true;
-          void fetch("/api/votes", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ slug }),
+      const onClick = () => {
+        if (locked) return;
+        for (const block of blocks) block.button.disabled = true;
+        void sendVote(slug)
+          .then((value) => {
+            locked = true;
+            writeVoted(slug);
+            for (const block of blocks) {
+              setCount(block.count, value);
+              showVoted(block);
+            }
           })
-            .then(async (response) => {
-              if (!response.ok) throw new Error("vote");
-              const value = voteCount(await response.json());
-              if (value === null) throw new Error("vote");
-              locked = true;
-              writeVoted(slug);
-              for (const block of blocks) {
-                setCount(block.count, String(value));
-                showVoted(block);
-              }
-            })
-            .catch(() => {
-              if (locked) return;
-              for (const block of blocks) {
-                const label = labelOf(block);
-                if (label) label.textContent = "Votar";
-                block.button.disabled = false;
-              }
-            });
-        };
+          .catch(() => {
+            if (locked) return;
+            for (const block of blocks) showVote(block);
+          });
+      };
 
-        for (const block of blocks) {
-          block.button.addEventListener("click", onClick);
-        }
+      for (const block of blocks) {
+        block.button.addEventListener("click", onClick);
       }
     }
+
+    for (const [slug, blocks] of collectBlocks()) setupVote(slug, blocks);
   </script>
 </div>

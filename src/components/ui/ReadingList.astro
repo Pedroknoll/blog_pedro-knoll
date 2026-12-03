@@ -1,6 +1,7 @@
 ---
 import Card from "~/components/ui/Card.astro";
 import ExternalItem from "~/components/ui/ExternalItem.astro";
+import VoteItems from "~/components/ui/VoteItems.astro";
 import { getPublishedPosts } from "~/lib/getPublishedPosts";
 import { minutesReadOf } from "~/lib/reading-minutes";
 import { resolveReadingList, type ReadingEntry } from "~/lib/reading-list";
@@ -56,3 +57,4 @@ const visible = rows.filter((row) => row !== null);
     ))}
   </ul>
 )}
+{visible.length > 0 && <VoteItems />}

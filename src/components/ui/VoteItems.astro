@@ -1,0 +1,11 @@
+---
+// Preenche, uma vez por página, o NOVO e os votos dos itens (`Card`) que as
+// listas renderizaram. Quem monta a lista põe este componente; o Astro
+// inclui o script uma vez só. O ranking (`TopVoted`) preenche os seus.
+---
+
+<script>
+  import { fillItems } from "~/lib/votes-dom";
+
+  fillItems(document, new Date());
+</script>

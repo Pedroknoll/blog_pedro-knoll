@@ -61,6 +61,9 @@ const homeLinkClass =
   "text-ink no-underline group-hover:text-accent group-focus-within:text-accent active:text-accent after:absolute after:inset-0";
 const homeItemClass =
   "group relative -mx-3 px-3 hover:bg-sheet focus-within:bg-sheet motion-safe:transition-colors";
+// O `data-slug` do `<article>` identifica o item para os scripts dos votos e
+// do NOVO (`src/lib/votes-dom.ts`); quem renderiza a lista põe o
+// `VoteItems`, que os preenche.
 const homeMetaClass =
   "font-mono text-xs text-pencil group-hover:text-muted group-focus-within:text-muted";
 const minutesText = formatMinutes(item.minutes);
@@ -80,7 +83,10 @@ const listGrid = thumb
 ---
 
 {layout === "prototype" ? (
-  <article class:list={[homeItemClass, "flex items-start gap-x-4 py-4"]}>
+  <article
+    data-slug={item.slug}
+    class:list={[homeItemClass, "flex items-start gap-x-4 py-4"]}
+  >
     {thumbnail.kind === "cover" ? (
       <Image
         src={thumbnail.cover}
@@ -110,6 +116,7 @@ const listGrid = thumb
   </article>
 ) : layout === "ranked" ? (
   <article
+    data-slug={item.slug}
     class:list={[
       homeItemClass,
       "flex min-w-0 items-center gap-x-4 py-3 sm:py-4",
@@ -144,6 +151,7 @@ const listGrid = thumb
   </article>
 ) : layout === "recent" ? (
   <article
+    data-slug={item.slug}
     class:list={[
       homeItemClass,
       "grid gap-y-2 py-5 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-8 sm:gap-y-0 sm:py-8",
@@ -185,7 +193,10 @@ const listGrid = thumb
     </p>
   </article>
 ) : (
-  <article class:list={[homeItemClass, "grid py-5 sm:py-6", listGrid]}>
+  <article
+    data-slug={item.slug}
+    class:list={[homeItemClass, "grid py-5 sm:py-6", listGrid]}
+  >
     <p
       class:list={[
         homeMetaClass,
@@ -272,39 +283,3 @@ const listGrid = thumb
     </p>
   </article>
 )}
-
-<script>
-  import { isNew } from "~/lib/novo";
-  import { loadVotes } from "~/lib/votes-client";
-
-  const view = window as Window & { __pkVoteItem?: boolean };
-  if (!view.__pkVoteItem) {
-    view.__pkVoteItem = true;
-    const now = new Date();
-    for (const label of document.querySelectorAll<HTMLElement>("[data-novo]")) {
-      const datetime =
-        label.closest("article")?.querySelector("time")?.dateTime ?? "";
-      if (isNew(datetime, now)) label.textContent = "NOVO";
-    }
-    void loadVotes().then((votes) => {
-      if (!votes) return;
-      // Só os votos dos itens: o botão do post (PostVote) também tem um
-      // `data-vote-value`, dentro do <article> do post (T-26).
-      for (const node of document.querySelectorAll<HTMLElement>(
-        "[data-votes] [data-vote-value]",
-      )) {
-        const article = node.closest("article");
-        const link = article?.querySelector("a")?.getAttribute("href") ?? "";
-        const slug = /^\/blog\/([a-z0-9-]+)\/$/.exec(link)?.[1];
-        if (!slug || !Object.hasOwn(votes, slug)) continue;
-        const count = votes[slug] ?? 0;
-        node.textContent = String(count);
-        // Nas listas inteiras, os votos só aparecem com 1 ou mais (Q24).
-        const box = node.closest<HTMLElement>("[data-votes-optional]");
-        if (box) box.hidden = count < 1;
-        const word = article?.querySelector("[data-vote-word]");
-        if (word) word.textContent = count === 1 ? "voto" : "votos";
-      }
-    });
-  }
-</script>

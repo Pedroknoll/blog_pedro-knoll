@@ -37,21 +37,97 @@ const placeholder = {
 </div>
 
 <script>
-  import { formatPubDate } from "~/lib/format-date";
-  import { isNew } from "~/lib/novo";
-  import { rankPosts, type CatalogPost } from "~/lib/ranking";
+  import { rankItemText, rankPosts, type RankItemText } from "~/lib/ranking";
   import { tagsOf } from "~/lib/tag-filter";
-  import { loadVotes } from "~/lib/votes-client";
+  import type { CatalogEntry } from "~/lib/votes-catalog";
+  import { loadVotes, type VoteMap } from "~/lib/votes-client";
+  import { ITEM, ITEM_ATTR, NOVO, writeItemVotes } from "~/lib/votes-dom";
+
+  function setText(root: ParentNode, selector: string, text: string) {
+    const node = root.querySelector(selector);
+    if (node) node.textContent = text;
+  }
 
   // O tempo do item empilhado: `11 minutos` visível, "de leitura" só no
   // texto para leitor de tela e no `title` (BRAND §9.2, T-131).
-  function setReading(root: ParentNode, minutes: number) {
+  function writeReading(root: ParentNode, text: RankItemText) {
     const line = root.querySelector<HTMLElement>("[data-reading]");
     if (!line) return;
-    const text = `${minutes} ${minutes === 1 ? "minuto" : "minutos"}`;
-    const shown = line.querySelector("span:not(.sr-only)");
-    if (shown) shown.textContent = text;
-    line.title = `${text} de leitura`;
+    setText(line, "span:not(.sr-only)", text.minutes);
+    line.title = text.readingTitle;
+  }
+
+  function writeLink(root: ParentNode, text: RankItemText) {
+    const link = root.querySelector("a");
+    if (!link) return;
+    link.setAttribute("href", text.href);
+    link.textContent = text.title;
+  }
+
+  function writeDate(root: ParentNode, text: RankItemText) {
+    const time = root.querySelector("time");
+    if (!time) return;
+    time.setAttribute("datetime", text.datetime);
+    time.textContent = text.date;
+  }
+
+  // Preenche um clone do `Card` do `<template>`; os textos vêm prontos do
+  // `rankItemText`.
+  function writeItem(fragment: DocumentFragment, text: RankItemText) {
+    const item = fragment.querySelector("li");
+    if (item) item.dataset.tags = text.tags;
+    fragment.querySelector(ITEM)?.setAttribute(ITEM_ATTR, text.slug);
+    setText(fragment, "[data-rank-position]", text.position);
+    setText(fragment, "[data-description]", text.description);
+    writeLink(fragment, text);
+    writeDate(fragment, text);
+    if (text.novo) setText(fragment, NOVO, text.novo);
+    writeReading(fragment, text);
+    writeItemVotes(fragment, text.votes);
+  }
+
+  function parseCatalog(raw: string): CatalogEntry[] | null {
+    try {
+      const catalog: unknown = JSON.parse(raw);
+      return Array.isArray(catalog) ? (catalog as CatalogEntry[]) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function render(root: HTMLElement, raw: string, votes: VoteMap) {
+    const template = root.querySelector("template");
+    const list = root.querySelector("[data-ranking]");
+    const notice = root.querySelector("[data-ranking-notice]");
+    const catalog = parseCatalog(raw);
+    if (!template || !list || !notice || !catalog) return;
+    const limit =
+      root.dataset.limit === undefined ? undefined : Number(root.dataset.limit);
+    const rankedAll = rankPosts(catalog, votes);
+    const ranked =
+      typeof limit === "number" && Number.isFinite(limit)
+        ? rankedAll.slice(0, limit)
+        : rankedAll;
+    if (ranked.length === 0) {
+      notice.textContent = "Nenhum voto ainda.";
+      return;
+    }
+    notice.remove();
+    if (root.dataset.layout !== "ranked") {
+      list.classList.add("divide-y", "divide-line", "border-y", "border-line");
+    }
+    const now = new Date();
+    for (const [index, post] of ranked.entries()) {
+      const fragment = template.content.cloneNode(true) as DocumentFragment;
+      writeItem(
+        fragment,
+        rankItemText(post, votes[post.slug] ?? 0, index, now),
+      );
+      list.append(fragment);
+    }
+    root.dataset.rankTags = tagsOf(rankedAll).join(" ");
+    root.dataset.rankReady = "1";
+    root.dispatchEvent(new Event("pk-ranking"));
   }
 
   function fill(root: HTMLElement) {
@@ -59,79 +135,8 @@ const placeholder = {
     root.dataset.ready = "1";
     const raw =
       root.querySelector('script[type="application/json"]')?.textContent ?? "";
-    const template = root.querySelector("template");
-    const list = root.querySelector("[data-ranking]");
-    const notice = root.querySelector("[data-ranking-notice]");
-    if (!template || !list || !notice) return;
-    const limit =
-      root.dataset.limit === undefined ? undefined : Number(root.dataset.limit);
-
     void loadVotes().then((votes) => {
-      if (!votes) return;
-      let catalog: CatalogPost[];
-      try {
-        catalog = JSON.parse(raw) as CatalogPost[];
-      } catch {
-        return;
-      }
-      if (!Array.isArray(catalog)) return;
-      const rankedAll = rankPosts(catalog, votes);
-      const ranked =
-        typeof limit === "number" && Number.isFinite(limit)
-          ? rankedAll.slice(0, limit)
-          : rankedAll;
-      if (ranked.length === 0) {
-        notice.textContent = "Nenhum voto ainda.";
-        return;
-      }
-      notice.remove();
-      if (root.dataset.layout !== "ranked") {
-        list.classList.add(
-          "divide-y",
-          "divide-line",
-          "border-y",
-          "border-line",
-        );
-      }
-      for (const [index, post] of ranked.entries()) {
-        const fragment = template.content.cloneNode(true) as DocumentFragment;
-        const position = fragment.querySelector("[data-rank-position]");
-        if (position) position.textContent = String(index + 1).padStart(2, "0");
-        const item = fragment.querySelector("li");
-        if (item) item.dataset.tags = post.tags.join(" ");
-        const link = fragment.querySelector("a");
-        const time = fragment.querySelector("time");
-        const value = fragment.querySelector("[data-vote-value]");
-        const description = fragment.querySelector("[data-description]");
-        if (description) description.textContent = post.description;
-        if (link) {
-          link.setAttribute("href", `/blog/${post.slug}/`);
-          link.textContent = post.title;
-        }
-        if (time) {
-          const date = new Date(`${post.date}T00:00:00.000Z`);
-          const formatted = formatPubDate(date);
-          time.setAttribute("datetime", formatted.datetime);
-          time.textContent = formatted.text;
-        }
-        const novo = fragment.querySelector("[data-novo]");
-        if (novo && isNew(post.date, new Date())) novo.textContent = "NOVO";
-        setReading(fragment, post.minutes);
-        if (value) {
-          const count = votes[post.slug] ?? 0;
-          value.textContent = String(count);
-          const word = fragment.querySelector("[data-vote-word]");
-          if (word) word.textContent = count === 1 ? "voto" : "votos";
-          const box = fragment.querySelector<HTMLElement>(
-            "[data-votes-optional]",
-          );
-          if (box) box.hidden = count < 1;
-        }
-        list.append(fragment);
-      }
-      root.dataset.rankTags = tagsOf(rankedAll).join(" ");
-      root.dataset.rankReady = "1";
-      root.dispatchEvent(new Event("pk-ranking"));
+      if (votes) render(root, raw, votes);
     });
   }
 
