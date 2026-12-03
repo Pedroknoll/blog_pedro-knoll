@@ -8,6 +8,7 @@ export default [
       "dist/**",
       "dist-fixtures/**",
       ".astro/**",
+      ".wrangler/**",
       "node_modules/**",
       ".venv/**",
       "playwright-report/**",
