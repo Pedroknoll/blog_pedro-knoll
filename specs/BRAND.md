@@ -9,7 +9,6 @@ Este arquivo é a fonte da verdade da identidade visual e verbal do pk.log. Ele 
 - **Decisão** é regra fechada. Siga como está.
 - **Sugestão** é um ponto de partida. Ajuste ao código, ao schema e à SPEC.
 - Este arquivo é a identidade. Em conflito de comportamento com a SPEC, vale a SPEC; avise no PR.
-- A seção 14 é sugestão. A ordem das tarefas está na Fase 1b do ROADMAP. Onde a seção 14 discordar da SPEC ou do ROADMAP, valem a SPEC e o ROADMAP.
 - Não crie nomes paralelos `--papel` / `--prussia` no CSS de componente, página ou layout. A lista fechada é `surface`, `sheet`, `ink`, `muted`, `pencil`, `line`, `accent`, `highlight`, `grid` e `grid-strong` (T-41, T-72, T-120, T-76). Sem `@custom-variant dark` e sem `dark:` nos componentes.
 - A stack é Astro 7 + Tailwind v4. A seção 13 é sugestão de tokens; confirme a SPEC §9 antes de aplicá-la.
 - SVGs, favicons e temas do Shiki estão na árvore abaixo, com os nomes originais. O apêndice repete o código dos SVGs principais e usa esses caminhos.
@@ -41,7 +40,7 @@ Todos os ícones do apêndice estão na árvore: a lupa desde a T-22, o fogo e o
 | Nome | **pk.log** | Decisão. Sempre minúsculo, sem espaço, com o ponto. |
 | Endereço | **pedroknoll.com** | Decisão. O domínio leva o nome completo; a marca, as iniciais. |
 | Autor | **Pedro Knoll** | Assinatura à mão no certificado e nas peças gráficas; no site, fora das páginas até uma tarefa medir (T-52). |
-| Saudação (headline da home) | **Olá, eu sou o Pedro. 👋** | Decisão da T-126 (Q23); no ar desde a T-125. Só "Pedro" em negrito. A mão é o ícone em pixel `aceno.svg`, no fim do h1, nunca o emoji do sistema. |
+| Saudação (headline da home) | **Olá, eu sou o Pedro. 👋** | Só "Pedro" em negrito. A mão é o ícone em pixel `aceno.svg`, no fim do h1, nunca o emoji do sistema. |
 | Texto de apresentação | **Aqui documento meus aprendizados e experimentos sobre Inteligência Artificial.** | Decisão. Vem logo abaixo da saudação. |
 | Descrição curta | **Aprendizados e experimentos em IA** | Para bio, avatar, meta description, assinatura vertical. |
 | Título de página (`<title>`) | `{Título} · pk.log · Pedro Knoll` | Sugestão. "log" é palavra comum; o nome completo ajuda a busca. |
@@ -159,7 +158,7 @@ Fundo **sempre liso**, sem textura, sem vinheta.
 - **Proporção em qualquer peça:** papel ~68%, tinta ~20%, prússia ~7%, latão + sanguínea + verdete ≤ 5% somados.
 - **Sucesso (decisão do autor na T-138):** a única cor de sucesso da interface é o verdete, no token `success` do CSS, e só no card da newsletter depois da inscrição (§9.14): borda, fundo a 12%, rótulo e o círculo do ícone. Não marca outro sucesso nem vira cor de destaque.
 - **Latão e verdete ficam só no código (§9.5), fora o sucesso da newsletter acima; a sanguínea fica na função do código e nas figuras (§9.8, T-76).** Nunca marcam tipo, avisos, erros, sucesso ou resultados, e nunca são fundo de página. Os tipos ficam em tinta (§8).
-- **Prússia só no que é interativo** (decisão da T-126, Q23): links, título no hover (sem sublinhado nos itens da lista, T-125) e foco. Na interface, nenhuma outra cor de destaque além da mão; a contagem do voto e os metadados ficam em tinta, grafite ou lápis. O ponto da assinatura e o nó do símbolo continuam prússia: são a marca, e o header não muda.
+- **Prússia só no que é interativo:** links, título no hover (sem sublinhado nos itens da lista, T-125) e foco. Na interface, nenhuma outra cor de destaque além da mão; a contagem do voto e os metadados ficam em tinta, grafite ou lápis. O ponto da assinatura e o nó do símbolo continuam prússia: são a marca, e o header não muda.
 - **Ouro-pigmento** aparece só na mão da saudação, sempre com contorno em tinta (amarelo puro some sobre o fundo claro).
 - **Pergaminho** (`#EADFC8`, com `--folha #DFD2B6`, `--grafite #5A4D3C`, `--lapis #8E7E64`, `--latao #765514`, `--sanguinea #9E3526`, `--verdete #2B6454`) é um tom mais fundo **só para peças gráficas**: slides, posts de rede social, capas, certificado. Nunca no blog.
 - **Nomes na interface:** o controle de tema mostra um sol e uma lua (§9.9), e os nomes dos dois botões, para o leitor de tela, são **Claro** e **Escuro** (T-109). "Velino" e "cianotipia" são nomes internos.
@@ -209,9 +208,9 @@ As três famílias entram pela Fonts API do Astro (`fontProviders.fontsource()`)
 - Sem tamanho mínimo próprio. A regra dos 28 px e as exceções de 22 px (título do card, número do fólio, assinatura) existiam porque a Cormorant ficava frágil em tamanho pequeno, e saíram com ela. Os tamanhos de hoje ficam; a escala nova é das T-64 e T-65.
 - O h3 a 22 px continua IBM Plex Sans 600.
 
-**Escala (px):** display 64 · h1 44 · h2 30 · h3 22 (Plex Sans 600) · texto 18 · rótulo 12. O h1 de página (post, tag e 404) fica em 36 px abaixo de `sm` (640 px) e em 44 px de `sm` em diante; a saudação da home tem tamanho próprio (§9.1). O rótulo usa letter-spacing de 0,1em (T-51). Exceção da home abaixo de `sm` (T-126, Q23): o rótulo de seção fica em 15 px, ainda em Plex Mono 400, e o título do item em 20 px (§9.2).
+**Escala (px):** display 64 · h1 44 · h2 30 · h3 22 (Plex Sans 600) · texto 18 · rótulo 12. O h1 de página (post, tag e 404) fica em 36 px abaixo de `sm` (640 px) e em 44 px de `sm` em diante; a saudação da home tem tamanho próprio (§9.1). O rótulo usa letter-spacing de 0,1em (T-51). Exceção da home abaixo de `sm` (T-126): o rótulo de seção fica em 15 px, ainda em Plex Mono 400, e o título do item em 20 px (§9.2).
 
-**Saudação mista (decisão da T-126, Q23; no ar desde a T-125).** O h1 da saudação é IBM Plex Sans 400, e só "Pedro" vai na fonte de display, IBM Plex Sans Condensed 600. As duas faces já são carregadas na home: sem face nova, e o teto de 3 arquivos e 61.000 bytes não muda.
+**Saudação mista.** O h1 da saudação é IBM Plex Sans 400, e só "Pedro" vai na fonte de display, IBM Plex Sans Condensed 600. As duas faces já são carregadas na home: sem face nova, e o teto de 3 arquivos e 61.000 bytes não muda.
 Títulos com `text-wrap: balance`.
 
 **Fonte de display (decisão, 04/11/2026, T-63).** A IBM Plex Sans Condensed 600 substitui a Cormorant Garamond em tudo que usa o token de display: assinatura, saudação, card, h1 de página, h2 da prosa e 404. É da mesma superfamília do texto e dos rótulos. O arquivo latin tem 19.816 bytes, contra 23.396 da Cormorant: a home e a tag caem de 60.692 para 57.112 bytes, sem mudar o teto de 61.000. A troca entrou na T-60, com o arquivo de 19.816 bytes medido no build.
@@ -240,14 +239,14 @@ Títulos com `text-wrap: balance`.
 - **Onde anima:** só a mão da saudação. O aceno usa classes com prefixo `pka-`.
 - **Ícones (decisão da T-119):** `icone-artigo.svg` (folha) e `icone-prototipo.svg` (frasco), dos tipos (§8), no h1 de `/artigos/` e de `/prototipos/`; `icone-fogo.svg`, no h1 de `/mais-votados/`; `icone-voto.svg` (triângulo de 10×8), à esquerda da contagem; `icone-busca.svg` (lupa), no botão de busca do header (§9.13); `icone-rss.svg`, no `Assinar via RSS` da saudação (§9.1, T-125); `icone-email.svg` (envelope com check), no card de sucesso da newsletter (§9.14, T-138), a 24 px; `icone-sol.svg` e `icone-lua.svg`, do controle de tema (§9.9). Todos com 12 × 12, uma cor, só parados, sem versão animada. O desenho está no apêndice. A folha, o frasco, a lupa e o RSS estão na árvore (T-120, T-22, T-125); o sol e a lua, na T-24; o fogo e o voto, na T-123. O `icone-filtro.svg` não entra: o filtro é um `select` nativo (T-124).
 - **Relógio** (`icone-relogio.svg`): 12 × 12, só parado, sem versão animada. Entra antes do tempo de leitura: no item (§9.2), na linha de metadados do post e no fim do índice (§9.3).
-- **Voto** (`icone-voto.svg`): no botão `Votar` (§9.14) e no `▲ N votos` de Mais votados e do item das listas inteiras (§9.2, T-131, Q24). O item de Recentes não tem votos (T-126, Q23).
+- **Voto** (`icone-voto.svg`): no botão `Votar` (§9.14) e no `▲ N votos` de Mais votados e do item das listas inteiras (§9.2, T-131). O item de Recentes não tem votos (T-126).
 - Todas as animações respeitam `prefers-reduced-motion: reduce` (ficam paradas).
 
 ---
 
 ## 8. Sistema de conteúdo
 
-**Decisão de 19/11/2026 (SPEC, Q22, T-120):** o tipo é Artigo ou Protótipo. Saem nível e tema.
+O tipo é Artigo ou Protótipo, sem nível e sem tema.
 
 Um eixo: **tipo** (formato). Não tem cor: o tipo se distingue pelo ícone.
 
@@ -258,7 +257,7 @@ Um eixo: **tipo** (formato). Não tem cor: o tipo se distingue pelo ícone.
 | **Artigo** | tinta | folha (`icone-artigo.svg`) | Explica uma ideia ou conta um aprendizado, do problema ao resultado. |
 | **Protótipo** | tinta | frasco (`icone-prototipo.svg`) | Mostra algo construído e funcionando: o que faz, como foi feito e onde quebra. |
 
-Os tipos não têm estrutura nem layout próprios (SPEC Q22). O tipo aparece no h1 de `/artigos/` e de `/prototipos/` (ícone de 24 px, em tinta), na linha de metadados do post, em texto (`Artigo` ou `Protótipo`, §9.3), e na imagem OG (§11). Até a T-128, no ar, o post mostra o tipo na linha Tipo da tabela abaixo de `lg` (ícone de 12 px) e, de `lg` em diante, no topo da lateral (`/ ARTIGO` ou `/ PROTÓTIPO`); os dois saem na T-128 (T-126, Q23). O header não leva o ícone (§9.13). O item não mostra o tipo.
+Os tipos não têm estrutura nem layout próprios. O tipo aparece no h1 de `/artigos/` e de `/prototipos/` (ícone de 24 px, em tinta), na linha de metadados do post, em texto (`Artigo` ou `Protótipo`, §9.3), e na imagem OG (§11). Até a T-128, no ar, o post mostra o tipo na linha Tipo da tabela abaixo de `lg` (ícone de 12 px) e, de `lg` em diante, no topo da lateral (`/ ARTIGO` ou `/ PROTÓTIPO`); os dois saem na T-128 (T-126). O header não leva o ícone (§9.13). O item não mostra o tipo.
 
 Qualquer tipo pode ter cadernos marimo (§9.6).
 
@@ -276,8 +275,6 @@ A SPEC §6 fecha o schema, sem `folio`, `level` e `featured` (T-120). Chaves em 
 ## 9. Componentes
 
 ### 9.1 Saudação (home)
-Decisão da T-126 (Q23); no ar desde a T-125.
-
 - **Foto:** `site.author.avatar` (`src/assets/avatar.jpg`, servida em 176 px na home e 56 px no post), redonda, acima do h1: 88 px de `lg` em diante e 72 px abaixo, com contorno de 1 px em `line` e alt `Foto de Pedro Knoll`. Largura e altura no HTML: a foto pode virar o elemento de LCP da home, e a T-125 mede no Lighthouse.
 - **h1:** `Olá, eu sou o Pedro.`, em IBM Plex Sans 400, com só "Pedro" em IBM Plex Sans Condensed 600 (§5). O tamanho é o da T-44 e da T-69: `clamp(2.4rem, 4.4vw, 3.5rem)` abaixo de `lg` (no máximo 56 px) e 36 px de `lg` em diante. A mão (`aceno.svg`) fica no fim do h1, depois do ponto, decorativa (`aria-hidden`), em 32 px (§7). A quebra de linha não pode depender da fonte: a troca da fonte reserva pela da marca não pode mover o h1 (T-44, CLS). Por isso a quebra é fixa no HTML, em duas linhas: `Olá, eu sou` e `o Pedro.` com a mão (T-125).
 - **Texto:** `Aqui documento meus aprendizados e experimentos sobre Inteligência Artificial.`, em Plex Sans 18 px, entrelinha 1,55, cor grafite, máximo ~46 caracteres por linha (T-63, T-64).
@@ -287,8 +284,6 @@ Decisão da T-126 (Q23); no ar desde a T-125.
 - A newsletter não entra na saudação. Na home, fica depois das listas, na coluna da direita (§9.2). No post, fica no fim (§9.14). Está no ar desde a T-116.
 
 ### 9.2 Item e páginas de lista
-Decisão da T-126 (Q23), que substitui a da T-119, e da T-131 (Q24) nas listas inteiras e em `/mais-votados/`. No ar desde a T-125 (home) e a T-131 (listas e Comece aqui).
-
 **Item de Recentes** (`/ RECENTES` da home e Comece aqui, §9.15):
 
 - Um `article` em grade. De `sm` em diante, três colunas centradas na vertical: a data (6,5rem), o título e, à direita, uma coluna só com o tempo de leitura. Abaixo de `sm`, os três empilhados: data, título e tempo.
@@ -300,7 +295,7 @@ Decisão da T-126 (Q23), que substitui a da T-119, e da T-131 (Q24) nas listas i
 - **Hover:** com o ponteiro sobre o item, fundo `sheet` na linha e título em `accent`, sem sublinhado (pedido do autor na T-125, exceção à §9.10). No foco do teclado, o mesmo, com o contorno da §9.10. Sobre o `sheet`, a data e o tempo passam de lápis a grafite, porque lápis não é texto pequeno sobre folha clara (§4, T-125). Sem transição com `prefers-reduced-motion`. Saem a queda dos outros itens para 0,35 de opacidade e a exceção à §9.10.
 - A lista separa os itens com divisória `divide-line`. O respiro é só vertical: 1,25rem em cima e embaixo abaixo de `sm`, e 2rem de `sm` em diante. Sem borda, sem sombra e sem capa.
 
-**Item das listas inteiras** (`/blog/`, `/artigos/`, `/prototipos/`, `/tags/<tag>/` e `/mais-votados/`; T-131, Q24):
+**Item das listas inteiras** (`/blog/`, `/artigos/`, `/prototipos/`, `/tags/<tag>/` e `/mais-votados/`; T-131):
 
 - Um `article` em grade. De `sm` em diante, colunas: a data (6,5rem, como no item de Recentes), em `/prototipos/` a miniatura (6rem), o título com a descrição embaixo e, à direita, uma coluna de 7,5rem com o tempo e, embaixo, os votos. A coluna da direita tem largura fixa, para os votos não mudarem a largura do título quando aparecem. Vão de 1,5rem entre as colunas. Abaixo de `sm`: a data com o `NOVO` ao lado, o título, a descrição e uma linha com o tempo, `·` e os votos; em `/prototipos/`, a miniatura fica à esquerda do título, da descrição e dessa linha.
 - **Data:** como no item de Recentes: `21.out.2026`, mono 12 px, lápis.
@@ -340,8 +335,6 @@ Decisão da T-126 (Q23), que substitui a da T-119, e da T-131 (Q24) nas listas i
 - **Lateral (T-131):** de `lg` em diante, na grade da home (§9.1: 15rem, 6rem de vão, `max-w-site`), uma lateral sticky com o h1, logo abaixo a linha de contagem (mono 12 px, maiúsculas, lápis) e, abaixo dela, o filtro (§9.12). A lista fica na coluna da direita. Abaixo de `lg`, a lateral fica em cima da lista.
 
 ### 9.3 Cabeçalho do post (página do post)
-Decisão da T-126 (Q23), que substitui a da T-63 à T-120. O cabeçalho entrou na T-128, o índice na T-129 e o bloco de voto e compartilhar na T-130 (§9.14).
-
 - **Título e linha fina, na coluna do texto:** deixam de ocupar a largura toda. O cabeçalho tem a largura da prosa (65ch na fonte e no tamanho do texto), e o filete acaba onde o texto acaba. h1 na escala do post (§5), com `text-wrap: balance`; abaixo, a linha fina em grafite, até ~52 caracteres. Se a escala de 80 px não couber na coluna, a T-128 para e pergunta.
 - **Metadados,** logo abaixo da linha fina, numa linha: a foto do autor (28 px, redonda, contorno de 1 px em `line`, decorativa) e `Pedro Knoll` · a data (`21.out.2026`) · o relógio e `6 minutos` · o tipo, `Artigo` ou `Protótipo`. O nome fica em IBM Plex Sans, tinta; a data, os minutos e o tipo em IBM Plex Mono 14 px, grafite; os `·` são decorativos (T-128). Abaixo, as tags em etiquetas com contorno `line`, texto em tinta, IBM Plex Mono 12 px e cantos de 0,25rem, cada uma com link para `/tags/<tag>/`. Um filete de 1 px em tinta fecha o cabeçalho (decisão do autor na T-128, pelo mockup); ele é a sentinela do bloco de voto (§9.14). Entre o filete e o texto, 2,5rem.
 - **Saem:** a tabela de chave e valor da lateral, o rótulo `/ ARTIGO` ou `/ PROTÓTIPO`, a linha Tipo só para leitor de tela (o tipo passa a estar na tela), o título que aparecia acima da lateral ao rolar e o filete em tinta que abria a coluna do texto. O `updatedDate` continua no schema; o cabeçalho não o mostra.
@@ -381,7 +374,7 @@ No MDX, `Callout` com `variant` `note`, `caution` ou `result` (SPEC RF-22), impo
 - Componente `Notebook`, chamado no texto do post onde o autor quiser, uma ou mais vezes.
 - Faixa com filete em cima e embaixo: texto à esquerda e um botão à direita.
 - Sem `gpu`: "Este caderno roda no navegador. Mude os parâmetros e anote o que acontecer." e o botão **Abrir no marimo** (fundo tinta, texto papel).
-- Com `gpu`: "Este caderno roda num servidor com GPU. Para rodar, é preciso uma conta no molab; a GPU se escolhe no painel Compute." e o botão **Abrir com GPU** (borda tinta), que leva à prévia estática do molab (SPEC §7, Q19).
+- Com `gpu`: "Este caderno roda num servidor com GPU. Para rodar, é preciso uma conta no molab; a GPU se escolhe no painel Compute." e o botão **Abrir com GPU** (borda tinta), que leva à prévia estática do molab (SPEC §7).
 - Botões em mono 12,5 px, cantos retos.
 
 ### 9.7 Cadernos marimo
@@ -437,7 +430,7 @@ Foco visível: contorno 2 px prússia com afastamento 3 px. Links em prússia, s
 ### 9.11 Link com cara de botão (página 404)
 O "Voltar ao início" da página 404 parece um botão, mas continua um link (`<a>`) para `/`. Fundo tinta, texto papel, IBM Plex Mono 400 em 14 px, 44 px de altura, 20 px de respiro nas laterais. Cantos retos e sem sombra, como os botões da seção 9.6. Sem sublinhado em repouso; no hover e no foco, sublinhado com afastamento de 3 px, sem troca de cor. O foco é o da seção 9.10. No tema escuro, os mesmos tokens invertem o par: fundo claro, texto escuro.
 
-**Variante com contorno (T-126, Q23; no ar desde a T-125).** O `Assinar via RSS` da saudação (§9.1) é a mesma forma sem fundo: borda de 1 px em tinta, texto em tinta, IBM Plex Mono 400 em 14 px, 44 px de altura e cantos de 0,375rem, com o ícone de RSS (`icone-rss.svg`, 12 px, `aria-hidden`) antes do texto. Os cantos arredondados são só desta variante; o botão da 404 continua reto (T-125). Continua um link (`<a>`), com o mesmo hover e o mesmo foco.
+**Variante com contorno.** O `Assinar via RSS` da saudação (§9.1) é a mesma forma sem fundo: borda de 1 px em tinta, texto em tinta, IBM Plex Mono 400 em 14 px, 44 px de altura e cantos de 0,375rem, com o ícone de RSS (`icone-rss.svg`, 12 px, `aria-hidden`) antes do texto. Os cantos arredondados são só desta variante; o botão da 404 continua reto (T-125). Continua um link (`<a>`), com o mesmo hover e o mesmo foco.
 
 ### 9.12 Busca e filtro
 Decisão da T-119. O filtro está no ar (T-124). A busca está no ar (T-22). A barra "Filtrar por tipo" (T-63, T-64) saiu na T-123.
@@ -467,7 +460,7 @@ Decisão da T-119. O header e o footer estão no ar (T-113). O link "Comece aqui
 - **Footer:** filete `line` em cima, na largura do site, com 1,5rem de respiro. Numa linha, `Pedro Knoll · 2026`, em mono 12 px, maiúsculas, grafite, à esquerda, e `RSS`, `GitHub` e `LinkedIn` à direita, no estilo dos links do header. Abaixo de `sm`, as duas partes se empilham.
 
 ### 9.14 Fim do post
-Decisão da T-126 (Q23), que substitui a da T-119 no voto e no compartilhar. O bloco de voto e compartilhar está no ar (T-130, que absorveu a T-115); os relacionados estão no ar (T-26), e a newsletter entra na T-116. O apêndice e as citações saíram da faixa e ficam abaixo do corpo, na coluna do texto (§9.3, T-117).
+O apêndice e as citações ficam abaixo do corpo, na coluna do texto (§9.3).
 
 - **Ordem na coluna do texto:** abaixo de `lg`, o bloco de voto e compartilhar, o apêndice e as citações (§9.3, só quando o post tem citações ou apêndices), a newsletter (T-116), os posts relacionados, os comentários (T-28) e o footer. De `lg` em diante, o bloco sai do fim do texto e vai para a lateral.
 - **Bloco de voto e compartilhar, de `lg` em diante:** mínimo, o último elemento da lateral, abaixo do índice (§9.3), sticky na borda de baixo da tela durante a leitura, com 3rem de respiro entre o último link e a borda, e o fundo `surface` indo até ela. Começa escondido e aparece quando o filete que fecha o cabeçalho do post sai da tela, ou quando o fim do texto entra nela (num post curto, o filete pode nunca sair), pelo `IntersectionObserver`: entra com fade e um deslize curto de baixo para cima, de 8 px em 0,25 s, só `opacity` e `transform`. Quando o leitor volta ao topo, some do mesmo jeito. Escondido, não recebe foco do teclado. Com `prefers-reduced-motion`, aparece e some sem animação (decisões do autor na T-130).
@@ -483,7 +476,7 @@ Decisão da T-126 (Q23), que substitui a da T-119 no voto e no compartilhar. O b
 - **Inscrição confirmada (T-116, BRAND 1.45):** a página `/inscricao-confirmada/`, para onde o Kit leva o leitor depois da confirmação do double opt-in. O h1 `Inscrição confirmada.`, na escala do h1 das listas (§9.2); abaixo, o parágrafo `Pronto, seu e-mail está confirmado. O próximo post chega na sua caixa de entrada assim que sair. Enquanto isso, dá para começar por aqui:`, em Plex Sans 18 px, grafite; e os links `Comece aqui` (`/comece-aqui/`) e `Artigos` (`/artigos/`), numa lista com marcador, no estilo dos links do texto (§9.10). O texto fica em `src/content/inscricao-confirmada.mdx` (título no frontmatter, parágrafo e links no corpo, na prosa do site em grafite): editar a página é mudar só o MDX. Sem ícone e sem imagem. O comportamento (estática, sem JavaScript, `noindex`, fora do sitemap e do RSS) está na SPEC RF-24.
 
 ### 9.15 Comece aqui
-Decisão da T-114. Está no ar. O item de post é o de Recentes desde a T-131 (Q23).
+O item de post é o de Recentes.
 
 - **h1** `Comece aqui`, fixo, na escala do h1 das listas (§9.2), sem ícone. É o rótulo do header.
 - **Prosa** na coluna de texto do post (§5): parágrafos, seções `##` e links. O texto mora em `src/content/comece-aqui.mdx`. Editar a página é mudar esse arquivo: dá para acrescentar, tirar e reordenar seções, e pôr uma lista em qualquer uma.
@@ -667,26 +660,6 @@ Com os tokens acima no CSS global, exponha-os como utilitários:
 Gera classes como `bg-papel`, `text-tinta`, `border-linha`, `text-prussia`, `font-display`, `font-mono`. Como as cores apontam para variáveis, a troca de tema acontece só no CSS, sem `dark:` em cada componente.
 
 Se o projeto estiver no Tailwind v3, os mesmos nomes vão em `theme.extend.colors` do `tailwind.config`, com valores `var(--papel)` etc.
-
----
-
-## 14. Sugestão de tarefas para o roadmap
-
-Sugestão já absorvida pela Fase 1b do ROADMAP. Onde esta seção discordar da SPEC ou do ROADMAP, valem a SPEC e o ROADMAP. Não use esta lista como ordem de tarefas.
-
-Ordem que estava sugerida antes desse encaixe:
-
-1. **Tokens e tema:** variáveis da seção 13, mapeamento dos tokens existentes, botão Claro/Escuro com `data-theme` e persistência.
-2. **Fontes:** carregar as três famílias (de preferência auto-hospedadas).
-3. **Marca no layout:** assinatura no cabeçalho, favicon (seção 12), `<title>` no padrão da seção 1, rodapé com assinatura espelhada opcional.
-4. **Home:** saudação com aceno animado, texto de apresentação, newsletter, lista de fólios.
-5. **Schema de conteúdo:** campos de fólio, tipo, nível e temas.
-6. **Card e cabeçalho de fólio:** com ícones parados nas listas e no cabeçalho, hachura de nível.
-7. **Avisos em MDX:** componente com os três tipos da seção 9.4.
-8. **Código:** temas Shiki próprios + barra com nome do arquivo e Copiar/Copiado.
-9. **OG image** por fólio.
-10. **Página 404** com o microtexto da marca.
-11. **Revisão de acessibilidade:** contraste (seção 4), foco visível, `prefers-reduced-motion` em todas as animações.
 
 ---
 
