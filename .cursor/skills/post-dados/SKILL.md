@@ -1,13 +1,12 @@
 ---
 name: post-dados
-description: Dados pré-calculados de um post do blog. data/build.py com bloco PEP 723, entradas em data/raw/, uv run scripts/build-data.py com a pasta do post e pnpm check:data. Use quando uma figura ou um explorável de um post precisar de números calculados.
-paths:
-  - "src/content/posts/**"
+description: Dados pré-calculados de um post do blog. data/build.py com bloco PEP 723, entradas em data/raw/, uv run scripts/build-data.py com a pasta do post e pnpm check:data. Use quando uma figura ou um explorável de um post precisar de números calculados. Só por /post-dados.
+disable-model-invocation: true
 ---
 
 # post-dados
 
-Números calculados de uma figura ou de um explorável, na pasta `data/` do post. A regra está na SPEC §8.
+Só por `/post-dados`: a figura num post é decisão do autor. Números calculados de uma figura ou de um explorável, na pasta `data/` do post. A regra está na SPEC §8.
 
 O agente escreve o `data/build.py`. O autor revisa. Texto que aparece na página não entra aqui. Só arquivos dentro de `src/content/posts/<pasta>/` (RNF-14). Sem `git add`, commit ou push.
 

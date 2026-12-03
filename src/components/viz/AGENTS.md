@@ -2,6 +2,8 @@
 
 Complementa o `AGENTS.md` da raiz e prevalece no que for mais específico. Fontes: SPEC §8 (visualizações) e seção 9.8 do BRAND (diagramas). Em conflito de comportamento, vale a SPEC.
 
+**Congelada até o primeiro post com figura (T-155):** a viz e o pipeline de dados (`data/build.py`, `scripts/build-data.py`, `pnpm check:data`) não recebem refino (cor, API, primitiva nova) antes de um post publicado usar figura; nesse post, as primitivas são revistas pelo uso antes de acrescentar outra, e a cota vira um componente só, com a célula, o vão e o afastamento em constantes comuns.
+
 ## Os dois modos
 
 - O mesmo `.svelte` sem `client:*` é figura estática (degrau 1, 0 JS); com `client:visible` é explorável (degrau 3). Nos dois, o SVG sai no HTML do build.

@@ -51,8 +51,8 @@ A escada está na SPEC §8. Para montar o post:
 | Degrau | Skill |
 | --- | --- |
 | 0, texto | `post-prosa` |
-| 1 a 3, figura | `post-figura` |
-| dados de uma figura | `post-dados` |
+| 1 a 3, figura | `post-figura`, só por `/post-figura` |
+| dados de uma figura | `post-dados`, só por `/post-dados` |
 | 4 e 5, caderno | `post-caderno` |
 
 ## Publicar

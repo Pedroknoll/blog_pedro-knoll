@@ -1,13 +1,12 @@
 ---
 name: post-figura
-description: Figuras de um post do blog (degraus 1 a 3). Figura estática com Figure e as primitivas Vector, Matrix, Tensor, Arrow e Grid; figura em passos com Stepper; explorável com Explorable e client:visible; cada figura num arquivo figs/<Nome>.astro, importado no MDX; figura livre com SVG nesse arquivo, componente Svelte na pasta do post ou imagem pronta. Use quando um post precisar mostrar algo visual.
-paths:
-  - "src/content/posts/**"
+description: Figuras de um post do blog (degraus 1 a 3). Figura estática com Figure e as primitivas Vector, Matrix, Tensor, Arrow e Grid; figura em passos com Stepper; explorável com Explorable e client:visible; cada figura num arquivo figs/<Nome>.astro, importado no MDX; figura livre com SVG nesse arquivo, componente Svelte na pasta do post ou imagem pronta. Use quando um post precisar mostrar algo visual. Só por /post-figura.
+disable-model-invocation: true
 ---
 
 # post-figura
 
-Degraus 1 a 3 de um post em `src/content/posts/<pasta>/`. A escada está na SPEC §8.
+Só por `/post-figura`: a figura num post é decisão do autor. Degraus 1 a 3 de um post em `src/content/posts/<pasta>/`. A escada está na SPEC §8.
 
 `title`, `summary`, `caption` e as colunas do "Ver dados" vêm do autor, nesta conversa. Sem frase provisória. `number` segue a sequência do post. `name` é único no post. Só arquivos dentro da pasta do post (RNF-14). Sem `git add`, commit ou push.
 
