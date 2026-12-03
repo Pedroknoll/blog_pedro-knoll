@@ -282,7 +282,7 @@ O mesmo componente de `src/components/viz/` sem `client:*` é figura estática (
 - No degrau 3, a hidratação padrão é `client:visible`; `client:load` só com justificativa no PR. O `Stepper` e o `Explorable` só existem como island, com `client:visible`; a figura estática do mesmo desenho é a primitiva dentro do `Figure` (T-20).
 - Cores pelos tokens da lista fechada, com as classes do Tailwind (`fill-ink`, `fill-highlight`…), que acompanham o tema. Os papéis de cor de toda figura estão na BRAND §9.8 (T-76): tinta nos elementos, folha nas células, `highlight` (sanguínea) no destaque único e na intensidade, e `accent` nunca dentro do `svg` da figura, só no controle; o `tests/e2e/viz.spec.ts` confere isso em todos os posts. No `Heatmap`, a intensidade é `fill-highlight` com `fill-opacity` em cinco degraus (0,2, 0,4, 0,6, 0,8 e 1), tirados de uma tabela pelo valor entre o menor e o maior peso da matriz; o destaque único é o contorno da linha escolhida, em `ink`. Sem número dentro das células: os valores ficam no "Ver dados" e no texto ao vivo. Sem `d3-scale-chromatic`, que devolve cores fora dos tokens (T-20).
 - `.svelte` sem `client:*` em `src/components/viz/` é permitido: é o modo estático.
-- Num post, cada figura fica num arquivo `figs/<Nome>.astro` da pasta dele, com o `Figure` e o desenho dentro e o `number` por prop, e o MDX só importa o arquivo e o chama (`<Nome number={n} />`). SVG escrito no MDX quebra: o Prettier põe cada `<text>` em linhas, o MDX faz de uma linha solta um `<p>`, e o `<p>` fecha o `svg` no navegador (T-80); o `pnpm check:svg`, no job `artifact-checks`, reprova a página (T-104). Um desenho que nenhuma primitiva faz pode ser um `.svelte` na mesma pasta `figs/`, com o contrato de `src/components/viz/AGENTS.md`; o mesmo desenho num segundo post vira primitiva, em tarefa.
+- Num post, cada figura fica num arquivo `figs/<Nome>.astro` da pasta dele, com o `Figure` e o desenho dentro e o `number` por prop, e o MDX só importa o arquivo e o chama (`<Nome number={n} />`). SVG escrito no MDX quebra: o Prettier põe cada `<text>` em linhas, o MDX faz de uma linha solta um `<p>`, e o `<p>` fecha o `svg` no navegador (T-80); o `pnpm check:svg`, no job `artifact-checks`, reprova a página (T-104). Um desenho que nenhuma primitiva faz pode ser um `.svelte` na mesma pasta `figs/`, com o contrato de `src/components/viz/CLAUDE.md`; o mesmo desenho num segundo post vira primitiva, em tarefa.
 - A geometria (posição de células, setas e cotas) fica em funções puras de `src/lib/viz/`, testadas no Vitest.
 - Teto de 1.000 elementos SVG por figura, contando o `svg` e os descendentes. O `svg` raiz leva `data-viz`, e a verificação é `tests/e2e/viz.spec.ts`, sobre os posts publicados (T-19). Acima do teto, os dados são reduzidos no Python.
 - O controle lê uma tabela pré-calculada e não recalcula modelo no navegador (INP, RNF-13).
@@ -294,7 +294,7 @@ O mesmo componente de `src/components/viz/` sem `client:*` é figura estática (
 
 ### Contrato do componente
 
-O contrato do componente está em `src/components/viz/AGENTS.md`, e o uso num post, na skill `post-figura`.
+O contrato do componente está em `src/components/viz/CLAUDE.md`, e o uso num post, na skill `post-figura`.
 
 ### Biblioteca
 
@@ -314,13 +314,13 @@ O contrato do componente está em `src/components/viz/AGENTS.md`, e o uso num po
 | `Stepper`    | Passo a passo: Anterior/Próximo percorrem os passos de uma `Matrix` | —                      |
 
 
-O `src/components/viz/AGENTS.md` junta esta seção e a seção 9.8 da BRAND.
+O `src/components/viz/CLAUDE.md` junta esta seção e a seção 9.8 da BRAND.
 
 ## 9. Estrutura do repositório e convenções
 
 Um único repositório com dois ambientes (Node e Python) que se encontram no `public/` e no `dist/`. A spec mora no próprio repo em `specs/`, para que mudanças de requisito e de código passem pelo mesmo PR.
 
-A estrutura do repositório e os arquivos da marca estão no "Mapa" do `AGENTS.md`, que muda no mesmo PR que cria, move ou apaga um arquivo de topo. As convenções (commits, branches, componentes, rotas, alias) também estão no `AGENTS.md`. Esta seção fica com as versões, as dependências e a configuração.
+A estrutura do repositório e os arquivos da marca estão no "Mapa" do `CLAUDE.md`, que muda no mesmo PR que cria, move ou apaga um arquivo de topo. As convenções (commits, branches, componentes, rotas, alias) também estão no `CLAUDE.md`. Esta seção fica com as versões, as dependências e a configuração.
 
 ### Versões
 
@@ -328,7 +328,7 @@ Node LTS fixado em `.node-version`; Python fixado em `.python-version`; marimo n
 
 ### Dependências pré-aprovadas
 
-Um agente pode instalar, sem perguntar, as dependências abaixo, na versão estável atual. Qualquer outra exige pergunta (AGENTS.md, "Pare e pergunte").
+Um agente pode instalar, sem perguntar, as dependências abaixo, na versão estável atual. Qualquer outra exige pergunta (CLAUDE.md, "Pare e pergunte").
 
 
 | Área           | npm                                                                                                                                                                          | Python (uv)                                                       |
@@ -569,7 +569,7 @@ Testes de funcionalidade rodam na fixture (T-39), nunca num post publicado: edit
 
 ### Definition of Done
 
-A Definition of Done fica no `AGENTS.md`, por trilha: post, tarefa leve e tarefa completa.
+A Definition of Done fica no `CLAUDE.md`, por trilha: post, tarefa leve e tarefa completa.
 
 ## Fontes
 

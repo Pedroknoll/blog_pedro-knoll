@@ -9,7 +9,7 @@ Este arquivo é a fonte da verdade da identidade visual e verbal do pk.log. Ele 
 - **Decisão** é regra fechada. Siga como está.
 - **Sugestão** é um ponto de partida. Ajuste ao código, ao schema e à SPEC.
 - Este arquivo é a identidade. Em conflito de comportamento com a SPEC, vale a SPEC; avise no PR.
-- Os tokens de cor do CSS são a lista fechada do `AGENTS.md` ("Convenções", "Cores"); a tabela da §4 dá o pigmento de cada um.
+- Os tokens de cor do CSS são a lista fechada do `CLAUDE.md` ("Convenções", "Cores"); a tabela da §4 dá o pigmento de cada um.
 
 ---
 
@@ -174,7 +174,7 @@ Lápis sobre folha clara (4,2) fica abaixo de 4,5. Lápis não é texto menor qu
 
 ## 5. Tipografia
 
-As três famílias entram pela Fonts API do Astro, com os arquivos locais de `src/assets/fonts/`; as regras estão no `AGENTS.md` ("Fontes").
+As três famílias entram pela Fonts API do Astro, com os arquivos locais de `src/assets/fonts/`; as regras estão no `CLAUDE.md` ("Fontes").
 
 | Papel | Fonte | Pesos | Regras |
 |---|---|---|---|

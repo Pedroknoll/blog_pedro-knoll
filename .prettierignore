@@ -1,6 +1,6 @@
 .claude
 specs
-AGENTS.md
+CLAUDE.md
 dist
 dist-fixtures
 .astro

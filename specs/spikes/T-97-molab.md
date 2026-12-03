@@ -17,8 +17,8 @@ Seguir com o molab, só no navegador (`/wasm`). O `leve.py/wasm` abre sem login 
 O link sem `/wasm` abre a prévia estática. O servidor com GPU é outro passo, depois do login e da escolha no painel. A T-99 corrige a SPEC; este spike não a edita:
 
 - (a) O atributo `gpu`. O link sem `/wasm` abre a prévia estática, e o servidor com GPU fica atrás do login, dos dois cliques e do painel Compute (Q18, RF-08, §7 itens 1 e 2, §11 no cenário "o botão aponta para o molab", ADR-02). A T-99 decide se o atributo fica, e com que texto.
-- (b) Os dados. No `/wasm`, `mo.notebook_dir()` e o caminho relativo `public/pontos.csv` leem o arquivo; `mo.notebook_location()` não (§7 item 3 e o item marimo das Armadilhas do AGENTS).
-- (c) O `css_file` não foi aplicado nos dois modos. O `pk.css` não nasce (§7 item 4, BRAND §9.7, a linha do `pk.css` no Mapa do AGENTS e a linha da T-18 no ROADMAP).
+- (b) Os dados. No `/wasm`, `mo.notebook_dir()` e o caminho relativo `public/pontos.csv` leem o arquivo; `mo.notebook_location()` não (§7 item 3 e o item marimo das Armadilhas do CLAUDE.md).
+- (c) O `css_file` não foi aplicado nos dois modos. O `pk.css` não nasce (§7 item 4, BRAND §9.7, a linha do `pk.css` no Mapa do CLAUDE.md e a linha da T-18 no ROADMAP).
 
 ## Pergunta
 
