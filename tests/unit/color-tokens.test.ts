@@ -36,6 +36,7 @@ const scanRoots = [
   { dir: "src/components/ui", extensions: [".astro"] },
   { dir: "src/components/viz", extensions: [".astro", ".svelte"] },
   { dir: "src/components/marimo", extensions: [".astro"] },
+  { dir: "src/pages", extensions: [".astro"] },
 ] as const;
 
 function filesIn(dir: string, extensions: readonly string[]): string[] {
@@ -80,7 +81,7 @@ describe("detector de cor", () => {
   });
 });
 
-describe("arquivos de layout, ui e viz", () => {
+describe("arquivos de layout, ui, viz, marimo e páginas", () => {
   it("há pelo menos um .astro e nenhum usa cor fora dos tokens", () => {
     const files = colorFiles();
     expect(files.length).toBeGreaterThan(0);
