@@ -16,7 +16,7 @@ Com o autor, escolha o degrau mais baixo que mostra o que ele quer (SPEC §8). P
 
 Não use `IslandProof` nem a seção "Uma figura em dois modos" da fixture: aquele componente só serve a ela.
 
-As props do `Figure` estão na seção "Moldura" de `src/components/viz/AGENTS.md`. Modelo: "Figuras com moldura" e "Passos e exploráveis" de `src/content/posts/fixture-mdx/index.mdx`.
+As props do `Figure` estão na seção "Moldura" de `src/components/viz/CLAUDE.md`. Modelo: "Figuras com moldura" e "Passos e exploráveis" de `src/content/posts/fixture-mdx/index.mdx`.
 
 ## Arquivo da figura
 
@@ -41,7 +41,7 @@ const { number } = Astro.props;
 
 1. `Figure` estático, com `Vector`, `Matrix`, `Tensor`, `Arrow` ou `Grid` no slot. O `Figure` é dono do `svg`.
 2. `Figure island` com `Stepper client:visible`. Os dados do "Ver dados" saem de `stepTable` (`~/lib/viz/steps`).
-3. `Figure island` com `Explorable client:visible`. O JSON vem de `data/` (skill `post-dados`), no formato que o `Explorable` lê (seção "Contrato" de `src/components/viz/AGENTS.md`), e o "Ver dados" de `heatmapTable` (`~/lib/viz/heatmap`).
+3. `Figure island` com `Explorable client:visible`. O JSON vem de `data/` (skill `post-dados`), no formato que o `Explorable` lê (seção "Contrato" de `src/components/viz/CLAUDE.md`), e o "Ver dados" de `heatmapTable` (`~/lib/viz/heatmap`).
 
 No modo island o `Figure` não leva `title`, `summary`, `name`, `width` nem `height`: isso fica no `.svelte`. Sem `client:load` e sem `client:only`. Sem `fetch`.
 
@@ -54,7 +54,7 @@ O `data` do `Figure` é obrigatório. Numa ilustração sem números, o "Ver dad
 Quando nenhuma primitiva serve, nesta ordem. As três formas já foram medidas: o build, o `astro check`, o `check:svelte`, o ESLint, o Prettier e o `check:js` alcançam a pasta do post. Um componente em `figs/` continua sendo post.
 
 1. SVG no próprio `figs/<Nome>.astro`, no slot do `Figure` estático: `<path>`, `<circle>`, `<text>` nas coordenadas de `width` × `height`. A grade e o `role="img"` são do `Figure`. Zero JS.
-2. `figs/<Nome>.svelte`, na pasta do post. Sem `client:*`: `<svelte:options namespace="svg" />` e um `<g>` dentro do `Figure` estático, como as primitivas. Com `client:visible`: o `.svelte` é dono do `svg`, dentro do `Figure island`, no `figs/<Nome>.astro` que o importa. O contrato está em `src/components/viz/AGENTS.md`: `title`, `summary`, `data-viz`, controles `disabled` até hidratar, tokens, 40.000 bytes por island.
+2. `figs/<Nome>.svelte`, na pasta do post. Sem `client:*`: `<svelte:options namespace="svg" />` e um `<g>` dentro do `Figure` estático, como as primitivas. Com `client:visible`: o `.svelte` é dono do `svg`, dentro do `Figure island`, no `figs/<Nome>.astro` que o importa. O contrato está em `src/components/viz/CLAUDE.md`: `title`, `summary`, `data-viz`, controles `disabled` até hidratar, tokens, 40.000 bytes por island.
 3. Imagem pronta, SVG ou PNG em `figs/`, com o `<Image>` de `astro:assets` dentro do `Figure island`, e com alt do autor. Último recurso: cores e fontes ficam fixas, e o texto da imagem só chega ao leitor de tela pelo alt.
 
 ```astro

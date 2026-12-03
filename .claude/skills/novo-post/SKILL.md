@@ -57,7 +57,7 @@ A escada está na SPEC §8. Para montar o post:
 
 ## Publicar
 
-A trilha Post e a Definition of Done estão no `AGENTS.md`. Imprima este checklist e pare.
+A trilha Post e a Definition of Done estão no `CLAUDE.md`. Imprima este checklist e pare.
 
 - Branch `post/AAAA-MM-<slug>`.
 - `draft: false` e `pubDate` do dia da publicação. A pasta fica com o mês da criação.
