@@ -19,7 +19,7 @@ Toda mudança entra por uma de três trilhas. Na dúvida, a completa.
 | **Tarefa leve** | Docs, dependência da lista da SPEC §9, correção sem mudança de comportamento | `t-XX-descricao-curta` | CI verde; plano de uma linha e a saída que prova, no PR | A linha da tarefa sai; o que a próxima precisa saber entra no CLAUDE.md ou na SPEC |
 | **Tarefa completa** | Comportamento novo (RF ou RNF), infraestrutura, budget, CSP, schema | `t-XX-descricao-curta` | Os passos abaixo | A linha da tarefa sai; o que a próxima precisa saber entra no CLAUDE.md ou na SPEC |
 
-Um post que precisa mudar algo fora da pasta dele não é post: a mudança vira tarefa, e o post espera (RNF-14). As pastas `fixture-*` de `src/content/posts/` são fixtures de teste, não posts: mudar uma é tarefa (T-39). O detalhe de uma tarefa (o que foi medido, tentado e descartado) fica na descrição do PR; o que a próxima tarefa precisa saber e não está óbvio no código vai para o CLAUDE.md ou para a SPEC.
+Um post que precisa mudar algo fora da pasta dele não é post: a mudança vira tarefa, e o post espera (RNF-14). As pastas `fixture-*` de `src/content/posts/` são fixtures de teste, não posts: mudar uma é tarefa. O detalhe de uma tarefa (o que foi medido, tentado e descartado) fica na descrição do PR; o que a próxima tarefa precisa saber e não está óbvio no código vai para o CLAUDE.md ou para a SPEC.
 
 ## Como trabalhar uma tarefa completa
 
@@ -49,50 +49,32 @@ Uma tarefa = um PR, num branch `t-XX-descricao-curta`. Trabalho descoberto no ca
 | Testes E2E             | `pnpm playwright test` (contra `astro preview` do build de teste; local, o webServer roda `SHOW_FIXTURES=true pnpm build`; de dentro de um agente, `env -u AI_AGENT -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT pnpm playwright test`, porque o `astro preview` que detecta agente vai para segundo plano e o webServer acusa saída precoce) |
 | Dados pré-calculados   | `uv run scripts/build-data.py <pasta do post>` (na máquina do autor; roda o `data/build.py` do post e grava o lock; sem argumento, todos) |
 | Frescor dos dados      | `pnpm check:data` (também no `pnpm lint`; confere o `data.lock` sem Python)    |
-| Figuras no `dist/`     | `pnpm check:svg` (depois do build; no de teste, `node scripts/check-svg.mjs dist-fixtures`; reprova tag que fecha o `svg`, T-104) |
-| Tempo até a math      | `node scripts/measure-katex-fonts.mjs dist-fixtures /blog/fixture-formulas/` (depois do build; Slow 4G aplicado, mediana de 5; fora do CI, para a tarefa que medir um arquivo do KaTeX a mais, T-89) |
+| Figuras no `dist/`     | `pnpm check:svg` (depois do build; no de teste, `node scripts/check-svg.mjs dist-fixtures`; reprova tag que fecha o `svg`) |
+| Tempo até a math      | `node scripts/measure-katex-fonts.mjs dist-fixtures /blog/fixture-formulas/` (depois do build; Slow 4G aplicado, mediana de 5; fora do CI, para a tarefa que medir um arquivo do KaTeX a mais) |
 
 
 Sempre `pnpm`, nunca `npm` ou `yarn`. Sempre `uv run`, nunca `python` ou `pip` direto.
 
 ## Mapa
 
+O que se acha listando as pastas não está aqui: só o lugar do que não é óbvio e o que não existe.
+
 ```text
-specs/                  SPEC, ROADMAP (só a fila aberta), BRAND.md e spikes/ (só o que uma regra atual manda ler); o histórico está no git e nos PRs
-src/site.config.ts      título, URL (SITE_URL) e autor (não existe collection de autores)
-src/content.config.ts   collection `posts` com schema Zod 4
-src/content/posts/<slug>/index.mdx   cada post é uma pasta: texto, capa, figs/, data/, notebooks/
-src/content/comece-aqui.mdx          a página Comece aqui; editar é mudar só este MDX
-src/content/inscricao-confirmada.mdx  o texto da página de inscrição confirmada; editar é mudar só este MDX (T-116)
-src/content/posts/fixture-*/         fixtures de teste, só no build com SHOW_FIXTURES=true (T-39)
-src/assets/avatar.jpg   foto do autor (T-125); variantes de 176 e 56 px pelo getImage (T-134)
-src/assets/fonts/       as 7 fontes da marca (5 woff2, 2 ttf da OG) e o OFL.txt (T-95)
-src/assets/brand/       pklog-simbolo{,-escuro,-currentcolor,-construcao,-pixel,-404}.svg
-src/assets/brand/icones/  aceno.svg; icone-{artigo,prototipo,relogio,fogo,voto,busca,rss,sol,lua,email}.svg
-src/assets/brand/og-ficha.ts  cores da imagem OG (T-23)
-src/pages/blog/[slug]/og.png.ts  ficha OG do post sem capa, desenhada com o sharp (RF-16, T-23)
-src/components/ui/      .astro estáticos
-src/components/viz/     primitivas e exploráveis Svelte; sem client:* é figura estática (CLAUDE.md próprio, criado antes da T-19; seção 9.8 do BRAND)
-src/lib/viz/            geometria pura
-src/components/marimo/  Notebook.astro, o botão do caderno (CLAUDE.md próprio, criado antes da T-18; seções 9.6–9.7)
-src/integrations/headers.ts   gera dist/_headers no build (uma CSP, na regra /*)
-src/integrations/pagefind.ts  indexa dist/blog/*/index.html no fim do build (T-22)
-src/lib/                getPublishedPosts, readingTime, seo, votes-catalog, votes-client, votes-dom, votes-format, ranking, home-lists, novo, tag-filter, tags, search-param, reading-list, search, post-toc, share, post-actions, copy-button, code-copy, list-order, related, og, og-image, giscus, post-comments, newsletter, newsletter-client, ui-classes (classes que mais de um componente usa)
-src/pages/api/catalogo.json.ts   catálogo dos posts publicados; o público recebe 404 (T-121)
-worker/                 Worker só para /api/* (T-121)
-giscus.json             origens que podem embutir as discussões dos comentários (T-28)
-migrations/             SQL do D1, 0001_votes.sql e 0002_vote_totals.sql (o total por post e o hash da rede, T-142)
-src/styles/shiki/       pk-claro.json, pk-escuro.json
-scripts/build-data.py   acha e roda o data/build.py de cada post e grava o data.lock; o pnpm check:data confere o lock (T-73, T-79)
-scripts/lighthouse-scope.mjs  o que o job lighthouse mede, pelo diff do PR ou do push (T-86)
-scripts/lib/            funções puras dos scripts (data-lock, lighthouse-scope, no-fixtures, page-js, svg-breakout, utf8), fora de src/, que o Tailwind lê; o teste unitário importa daqui
-public/                 favicon.svg, favicon.ico, favicon-16.png, favicon-32.png, apple-touch-icon.png
-tests/                  vitest (unit), playwright (e2e) e playwright contra o wrangler dev (api); literais das fixtures (slug e href) em tests/e2e/fixtures.ts; helper que mais de um spec usa (abrir a página, família da fonte, cor do token, mock dos votos, data) em tests/e2e/page-helpers.ts, e não copiado no spec
-.claude/skills/         novo-post e as skills de bloco do post: post-prosa, post-figura, post-dados, post-caderno (T-80)
-CLAUDE.md, .mcp.json    configuração do Claude Code: as regras da pasta no CLAUDE.md (raiz, viz, marimo) e as de uma área em .claude/rules/; o .mcp.json traz o Context7
+specs/spikes/           só o que uma regra atual manda ler; o histórico está no git e nos PRs
+src/site.config.ts      título, URL (SITE_URL) e autor
+src/content/posts/<slug>/  cada post é uma pasta: index.md(x), capa, figs/, data/, notebooks/
+src/lib/viz/            geometria pura da viz, fora dos componentes
+src/lib/ui-classes.ts   classes que mais de um componente usa
+src/integrations/       headers.ts gera o dist/_headers (a CSP, na regra /*); pagefind.ts indexa a busca no fim do build
+src/pages/api/catalogo.json.ts  catálogo dos posts para o Worker; o público recebe 404
+src/styles/shiki/       os temas do código (pk-claro.json, pk-escuro.json)
+giscus.json             origens que podem embutir as discussões dos comentários
+scripts/lib/            funções puras dos scripts, fora de src/ (que o Tailwind lê); o teste unitário importa daqui
+tests/api/              Playwright contra o wrangler dev com o D1 local (playwright.api.config.ts, job api)
+tests/e2e/page-helpers.ts  helper que mais de um spec usa (abrir a página, fonte, cor do token, mock dos votos, data), e não copiado no spec
 ```
 
-Sem `icon-192.png` e sem `icon-512.png`. Não há `src/components/marimo/pk.css`: o molab não aplica o `css_file` do caderno (T-97).
+Não existem: collection de autores, `icon-192.png` e `icon-512.png`, `src/components/marimo/pk.css` (o molab não aplica o `css_file` do caderno).
 
 
 
@@ -102,14 +84,14 @@ Sem `icon-192.png` e sem `icon-512.png`. Não há `src/components/marimo/pk.css`
 - **Branches:** `main` é produção; toda mudança entra por PR com preview.
 - **Complexidade:** o `eslint.config.js` reprova, em `src/`, `worker/` e `scripts/lib/`, função com complexidade acima de 15, mais de 30 instruções, profundidade acima de 4, mais de 90 linhas ou mais de 5 parâmetros. Passou, divida a função; exceção só com `eslint-disable-next-line <regra> -- <motivo>` (hoje, `svgBreakouts` e `checkDataDir`). O nível superior de um `<script>` de `.astro` escapa das regras: o script de componente fica em funções.
 - **Componentes:** `.astro` para tudo que é estático; `.svelte` só quando houver estado no cliente. Hidratação padrão `client:visible`; `client:load` exige justificativa no PR. Exceção: em `src/components/viz/`, sem `client:*` é figura estática (0 JS); com `client:visible` é explorável.
-- **Conteúdo:** as páginas acessam posts só por `getPublishedPosts()`, nunca por `getCollection('posts')` direto (é o que esconde rascunhos quando `SHOW_DRAFTS` não é `true`); o ESLint reprova importar `getCollection`, `getEntry` ou `getEntries` de `astro:content` fora de `src/lib/getPublishedPosts.ts`. Editar a Comece aqui é mudar só o MDX, e a página de inscrição confirmada, só `src/content/inscricao-confirmada.mdx` (título no frontmatter, texto e links no corpo). Teste de funcionalidade abre uma fixture, pelos literais de `tests/e2e/fixtures.ts`, nunca um post publicado; um laço sobre os posts publicados só confere o que vale para qualquer post (RNF-14, T-39).
+- **Conteúdo:** as páginas acessam posts só por `getPublishedPosts()`, nunca por `getCollection('posts')` direto (é o que esconde rascunhos quando `SHOW_DRAFTS` não é `true`); o ESLint reprova importar `getCollection`, `getEntry` ou `getEntries` de `astro:content` fora de `src/lib/getPublishedPosts.ts`. Editar a Comece aqui é mudar só o MDX, e a página de inscrição confirmada, só `src/content/inscricao-confirmada.mdx` (título no frontmatter, texto e links no corpo). Teste de funcionalidade abre uma fixture, pelos literais de `tests/e2e/fixtures.ts`, nunca um post publicado; um laço sobre os posts publicados só confere o que vale para qualquer post (RNF-14).
 - **Slug:** é o `id` da entrada, gerado pelo `generateId` do loader (nome da pasta). Não recalcule slug nas páginas.
-- **Nomes:** identificadores de código em inglês; texto visível e rotas em pt-BR (`/blog/`, `/artigos/`, `/prototipos/`, `/mais-votados/`, `/comece-aqui/`, `/inscricao-confirmada/`, `/tags/[tag]`). A exceção fixada na SPEC é `/blog/[slug]`. `/tipos/` e `/page/[n]` não existem (T-123).
+- **Nomes:** identificadores de código em inglês; texto visível e rotas em pt-BR (`/blog/`, `/artigos/`, `/prototipos/`, `/mais-votados/`, `/comece-aqui/`, `/inscricao-confirmada/`, `/tags/[tag]`). A exceção fixada na SPEC é `/blog/[slug]`. `/tipos/` e `/page/[n]` não existem.
 - **Alias:** `~/` aponta para `src/`.
 - **Dados de gráfico:** importados de JSON/CSV da pasta do post no arquivo da figura (`figs/<Nome>.astro`), como na skill `post-figura`; nada de `fetch` em runtime. Datas chegam como string ISO e o componente converte. Dado que pede cálculo sai do `data/build.py` do post, rodado por `uv run scripts/build-data.py <pasta do post>`: entradas em `data/raw/`, saídas e `data.lock` em `data/`; mudou a entrada ou o `build.py`, rode de novo (SPEC §8). Dependência do `build.py` fica no bloco PEP 723 dele, com o `build.py.lock` do `uv lock --script` commitado (SPEC §9).
 - **Cadernos:** complemento opcional de qualquer post: o `.py` fica em `notebooks/` na pasta do post, e o componente `Notebook`, no MDX, leva ao molab (`/wasm` por padrão; com `gpu`, a prévia estática, de onde o leitor com conta no molab roda no servidor). O blog não exporta nem hospeda caderno, e um post com caderno é `.mdx`. Detalhes na SPEC §6 e §7.
-- **Cores:** só a lista fechada do CSS global: `surface`, `sheet`, `ink`, `muted`, `pencil`, `line`, `accent`, `highlight`, `success`, `grid`, `grid-strong`. O `success` (o verdete da BRAND) é só do card de sucesso da newsletter (T-138). Sem nome paralelo `--papel` / `--prussia`. A classe `.palette-inverse` do `global.css` aplica a um bloco os neutros do tema oposto (card da newsletter, T-116), sem token novo. Sem `dark:` e sem `@custom-variant dark`. Hex de desenho só em `src/assets/brand/`. As variáveis de `src/styles/global.css` e os JSON do Shiki também carregam hex, porque são a definição da paleta e o tema não lê variável CSS; componente, página e layout não; o `tests/unit/color-tokens.test.ts` varre os `.astro` de `src/layouts/`, `src/pages/` e `src/components/` (e os `.svelte` da `viz`).
-- **Ícones:** import default do `.svg` como componente Astro. Animação no CSS global. Versão parada em lista. `prefers-reduced-motion`. O aceno da saudação fica no fim do `h1`, depois do ponto, e leva `aria-hidden` (T-125).
+- **Cores:** só a lista fechada do CSS global: `surface`, `sheet`, `ink`, `muted`, `pencil`, `line`, `accent`, `highlight`, `success`, `grid`, `grid-strong`. O `success` (o verdete da BRAND) é só do card de sucesso da newsletter. Sem nome paralelo `--papel` / `--prussia`. A classe `.palette-inverse` do `global.css` aplica a um bloco os neutros do tema oposto (card da newsletter), sem token novo. Sem `dark:` e sem `@custom-variant dark`. Hex de desenho só em `src/assets/brand/`. As variáveis de `src/styles/global.css` e os JSON do Shiki também carregam hex, porque são a definição da paleta e o tema não lê variável CSS; componente, página e layout não; o `tests/unit/color-tokens.test.ts` varre os `.astro` de `src/layouts/`, `src/pages/` e `src/components/` (e os `.svelte` da `viz`).
+- **Ícones:** import default do `.svg` como componente Astro. Animação no CSS global. Versão parada em lista. `prefers-reduced-motion`. O aceno da saudação fica no fim do `h1`, depois do ponto, e leva `aria-hidden`.
 - **CLAUDE.md aninhados:** marimo recebe as seções 9.6–9.7 e o que a T-97 ensinou (`specs/spikes/T-97-molab.md`); viz recebe a seção 9.8.
 
 
@@ -126,14 +108,14 @@ A stack é recente e a sintaxe antiga ainda domina o que os modelos viram. Antes
   - Collections em `src/content.config.ts` com `loader: glob({ ..., generateId })`, não em `src/content/config.ts`.
   - `z` vem de `astro/zod`, não de `zod`. Para renderizar, `render(entry)` importado de `astro:content`, não `entry.render()`.
   - A Fonts API é `fonts` no topo do `defineConfig` e `<Font>` de `astro:assets`. `experimental.fonts` é do Astro 5.
-  - O content layer guarda o HTML renderizado dos `.md` e só renderiza de novo quando o arquivo muda; o `.mdx` passa pelo Vite e é recompilado. Depois de mudar uma dependência do pipeline de Markdown (`remark-*`, `rehype-*`, `katex`), rode `pnpm build --force` antes de testar ou medir (T-68). O CI não guarda cache.
+  - O content layer guarda o HTML renderizado dos `.md` e só renderiza de novo quando o arquivo muda; o `.mdx` passa pelo Vite e é recompilado. Depois de mudar uma dependência do pipeline de Markdown (`remark-*`, `rehype-*`, `katex`), rode `pnpm build --force` antes de testar ou medir. O CI não guarda cache.
 - **Zod 4:** `z.url()`, não `z.string().url()`; `{ error: '...' }`, não `{ message: '...' }`; `z.strictObject()` em vez de `.strict()`.
-- **TypeScript:** fica em 6.x. O 7 ainda quebra `astro check` e `typescript-eslint` (peers `^5 || ^6`). Só subir quando os dois suportarem; confira os peers antes. O `tsconfig.json` não tem `baseUrl` (depreciado no 6, sem efeito no 7): o `paths` começa com `./` e resolve a partir do arquivo (T-83).
-- **Svelte 5:** runes (`$props()`, `$state`, `$derived`, `$effect`). Eventos como atributo (`onclick`), não `on:click`. Nada de `export let`, `createEventDispatcher` ou stores para estado local. `lang="ts"` só com recursos de tipo, sem `enum`; o projeto não tem `svelte.config.js`. O `astro check` não confere tipos dentro do `.svelte`; quem confere é o `pnpm check:svelte`, que roda depois do `astro check` porque precisa do `.astro/types.d.ts` (T-75). O `astro-island` tem `display: contents` e não tem caixa: em teste, role até a figura ou meça a figura, nunca o island (T-19).
+- **TypeScript:** fica em 6.x. O 7 ainda quebra `astro check` e `typescript-eslint` (peers `^5 || ^6`). Só subir quando os dois suportarem; confira os peers antes. O `tsconfig.json` não tem `baseUrl` (depreciado no 6, sem efeito no 7): o `paths` começa com `./` e resolve a partir do arquivo.
+- **Svelte 5:** runes (`$props()`, `$state`, `$derived`, `$effect`). Eventos como atributo (`onclick`), não `on:click`. Nada de `export let`, `createEventDispatcher` ou stores para estado local. `lang="ts"` só com recursos de tipo, sem `enum`; o projeto não tem `svelte.config.js`. O `astro check` não confere tipos dentro do `.svelte`; quem confere é o `pnpm check:svelte`, que roda depois do `astro check` porque precisa do `.astro/types.d.ts`. O `astro-island` tem `display: contents` e não tem caixa: em teste, role até a figura ou meça a figura, nunca o island.
 - **D3 v7:** módulos avulsos, nunca o pacote `d3`, e o DOM é do Svelte (SPEC §8, `src/components/viz/CLAUDE.md`). Nenhum `d3-*` está instalado hoje; o primeiro entra pela lista da SPEC §9.
-- **Cloudflare:** o site roda em **Workers com Static Assets**. Não é Pages: nada de `wrangler pages deploy` nem `@astrojs/cloudflare` (o site é estático, sem adapter). O `.dev.vars` está no `.gitignore`. `VOTES_WRITE` nunca entra no nível de cima do `wrangler.jsonc`: no `wrangler dev`, o custom domain reescreve o pedido local para `http://pedroknoll.com`, e só `VOTES_WRITE=local` aceita essa escrita. Comando do Wrangler que publica ou migra pede o alvo: `--env=""` para a produção, `--env preview` para o preview. O Worker de `/api/*`, o preview (`env.preview`, T-140), os tokens e o `VOTE_IP_SALT` estão na SPEC §10 e no ADR-04.
-- **Modo inline:** fora do projeto desde a T-106 (a T-32 saiu); não instale `@marimo-team/mdx-marimo`.
-- **marimo:** o caderno roda no molab, e o que ele aceita (a versão, os dados com `mo.notebook_dir()`, o `css_file`, o branch com `/`, os pacotes no `/wasm`, o ruff dos cadernos) está no `src/components/marimo/CLAUDE.md`. O marimo do grupo `dev` (`uv.lock`) é o 0.25.2, a versão do molab em 16/11/2026: o `marimo check` local confere o que o leitor roda (T-74). Sem arquivo, o `marimo check` varre a pasta atual e reprova o `data/build.py`; um caminho que não existe passa com 0 e sem aviso; no zsh, um glob sem caderno aborta o comando.
+- **Cloudflare:** o site roda em **Workers com Static Assets**. Não é Pages: nada de `wrangler pages deploy` nem `@astrojs/cloudflare` (o site é estático, sem adapter). O `.dev.vars` está no `.gitignore`. `VOTES_WRITE` nunca entra no nível de cima do `wrangler.jsonc`: no `wrangler dev`, o custom domain reescreve o pedido local para `http://pedroknoll.com`, e só `VOTES_WRITE=local` aceita essa escrita. Comando do Wrangler que publica ou migra pede o alvo: `--env=""` para a produção, `--env preview` para o preview. O Worker de `/api/*`, o preview (`env.preview`), os tokens e o `VOTE_IP_SALT` estão na SPEC §10 e no ADR-04.
+- **Modo inline:** fora do projeto; não instale `@marimo-team/mdx-marimo`.
+- **marimo:** o caderno roda no molab, e o que ele aceita (a versão, os dados com `mo.notebook_dir()`, o `css_file`, o branch com `/`, os pacotes no `/wasm`, o ruff dos cadernos) está no `src/components/marimo/CLAUDE.md`. O marimo do grupo `dev` (`uv.lock`) é o 0.25.2, a versão do molab em 16/11/2026: o `marimo check` local confere o que o leitor roda. Sem arquivo, o `marimo check` varre a pasta atual e reprova o `data/build.py`; um caminho que não existe passa com 0 e sem aviso; no zsh, um glob sem caderno aborta o comando.
 
 
 
