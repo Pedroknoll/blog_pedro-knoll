@@ -1,0 +1,19 @@
+---
+// Cabeçalho de faixa (BRAND §9.2): o rótulo mono maiúsculo à esquerda, sobre
+// um filete em tinta (2 px abaixo de `sm`, 1 px de `sm` em diante), e o que
+// vier no slot à direita, na mesma linha. Usado pelas faixas da home e pelo
+// `/ LISTAGEM` das listas inteiras.
+
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<div class="flex items-baseline justify-between gap-x-4 border-b-2 border-ink pb-2 sm:border-b">
+  <h2 class="font-mono text-[15px] uppercase tracking-widest text-ink sm:text-xs">
+    {label}
+  </h2>
+  <slot />
+</div>

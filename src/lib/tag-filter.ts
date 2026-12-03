@@ -1,15 +1,11 @@
-import { withParam } from "./list-order";
-
-export type Noun = { one: string; many: string };
+import type { Noun } from "./kind";
+import { paramFrom, withParam } from "./search-param";
 
 export function selectedTag(
   search: string,
   allowed: readonly string[],
 ): string | null {
-  const query = search.startsWith("?") ? search.slice(1) : search;
-  const value = new URLSearchParams(query).get("tag");
-  if (!value || !allowed.includes(value)) return null;
-  return value;
+  return paramFrom(search, "tag", allowed);
 }
 
 export function countLabel(shown: number, total: number, noun: Noun): string {
@@ -27,16 +23,4 @@ export function searchWith(tag: string | null, current = ""): string {
 export function allLinkName(total: number, noun: Noun): string {
   if (total === 1) return `O único ${noun.one}`;
   return `Todos os ${total} ${noun.many}`;
-}
-
-export function tagsOf(
-  posts: readonly { tags: readonly string[] }[],
-): string[] {
-  const tags = new Set<string>();
-  for (const post of posts) {
-    for (const tag of post.tags) tags.add(tag);
-  }
-  return [...tags].sort((left, right) =>
-    left < right ? -1 : left > right ? 1 : 0,
-  );
 }

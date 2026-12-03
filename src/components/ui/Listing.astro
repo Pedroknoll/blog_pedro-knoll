@@ -3,7 +3,7 @@ import type { CollectionEntry } from "astro:content";
 
 import Card from "~/components/ui/Card.astro";
 import VoteItems from "~/components/ui/VoteItems.astro";
-import { minutesReadOf } from "~/lib/reading-minutes";
+import { listItemOf } from "~/lib/reading-minutes";
 
 // Faixas `/ RECENTES` e `/ PROTÓTIPOS` da home (T-125). As listas inteiras
 // usam o PostList (T-131).
@@ -16,17 +16,7 @@ interface Props {
 }
 
 const { posts, listLabel, layout, topBorder = true } = Astro.props;
-const items = await Promise.all(
-  posts.map(async (post) => ({
-    slug: post.id,
-    title: post.data.title,
-    date: post.data.pubDate,
-    minutes: await minutesReadOf(post),
-    tags: post.data.tags,
-    description: post.data.description,
-    cover: post.data.cover,
-  })),
-);
+const items = await Promise.all(posts.map(listItemOf));
 const titles = layout === "prototype";
 ---
 

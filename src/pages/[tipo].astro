@@ -6,7 +6,14 @@ import PostList from "~/components/ui/PostList.astro";
 import TagFilter from "~/components/ui/TagFilter.astro";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import { getPublishedPosts } from "~/lib/getPublishedPosts";
-import { KIND_SLUGS, kindCounts, postsWithKind, type Kind } from "~/lib/kind";
+import {
+  KIND_NOUNS,
+  KIND_PLURALS,
+  KIND_SLUGS,
+  kindCounts,
+  postsWithKind,
+  type Kind,
+} from "~/lib/kind";
 import { absoluteUrl, pageTitle } from "~/lib/seo";
 import { collectTags } from "~/lib/tags";
 import { site } from "~/site.config";
@@ -25,11 +32,8 @@ interface Props {
 }
 
 const { kind, posts } = Astro.props;
-const heading = kind === "article" ? "Artigos" : "Protótipos";
-const noun =
-  kind === "article"
-    ? { one: "artigo", many: "artigos" }
-    : { one: "protótipo", many: "protótipos" };
+const heading = KIND_PLURALS[kind];
+const noun = KIND_NOUNS[kind];
 ---
 
 <BaseLayout

@@ -1,0 +1,43 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+import { postLabelClass } from "~/lib/ui-classes";
+
+// Bloco abaixo do corpo do post, na coluna do texto: o mesmo grid do post,
+// com a lateral vazia. O `text-lg` da coluna faz o 65ch valer o mesmo que o
+// da prosa. Com `label`, o rótulo de seção em tinta abre a coluna (BRAND
+// §9.14). Os outros atributos vão para o bloco de fora; os de `body`, para a
+// coluna.
+
+interface Props extends HTMLAttributes<"section"> {
+  as?: "section" | "div";
+  label?: { id: string; text: string };
+  bodyClass?: string;
+  body?: Record<string, string>;
+}
+
+const {
+  as: Tag = "section",
+  label,
+  bodyClass,
+  body = {},
+  ...rest
+} = Astro.props;
+---
+
+<Tag
+  {...rest}
+  class="mx-auto w-full max-w-site px-4 pb-12 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-16"
+>
+  <div
+    {...body}
+    class:list={["min-w-0 max-w-[65ch] text-lg lg:col-start-2", bodyClass]}
+  >
+    {label && (
+      <h2 id={label.id} class:list={[postLabelClass, "text-ink"]}>
+        {label.text}
+      </h2>
+    )}
+    <slot />
+  </div>
+</Tag>

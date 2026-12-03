@@ -6,14 +6,18 @@ function byName(left: string, right: string) {
   return 0;
 }
 
-export function collectTags<T extends Tagged>(posts: readonly T[]): string[] {
+// As tags de várias listas, sem repetir e em ordem: a do filtro das listas
+// no build (`collectTags`) e a do ranking, montado no cliente (`TopVoted`).
+export function sortedTags(lists: Iterable<readonly string[]>): string[] {
   const tags = new Set<string>();
-  for (const post of posts) {
-    for (const tag of post.data.tags) {
-      tags.add(tag);
-    }
+  for (const list of lists) {
+    for (const tag of list) tags.add(tag);
   }
   return [...tags].sort(byName);
+}
+
+export function collectTags<T extends Tagged>(posts: readonly T[]): string[] {
+  return sortedTags(posts.map((post) => post.data.tags));
 }
 
 export function postsWithTag<T extends Tagged>(

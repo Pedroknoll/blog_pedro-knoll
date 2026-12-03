@@ -3,14 +3,13 @@
 // texto entra nela, por um IntersectionObserver, sem ouvir o scroll; o CSS
 // faz o resto (só opacity e transform). O botão Copiar link só existe com
 // JavaScript e clipboard.
+import { appendStatus, bindCopy, clipboardWriter } from "~/lib/copy-button";
 import { isPastHeader } from "~/lib/share";
 
-const COPY_RESET_MS = 1500;
 const COPY_TEXT = "Copiar link";
 // Na tela, só Copiado: Link copiado quebrava a linha dos links na lateral.
 // O nome acessível e o aviso dizem o que foi copiado.
-const COPIED_TEXT = "Copiado";
-const COPIED_LABEL = "Link copiado";
+const COPIED = { text: "Copiado", label: "Link copiado" };
 
 function addCopyButton(
   block: HTMLElement,
@@ -25,27 +24,14 @@ function addCopyButton(
   button.type = "button";
   button.dataset.shareCopy = "";
   button.className = list.dataset.itemClass ?? "";
-  button.textContent = COPY_TEXT;
-  button.setAttribute("aria-label", COPY_TEXT);
-  list.append(button);
-
-  let timer: number | undefined;
-  button.addEventListener("click", () => {
-    void writeText(url).then(
-      () => {
-        button.textContent = COPIED_TEXT;
-        button.setAttribute("aria-label", COPIED_LABEL);
-        status.textContent = COPIED_LABEL;
-        window.clearTimeout(timer);
-        timer = window.setTimeout(() => {
-          button.textContent = COPY_TEXT;
-          button.setAttribute("aria-label", COPY_TEXT);
-          status.textContent = "";
-        }, COPY_RESET_MS);
-      },
-      () => {},
-    );
+  bindCopy(button, {
+    writeText,
+    read: () => url,
+    status,
+    idle: { text: COPY_TEXT, label: COPY_TEXT },
+    done: COPIED,
   });
+  list.append(button);
 }
 
 export function initPostActions(): void {
@@ -54,12 +40,9 @@ export function initPostActions(): void {
   ];
   if (blocks.length === 0) return;
 
-  const writeText = navigator.clipboard?.writeText?.bind(navigator.clipboard);
+  const writeText = clipboardWriter();
   if (writeText) {
-    const status = document.createElement("div");
-    status.setAttribute("role", "status");
-    status.className = "sr-only";
-    document.querySelector("article")?.append(status);
+    const status = appendStatus(document.querySelector("article"));
     for (const block of blocks) addCopyButton(block, writeText, status);
   }
 

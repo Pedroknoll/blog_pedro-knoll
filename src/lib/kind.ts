@@ -2,9 +2,23 @@ export const KINDS = ["article", "prototype"] as const;
 
 export type Kind = (typeof KINDS)[number];
 
+// Os nomes de cada tipo: o rótulo do post (singular), o do menu e da página
+// da lista (plural) e o substantivo das contagens.
 export const KIND_LABELS: Record<Kind, string> = {
   article: "Artigo",
   prototype: "Protótipo",
+};
+
+export const KIND_PLURALS: Record<Kind, string> = {
+  article: "Artigos",
+  prototype: "Protótipos",
+};
+
+export type Noun = { one: string; many: string };
+
+export const KIND_NOUNS: Record<Kind, Noun> = {
+  article: { one: "artigo", many: "artigos" },
+  prototype: { one: "protótipo", many: "protótipos" },
 };
 
 export const KIND_SLUGS: Record<Kind, string> = {
@@ -14,10 +28,6 @@ export const KIND_SLUGS: Record<Kind, string> = {
 
 export function kindPath(kind: Kind): string {
   return `/${KIND_SLUGS[kind]}/`;
-}
-
-export function kindFromSlug(slug: string): Kind | undefined {
-  return KINDS.find((kind) => KIND_SLUGS[kind] === slug);
 }
 
 type WithKind = { data: { kind: Kind } };
@@ -40,12 +50,4 @@ export function postsWithKind<T extends WithKind>(
   kind: Kind,
 ): T[] {
   return posts.filter((post) => post.data.kind === kind);
-}
-
-export function kindCountWord(count: number): "post" | "posts" {
-  return count === 1 ? "post" : "posts";
-}
-
-export function kindCountText(count: number): string {
-  return `${count} ${kindCountWord(count)}`;
 }

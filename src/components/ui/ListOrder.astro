@@ -41,10 +41,10 @@ import { ORDERS } from "~/lib/list-order";
     ORDER_PARAM,
     orderFromSearch,
     sortRows,
-    withParam,
     type Order,
     type OrderRow,
   } from "~/lib/list-order";
+  import { replaceSearch, withParam } from "~/lib/search-param";
   import { loadVotes, type VoteMap } from "~/lib/votes-client";
   import { itemSlug } from "~/lib/votes-dom";
 
@@ -83,10 +83,7 @@ import { ORDERS } from "~/lib/list-order";
     }
 
     function writeUrl(order: Order | null) {
-      const next = `${location.pathname}${withParam(location.search, ORDER_PARAM, order)}`;
-      if (`${location.pathname}${location.search}` !== next) {
-        history.replaceState(null, "", next);
-      }
+      replaceSearch(withParam(location.search, ORDER_PARAM, order));
     }
 
     function apply(order: Order | null) {

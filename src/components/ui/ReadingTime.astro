@@ -1,0 +1,29 @@
+---
+import Clock from "~/assets/brand/icones/icone-relogio.svg";
+
+// Tempo de leitura do item e do cabeçalho do post: o relógio, os minutos e, só para o
+// leitor de tela, "de leitura". `class` troca o padrão inteiro.
+
+interface Props {
+  minutesText: string;
+  as?: "span" | "p";
+  class?: string;
+}
+
+const {
+  minutesText,
+  as: Tag = "span",
+  class: className = "inline-flex items-center gap-1.5 whitespace-nowrap",
+} = Astro.props;
+---
+
+<Tag data-reading="" title={`${minutesText} de leitura`} class={className}>
+  <Clock
+    aria-hidden="true"
+    width={12}
+    height={12}
+    class="inline-block shrink-0"
+  />
+  <span>{minutesText}</span>
+  <span class="sr-only">{" de leitura"}</span>
+</Tag>

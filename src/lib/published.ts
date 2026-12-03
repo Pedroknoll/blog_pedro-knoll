@@ -36,6 +36,23 @@ export function distLeaksFixtures(
   );
 }
 
+// A ordem padrão dos posts: a data mais recente primeiro e, na mesma data, o
+// slug em ordem crescente. A data é um número (`getTime()`) ou uma data ISO
+// (`AAAA-MM-DD`), que se compara como texto. Usada pela lista publicada, pelo
+// desempate do ranking e pela ordem `votados` das listas inteiras.
+export type NewestKey = { date: string | number; slug: string };
+
+export function byNewest(left: NewestKey, right: NewestKey): number {
+  if (left.date !== right.date) return left.date < right.date ? 1 : -1;
+  if (left.slug < right.slug) return -1;
+  if (left.slug > right.slug) return 1;
+  return 0;
+}
+
+function newestKey(entry: { id: string; data: { pubDate: Date } }): NewestKey {
+  return { date: entry.data.pubDate.getTime(), slug: entry.id };
+}
+
 export function selectPublished<
   T extends { id: string; data: { draft: boolean; pubDate: Date } },
 >(entries: readonly T[], showDrafts: boolean): T[] {
@@ -43,17 +60,5 @@ export function selectPublished<
     ? [...entries]
     : entries.filter((entry) => !entry.data.draft);
 
-  return visible.sort((a, b) => {
-    const byDate = b.data.pubDate.getTime() - a.data.pubDate.getTime();
-    if (byDate !== 0) {
-      return byDate;
-    }
-    if (a.id < b.id) {
-      return -1;
-    }
-    if (a.id > b.id) {
-      return 1;
-    }
-    return 0;
-  });
+  return visible.sort((a, b) => byNewest(newestKey(a), newestKey(b)));
 }
