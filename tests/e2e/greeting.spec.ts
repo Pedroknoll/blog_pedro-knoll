@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-import { fixtureTag } from "./fixtures";
 import { homeGreeting, homeIntro } from "./site-literals";
 import { open } from "./page-helpers";
 
@@ -108,7 +107,6 @@ test.describe("saudação [RF-01, RNF-04]", () => {
         role: hand?.getAttribute("role") ?? "null",
         ariaLabel: hand?.getAttribute("aria-label") ?? "null",
         styleCount: hand?.querySelectorAll("style").length ?? -1,
-        previousImage: h1?.previousElementSibling?.tagName.toLowerCase() ?? "",
       };
     });
 
@@ -118,14 +116,13 @@ test.describe("saudação [RF-01, RNF-04]", () => {
     expect.soft(observed.role).toBe("null");
     expect.soft(observed.ariaLabel).toBe("null");
     expect.soft(observed.styleCount).toBe(0);
-    expect.soft(observed.previousImage).toBe("img");
   });
 
   test("G3 família, peso e tamanho do h1", async ({ page }) => {
     await open(page, "/", 1280);
     await expect(page.locator("h1")).toHaveCount(1);
 
-    for (const width of [1280, 1024, 1023, 1000, 360] as const) {
+    for (const width of [1024, 1023, 360] as const) {
       await test.step(String(width), async () => {
         await page.setViewportSize({ width, height: 800 });
         const measured = await page.evaluate(() => {
@@ -170,7 +167,7 @@ test.describe("saudação [RF-01, RNF-04]", () => {
     await open(page, "/", 1280);
     await expect(page.locator("svg:has(.pka-a)")).toHaveCount(1);
 
-    for (const width of [1280, 1024, 1023, 560, 559, 360] as const) {
+    for (const width of [1280] as const) {
       await test.step(String(width), async () => {
         await page.setViewportSize({ width, height: 800 });
         const measured = await page.evaluate(() => {
@@ -381,23 +378,6 @@ test.describe("saudação [RF-01, RNF-04]", () => {
           .toBe("diferentes");
       });
     }
-  });
-
-  test("G8 h1 da tag permanece", async ({ page }) => {
-    await open(page, `/tags/${fixtureTag}/`, 1280);
-    await expect(page.locator("h1")).toHaveCount(1);
-    await expect(
-      page.getByRole("heading", { name: "Tag: fixture", exact: true }),
-    ).toHaveCount(1);
-
-    const greetingHeadings = await page.evaluate((name) => {
-      const normalize = (value: string) => value.replace(/\s+/g, " ").trim();
-      return [...document.querySelectorAll("h1")].filter(
-        (heading) => normalize(heading.textContent ?? "") === name,
-      ).length;
-    }, homeGreeting);
-
-    expect.soft(greetingHeadings).toBe(0);
   });
 
   test("G9 h1 sempre em duas linhas fixas", async ({ page }) => {

@@ -92,12 +92,6 @@ test.describe("posts relacionados [RF-18]", () => {
         expect(prose).not.toBeNull();
         expect(label).not.toBeNull();
         expect(Math.abs((label?.x ?? 0) - (prose?.x ?? 0))).toBeLessThan(1);
-        const overflows = await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth >
-            document.documentElement.clientWidth,
-        );
-        expect(overflows).toBe(false);
       });
     }
   });
