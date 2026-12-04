@@ -3,7 +3,22 @@ Blog técnico estático no estilo do Hugging Face Blog: Astro 7 gera o HTML, a C
 - **O quê:** `specs/SPEC.md` é a fonte de verdade. Requisitos têm IDs (`RF-xx`, `RNF-xx`, `ADR-xx`).
 - **Identidade:** `specs/BRAND.md` (nome, símbolo, cores, tipografia, ícones, voz), só a seção citada pela tarefa. Os componentes do site, com a forma de cada um, estão na SPEC.
 - **Em que ordem:** `specs/ROADMAP.md` tem a fila das tarefas abertas (`T-xx`), com as dependências e o status.
-- **Este arquivo:** como trabalhar no repositório. Pastas com regras próprias têm um `CLAUDE.md` aninhado, que complementa este e prevalece no que for mais específico. As regras de uma área ficam em `.claude/rules/` e carregam quando o agente abre um arquivo do `paths:` delas. As permissões e a atribuição de commit e PR ficam no `.claude/settings.json`.
+- **Como:** este arquivo (`.claude/CLAUDE.md`) e o resto da pasta `.claude/`, abaixo.
+
+## A pasta `.claude/`
+
+Cada instrução fica num lugar só, o mais estreito que a alcança:
+
+| Vale para | Onde | Carrega |
+| --- | --- | --- |
+| Todo o repositório | Este arquivo | Sempre |
+| Uma pasta | `CLAUDE.md` aninhado (`src/components/viz/`, `src/components/marimo/`), que complementa este e prevalece no que for mais específico | Quando o agente lê um arquivo da pasta |
+| Uma área que cruza pastas (fontes, CSP, Cloudflare…) | Uma regra em `rules/`, com os arquivos da área no `paths:` | Quando o agente abre um arquivo do `paths:` |
+| Um procedimento com passos | Uma skill em `skills/` | Pela descrição, ou só pelo `/nome` quando tem `disable-model-invocation` |
+
+- **Skills:** `/tarefa` abre e fecha uma tarefa do ROADMAP. Para um post: `/novo-post` cria a pasta; `post-prosa` (texto), `/post-figura` (figuras), `/post-dados` (números de uma figura) e `post-caderno` (caderno marimo).
+- **Regras:** uma área por arquivo, em lista curta; o porquê de uma regra fica nela quando evita um erro, e o histórico fica no PR. Uma regra não repete este arquivo nem a SPEC: aponta para a seção.
+- **`settings.json`:** as permissões e a atribuição de commit e PR. O `settings.local.json` é da máquina e fica fora do git.
 
 ## Trilhas
 

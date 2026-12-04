@@ -1,6 +1,6 @@
 # Agent — src/components/marimo/
 
-Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fontes: SPEC §7 (cadernos marimo), SPEC RF-08 (o botão) e o spike do molab, no [PR #78](https://github.com/Pedroknoll/blog_pedro-knoll/pull/78). Em conflito de comportamento, vale a SPEC.
+Complementa o `.claude/CLAUDE.md` e prevalece no que for mais específico. Fontes: SPEC §7 (cadernos marimo), SPEC RF-08 (o botão) e o spike do molab, no [PR #78](https://github.com/Pedroknoll/blog_pedro-knoll/pull/78). Em conflito de comportamento, vale a SPEC.
 
 ## O componente
 
@@ -25,7 +25,7 @@ Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fonte
 - Primeira célula: cabeçalho renderizado com a assinatura e o título, sem fólio (SPEC §7, item 4). Parâmetros como controles do marimo (`mo.ui.slider` etc.), não como constantes soltas.
 - Dados na pasta do caderno, lidos com `mo.notebook_dir()` ou pelo caminho relativo; `mo.notebook_location()` não lê no `/wasm`.
 - Sem `pk.css` e sem `css_file`: o molab não aplica o CSS do caderno em nenhum dos modos. O caderno fica com o estilo do molab, e a marca entra pelo cabeçalho da primeira célula.
-- No navegador (`/wasm`), só pacotes com wheel WebAssembly; `torch` e treino pesado vão com `gpu`. O molab roda a versão do marimo dele (Armadilhas de versão, no `CLAUDE.md` da raiz).
+- No navegador (`/wasm`), só pacotes com wheel WebAssembly; `torch` e treino pesado vão com `gpu`. O molab roda a versão do marimo dele (Armadilhas de versão, no `.claude/CLAUDE.md`).
 - As saídas só aparecem na prévia estática com o `__marimo__/session/` commitado; é opcional. O comando é `uv run marimo export session --sandbox <arquivo>`, que roda o caderno com as dependências do bloco PEP 723; sem o sandbox, um caderno que pede um pacote fora do projeto falha e grava a sessão com o erro. Com o caderno igual, ele pula o arquivo (`up-to-date`), e o `--force-overwrite` o regrava. Cada export grava outro `random-id` no JSON: exporte de novo só quando o caderno mudar.
 - O `marimo export session` e o `marimo export html` gravam `__marimo__/session/<nome>.py.json` na pasta do caderno. O Prettier do `pnpm lint` não confere essa pasta (`src/content/posts/*/notebooks/__marimo__/` no `.prettierignore`); um `__marimo__/` fora de `notebooks/` continua conferido. O Tailwind também não lê a pasta `__marimo__/` dos cadernos (`@source not "../content/posts/*/notebooks/__marimo__";` no `src/styles/global.css`) e continua lendo um `__marimo__/` fora de `notebooks/`; sem essa linha, as classes das saídas do marimo entram no CSS de todas as páginas. Depois de exportar, o CSS do layout no `dist/` continua com o mesmo nome.
 - Antes do commit: `uv run marimo check --strict <arquivo>`, o mesmo que o job `lint` roda em `src/content/posts/*/notebooks/*.py`, e `uv run ruff check`. Nos cadernos, o ruff não aplica o `B018` nem o `PLR1711` (`per-file-ignores` do `pyproject.toml`): a saída da célula é a última expressão, e o marimo grava `return` no fim de cada célula (o `marimo check --fix` o devolve).

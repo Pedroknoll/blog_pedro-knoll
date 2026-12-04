@@ -1,6 +1,6 @@
 # Agent — src/components/viz/
 
-Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fontes: SPEC §8 (visualizações), com a forma das figuras na subseção "Forma".
+Complementa o `.claude/CLAUDE.md` e prevalece no que for mais específico. Fontes: SPEC §8 (visualizações), com a forma das figuras na subseção "Forma".
 
 **Congelada até o primeiro post com figura:** a viz e o pipeline de dados (`data/build.py`, `scripts/build-data.py`, `pnpm check:data`) não recebem refino (cor, API, primitiva nova) antes de um post publicado usar figura. Esse post usa as primitivas como estão (RNF-14); depois dele, uma tarefa à parte as revê pelo uso que ele fez, antes de acrescentar outra, e a cota vira um componente só, com a célula, o vão e o afastamento em constantes comuns.
 

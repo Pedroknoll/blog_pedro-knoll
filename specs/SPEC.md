@@ -1,6 +1,6 @@
 # SPEC — pk.log
 
-Fonte de verdade do site: cada requisito tem um ID (`RF-xx`, `RNF-xx`, `ADR-xx`, `Px`), cada tarefa do `ROADMAP.md` aponta para IDs, e nenhuma feature entra no código sem estar aqui. Este arquivo diz o que o site faz e como se aceita, com a forma de cada componente. A identidade (nome, símbolo, paleta, tipografia, ícones, voz) está no `BRAND.md`; o como fazer, no código, nos `CLAUDE.md` e em `.claude/rules/`.
+Fonte de verdade do site: cada requisito tem um ID (`RF-xx`, `RNF-xx`, `ADR-xx`, `Px`), cada tarefa do `ROADMAP.md` aponta para IDs, e nenhuma feature entra no código sem estar aqui. Este arquivo diz o que o site faz e como se aceita, com a forma de cada componente. A identidade (nome, símbolo, paleta, tipografia, ícones, voz) está no `BRAND.md`; o como fazer, no código, no `.claude/CLAUDE.md`, nos `CLAUDE.md` aninhados e em `.claude/rules/`.
 
 ## 1. Visão geral
 
@@ -525,7 +525,7 @@ O mesmo componente de `src/components/viz/` sem `client:*` é figura estática e
 
 ## 9. Estrutura do repositório e convenções
 
-Um repositório com dois ambientes: Node para o site e Python para os dados dos posts e a checagem dos cadernos. A spec mora em `specs/`, e requisito e código mudam no mesmo PR. As convenções (commits, branches, componentes, rotas) estão no `CLAUDE.md`.
+Um repositório com dois ambientes: Node para o site e Python para os dados dos posts e a checagem dos cadernos. A spec mora em `specs/`, e requisito e código mudam no mesmo PR. As convenções (commits, branches, componentes, rotas) estão no `.claude/CLAUDE.md`.
 
 ### Versões
 
@@ -533,7 +533,7 @@ Node LTS em `.node-version`, Python em `.python-version`. O marimo fica no grupo
 
 ### Dependências pré-aprovadas
 
-As que um agente instala sem perguntar, na versão estável atual (`CLAUDE.md`, "Pare e pergunte").
+As que um agente instala sem perguntar, na versão estável atual (`.claude/CLAUDE.md`, "Pare e pergunte").
 
 | Área | npm | Python (uv) |
 | --- | --- | --- |
