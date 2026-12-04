@@ -10,7 +10,7 @@ import {
   WIDTHS,
 } from "./page-helpers";
 
-// Listas inteiras (Q24, T-131, SPEC RF-02): lateral com o h1, a contagem e o
+// Listas inteiras (T-131, SPEC RF-02): lateral com o h1, a contagem e o
 // filtro; a lista sob o rótulo `/ LISTAGEM`; o item com a data, o título, a
 // descrição em até 2 linhas, o tempo e os votos (só com 1 ou mais). Em
 // /prototipos/, a miniatura. Em /mais-votados/, o mesmo item, sem posição.

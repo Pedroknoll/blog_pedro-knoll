@@ -312,10 +312,10 @@ test.describe("card e cabeçalho [RF-01, RF-04]", () => {
   });
 
   // O C11, o C12, o C14, o C18, o C20 e a linha de baixo eram do item da
-  // T-123; o item empilhado está no list-item.spec.ts (T-131, Q24).
+  // T-123; o item empilhado está no list-item.spec.ts (T-131, RF-02).
 
   test("GET com 0 e GET 500 deixam os votos escondidos", async ({ page }) => {
-    // Os votos só aparecem com 1 ou mais (T-131, Q24).
+    // Os votos só aparecem com 1 ou mais (T-131, RF-02).
     const slugs = diskPosts().map((post) => post.slug);
     await page.route("**/api/votes", async (route) => {
       await route.fulfill({

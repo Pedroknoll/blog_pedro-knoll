@@ -1,5 +1,5 @@
 // O texto dos votos de um item, sem DOM: o número, a palavra no plural certo
-// e se o contador fica escondido (nas listas, só com 1 ou mais, Q24).
+// e se o contador fica escondido (nas listas, só com 1 ou mais, RF-02).
 
 export type VoteDisplay = { value: string; word: string; hidden: boolean };
 

@@ -10,7 +10,7 @@ A trilha (leve ou completa) sai da tabela das Trilhas do `CLAUDE.md`; na dúvida
 
 ## Abrir
 
-1. Leia a linha da tarefa no `specs/ROADMAP.md`. Sem ID no pedido, pegue a que o item 1 do "Como usar" de lá aponta. A coluna Depende de precisa estar vazia (`—`); se não estiver, pare e avise.
+1. Leia a linha da tarefa no `specs/ROADMAP.md`. Sem ID no pedido, pegue a que o item 1 do "Como usar" de lá aponta. A coluna Depende de precisa estar vazia (`—`) ou citar só tarefas que já saíram da tabela, que estão fechadas e não bloqueiam; se citar uma tarefa ainda na tabela, pare e avise.
 2. O histórico de uma tarefa fechada está no PR dela, e não no repositório (o comando está no item 3 do "Como usar").
 3. Branch a partir da `main` atualizada. O primeiro commit só marca a linha `em andamento`: `docs(roadmap): T-XX em andamento [<requisitos>]`.
 
