@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { fixtureMd, fixtureMdx } from "./fixtures";
-import { firstFamily, variableFamily } from "./page-helpers";
+import { box, firstFamily, variableFamily } from "./page-helpers";
 
 const gpt2Title = "openai-community/gpt2";
 
@@ -26,13 +26,6 @@ function citationItems(page: Page) {
 
 function appendixRegion(page: Page) {
   return page.getByRole("region", { name: "Apêndice", exact: true });
-}
-
-async function box(locator: Locator) {
-  const value = await locator.boundingBox();
-  expect(value).not.toBeNull();
-  if (!value) throw new Error("sem caixa");
-  return value;
 }
 
 async function expectCopy(locator: Locator) {

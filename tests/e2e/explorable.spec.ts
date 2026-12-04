@@ -8,7 +8,7 @@ import {
   vizNext,
   vizPrevious,
 } from "./site-literals";
-import { open } from "./page-helpers";
+import { box, expectAspect, open } from "./page-helpers";
 
 type Framed = {
   name: string;
@@ -18,13 +18,6 @@ type Framed = {
   columns: readonly string[];
   rows: readonly (readonly string[])[];
 };
-
-async function box(locator: Locator) {
-  const value = await locator.boundingBox();
-  expect(value).not.toBeNull();
-  if (!value) throw new Error("sem caixa");
-  return value;
-}
 
 function imgNamed(page: Page, summary: string) {
   return page.getByRole("img", { name: summary, exact: true });
@@ -106,32 +99,6 @@ async function expectDistinctPatterns(page: Page) {
   expect(new Set(ids).size).toBe(ids.length);
 }
 
-async function expectLabelScale(img: Locator) {
-  const scales = await img.locator("css=text").evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const size = Number.parseFloat(getComputedStyle(node).fontSize);
-      const matrix = (node as SVGGraphicsElement).getScreenCTM();
-      return size * Math.hypot(matrix?.a ?? 0, matrix?.b ?? 0);
-    }),
-  );
-  expect(scales.length).toBeGreaterThan(0);
-  for (const scale of scales) expect(scale).toBeGreaterThanOrEqual(10);
-}
-
-async function expectAspect(img: Locator) {
-  const ratio = await img.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    const parts = (element.getAttribute("viewBox") ?? "")
-      .trim()
-      .split(/[\s,]+/)
-      .map(Number);
-    const vbWidth = parts[2] ?? 0;
-    const vbHeight = parts[3] ?? 0;
-    return Math.abs(rect.height - (rect.width * vbHeight) / vbWidth);
-  });
-  expect(ratio).toBeLessThanOrEqual(1);
-}
-
 async function figureHeight(page: Page, summary: string) {
   await page.evaluate(() => document.fonts.ready);
   return (
@@ -180,17 +147,6 @@ test.describe("exploráveis sem JavaScript", () => {
     );
 
     await expectDistinctPatterns(page);
-  });
-
-  test("rótulo a 360 [RF-09, RNF-02]", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
-    await open(page, fixtureMdx.href);
-    const stepImg = imgNamed(page, stepFigure.summary);
-    await expect(stepImg).toHaveCount(1);
-    const heatImg = imgNamed(page, heatFigure.summary);
-    await expect(heatImg).toHaveCount(1);
-    await expectLabelScale(stepImg);
-    await expectLabelScale(heatImg);
   });
 
   test("movimento reduzido tira a transição [RNF-02]", async ({ page }) => {

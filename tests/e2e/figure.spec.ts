@@ -1,22 +1,17 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { fixtureMdx } from "./fixtures";
 import {
   figureMatrixVector,
   figureTensor,
   figureWidth,
+  heatFigure,
+  stepFigure,
   vizDataLabel,
 } from "./site-literals";
-import { open } from "./page-helpers";
+import { box, expectAspect, expectLabelScale, open } from "./page-helpers";
 
 const figures = [figureMatrixVector, figureTensor];
-
-async function box(locator: Locator) {
-  const value = await locator.boundingBox();
-  expect(value).not.toBeNull();
-  if (!value) throw new Error("sem caixa");
-  return value;
-}
 
 test.describe("figuras com moldura sem JavaScript", () => {
   test.use({ javaScriptEnabled: false });
@@ -94,29 +89,19 @@ test.describe("figuras com moldura sem JavaScript", () => {
       expect(Math.abs(rendered.width - figureWidth)).toBeLessThanOrEqual(1);
     }
 
+    // A 360, as quatro figuras da fixture: as duas estáticas e as duas
+    // exploráveis.
     await page.setViewportSize({ width: 360, height: 800 });
-    for (const img of imgs) {
-      const ratio = await img.evaluate((element) => {
-        const rect = element.getBoundingClientRect();
-        const parts = (element.getAttribute("viewBox") ?? "")
-          .trim()
-          .split(/[\s,]+/)
-          .map(Number);
-        const vbWidth = parts[2] ?? 0;
-        const vbHeight = parts[3] ?? 0;
-        return Math.abs(rect.height - (rect.width * vbHeight) / vbWidth);
+    for (const figure of [...figures, stepFigure, heatFigure]) {
+      await test.step(figure.summary, async () => {
+        const img = page.getByRole("img", {
+          name: figure.summary,
+          exact: true,
+        });
+        await expect(img).toHaveCount(1);
+        await expectAspect(img);
+        await expectLabelScale(img);
       });
-      expect(ratio).toBeLessThanOrEqual(1);
-
-      const scales = await img.locator("css=text").evaluateAll((nodes) =>
-        nodes.map((node) => {
-          const size = Number.parseFloat(getComputedStyle(node).fontSize);
-          const matrix = (node as SVGGraphicsElement).getScreenCTM();
-          return size * (matrix?.a ?? 0);
-        }),
-      );
-      expect(scales.length).toBeGreaterThan(0);
-      for (const scale of scales) expect(scale).toBeGreaterThanOrEqual(10);
     }
 
     const summaries = page.locator("figure + details > summary");

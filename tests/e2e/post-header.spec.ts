@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { fixtureMd, fixtureMdx } from "./fixtures";
 import { authorName } from "./site-literals";
-import { firstFamily, variableFamily } from "./page-helpers";
+import { box, firstFamily, variableFamily } from "./page-helpers";
 
 const KIND = /^(Artigo|Protótipo)$/;
 // Um post de cada tipo: a fixture-md é Protótipo, a fixture-mdx é Artigo.
@@ -62,13 +62,6 @@ async function colorOf(locator: Locator, property = "color") {
       property,
     ),
   );
-}
-
-async function box(locator: Locator) {
-  const value = await locator.boundingBox();
-  expect(value).not.toBeNull();
-  if (!value) throw new Error("sem caixa");
-  return value;
 }
 
 function parts(page: Page) {

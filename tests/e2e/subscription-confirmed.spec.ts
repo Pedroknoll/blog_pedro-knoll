@@ -50,11 +50,8 @@ async function checkPage(page: Page, url: string) {
   expect(html).not.toContain("ck_subscriber_id");
 }
 
+// Com a query string do Kit, que não muda nada na página.
 test("página de inscrição confirmada [RF-24]", async ({ page }) => {
-  await checkPage(page, confirmedPath);
-});
-
-test("ignora a query string do Kit [RF-24]", async ({ page }) => {
   await checkPage(page, `${confirmedPath}?ck_subscriber_id=123`);
 });
 

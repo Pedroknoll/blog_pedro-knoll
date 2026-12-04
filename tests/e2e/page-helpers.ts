@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 // Helpers de página dos specs E2E. Helper que mais de um spec usa entra aqui,
 // e não numa cópia dentro do spec.
@@ -140,4 +140,41 @@ export async function expectNoSeriousAxe(
       violation.impact === "serious" || violation.impact === "critical",
   );
   expect(blocking.map((violation) => violation.id)).toEqual([]);
+}
+
+// A caixa do elemento, que tem de existir.
+export async function box(locator: Locator) {
+  const value = await locator.boundingBox();
+  expect(value).not.toBeNull();
+  if (!value) throw new Error("sem caixa");
+  return value;
+}
+
+// O svg da figura guarda a proporção do viewBox (RF-09).
+export async function expectAspect(img: Locator): Promise<void> {
+  const ratio = await img.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const parts = (element.getAttribute("viewBox") ?? "")
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
+    const vbWidth = parts[2] ?? 0;
+    const vbHeight = parts[3] ?? 0;
+    return Math.abs(rect.height - (rect.width * vbHeight) / vbWidth);
+  });
+  expect(ratio).toBeLessThanOrEqual(1);
+}
+
+// Cada rótulo da figura com pelo menos 10 px na tela, já com a escala do svg
+// (RF-09, RNF-02).
+export async function expectLabelScale(img: Locator): Promise<void> {
+  const scales = await img.locator("css=text").evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const size = Number.parseFloat(getComputedStyle(node).fontSize);
+      const matrix = (node as SVGGraphicsElement).getScreenCTM();
+      return size * Math.hypot(matrix?.a ?? 0, matrix?.b ?? 0);
+    }),
+  );
+  expect(scales.length).toBeGreaterThan(0);
+  for (const scale of scales) expect(scale).toBeGreaterThanOrEqual(10);
 }
