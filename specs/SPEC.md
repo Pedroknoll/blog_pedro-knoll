@@ -320,7 +320,7 @@ O `src/components/viz/CLAUDE.md` junta esta seção e a seção 9.8 da BRAND.
 
 Um único repositório com dois ambientes (Node e Python) que se encontram no `public/` e no `dist/`. A spec mora no próprio repo em `specs/`, para que mudanças de requisito e de código passem pelo mesmo PR.
 
-A estrutura do repositório e os arquivos da marca estão no "Mapa" do `CLAUDE.md`, que muda no mesmo PR que cria, move ou apaga um arquivo de topo. As convenções (commits, branches, componentes, rotas, alias) também estão no `CLAUDE.md`. Esta seção fica com as versões, as dependências e a configuração.
+As convenções (commits, branches, componentes, rotas, alias) estão no `CLAUDE.md`. Esta seção fica com as versões, as dependências e a configuração.
 
 ### Versões
 
