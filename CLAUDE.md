@@ -1,7 +1,7 @@
 Blog técnico estático no estilo do Hugging Face Blog: Astro 7 gera o HTML, a Cloudflare serve os arquivos e, só em `/api/*`, um Worker com D1, o caderno marimo de um post abre no molab, e Python só roda na máquina do autor (dados dos posts). Autor único, conteúdo em pt-BR.
 
 - **O quê:** `specs/SPEC.md` é a fonte de verdade. Requisitos têm IDs (`RF-xx`, `RNF-xx`, `ADR-xx`).
-- **Identidade:** `specs/BRAND.md`, só a seção citada pela tarefa. Se a marca e a SPEC discordarem no comportamento, seguir a SPEC e avisar.
+- **Identidade:** `specs/BRAND.md` (nome, símbolo, cores, tipografia, ícones, voz), só a seção citada pela tarefa. Os componentes do site, com a forma de cada um, estão na SPEC.
 - **Em que ordem:** `specs/ROADMAP.md` tem a fila das tarefas abertas (`T-xx`), com as dependências e o status.
 - **Este arquivo:** como trabalhar no repositório. Pastas com regras próprias têm um `CLAUDE.md` aninhado, que complementa este e prevalece no que for mais específico. As regras de uma área ficam em `.claude/rules/` e carregam quando o agente abre um arquivo do `paths:` delas. As permissões e a atribuição de commit e PR ficam no `.claude/settings.json`.
 
