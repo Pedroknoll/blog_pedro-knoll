@@ -7,7 +7,7 @@ paths:
 
 # post-caderno
 
-Degraus 4 e 5 de um post em `src/content/posts/<pasta>/`. A escada está na SPEC §8.
+Degraus 4 e 5 de um post em `src/content/posts/<pasta>/`. A escada está na SPEC §8. O caderno é complemento opcional do post: o blog não exporta nem hospeda caderno, e o molab o abre a partir do arquivo no GitHub (SPEC §7).
 
 Leia `src/components/marimo/CLAUDE.md` ("O componente" e "O caderno"), a SPEC §7 ("Caderno no molab") e a BRAND §9.7. Não copie o link do molab nem o texto da faixa.
 
