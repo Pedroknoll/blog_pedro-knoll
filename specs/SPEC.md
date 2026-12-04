@@ -1,6 +1,6 @@
 # SPEC — pk.log
 
-Fonte de verdade do site: cada requisito tem um ID (`RF-xx`, `RNF-xx`, `ADR-xx`, `Px`), cada tarefa do `ROADMAP.md` aponta para IDs, e nenhuma feature entra no código sem estar aqui. Este arquivo diz o que o site faz e como se aceita, com a forma de cada componente. A identidade (nome, símbolo, paleta, tipografia, ícones, voz) está no `BRAND.md`; o como fazer, no código, nos `CLAUDE.md` e em `.claude/rules/`.
+Fonte de verdade do site: cada requisito tem um ID (`RF-xx`, `RNF-xx`, `ADR-xx`, `Px`), cada tarefa do `ROADMAP.md` aponta para IDs, e nenhuma feature entra no código sem estar aqui. Este arquivo diz o que o site faz e como se aceita, com a forma de cada componente. A identidade (nome, símbolo, paleta, tipografia, ícones, voz) está no `BRAND.md`; o como fazer, no código, no `.claude/CLAUDE.md`, nos `CLAUDE.md` aninhados e em `.claude/rules/`.
 
 ## 1. Visão geral
 
@@ -525,7 +525,7 @@ O mesmo componente de `src/components/viz/` sem `client:*` é figura estática e
 
 ## 9. Estrutura do repositório e convenções
 
-Um repositório com dois ambientes: Node para o site e Python para os dados dos posts e a checagem dos cadernos. A spec mora em `specs/`, e requisito e código mudam no mesmo PR. As convenções (commits, branches, componentes, rotas) estão no `CLAUDE.md`.
+Um repositório com dois ambientes: Node para o site e Python para os dados dos posts e a checagem dos cadernos. A spec mora em `specs/`, e requisito e código mudam no mesmo PR. As convenções (commits, branches, componentes, rotas) estão no `.claude/CLAUDE.md`.
 
 ### Versões
 
@@ -533,7 +533,7 @@ Node LTS em `.node-version`, Python em `.python-version`. O marimo fica no grupo
 
 ### Dependências pré-aprovadas
 
-As que um agente instala sem perguntar, na versão estável atual (`CLAUDE.md`, "Pare e pergunte").
+As que um agente instala sem perguntar, na versão estável atual (`.claude/CLAUDE.md`, "Pare e pergunte").
 
 | Área | npm | Python (uv) |
 | --- | --- | --- |
@@ -571,7 +571,7 @@ O deploy roda no GitHub Actions, e não no build da Cloudflare, porque o build p
 
 A Cloudflare lê `_headers` e `_redirects` do `dist/`. Uma requisição herda os headers de todas as regras que casam, com os valores repetidos unidos por vírgula; `! Nome` remove um header herdado; o limite é de 100 regras e 2.000 caracteres por linha. Por isso o `_headers` é gerado no build, pela integração `src/integrations/headers.ts` (hook `astro:build:done`):
 
-1. Regra `/*` com `Strict-Transport-Security: max-age=63072000; includeSubDomains` (sem `preload`, por decisão: entrar na lista de preload dos navegadores é fácil, e sair leva meses), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` e a CSP: `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com` mais os hashes; `style-src 'self' 'unsafe-inline'; style-src-elem 'self'` mais os hashes; `style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self' data:; connect-src 'self' https://app.kit.com; frame-src https://giscus.app; base-uri 'none'; form-action https://app.kit.com; frame-ancestors 'self'`. Sem `X-Frame-Options: DENY`. Os hashes `sha256` saem do `dist/`: todo `<script>` inline executável e todo `<style>` dos `.html` e dos `.svg`; post novo com script inline entra no build seguinte, sem lista à mão (RNF-14). O motivo de cada diretiva está em `.claude/rules/csp-e2e.md`.
+1. Regra `/*` com `Strict-Transport-Security: max-age=63072000; includeSubDomains` (sem `preload`, por decisão: entrar na lista de preload dos navegadores é fácil, e sair leva meses), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` e a CSP: `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com` mais os hashes; `style-src 'self' 'unsafe-inline'; style-src-elem 'self'` mais os hashes; `style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self' data:; connect-src 'self' https://app.kit.com; frame-src https://giscus.app; base-uri 'none'; form-action https://app.kit.com; frame-ancestors 'self'`. Sem `X-Frame-Options: DENY`. Os hashes `sha256` saem do `dist/`: todo `<script>` inline executável e todo `<style>` dos `.html` e dos `.svg`; post novo com script inline entra no build seguinte, sem lista à mão (RNF-14). O motivo de cada diretiva está em `.claude/rules/csp.md`.
 2. Nenhuma regra de `/notebooks/` nem origem do Pyodide (RNF-07).
 3. A regra de cache `/_astro/:file` (abaixo) e a regra `https://:version.:subdomain.workers.dev/*` com `X-Robots-Tag: noindex`, que vale no `workers.dev` e não no domínio próprio.
 4. O build falha acima de 100 regras (RNF-07) ou com uma linha de mais de 2.000 caracteres.
