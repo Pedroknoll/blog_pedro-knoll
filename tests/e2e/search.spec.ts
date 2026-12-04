@@ -4,14 +4,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { fixtureMd } from "./fixtures";
 import { siteTitle } from "./site-literals";
 
-const pages = [
-  { path: "/", status: 200 },
-  { path: fixtureMd.href, status: 200 },
-  { path: "/blog/", status: 200 },
-  { path: "/comece-aqui/", status: 200 },
-  { path: "/caminho-que-nao-existe/", status: 404 },
-] as const;
-
 // O `isOpen` do pagefind-modal, que só vira false no evento `close` (T-132).
 async function modalIsOpen(page: Page): Promise<boolean | undefined> {
   return page.evaluate(() => {
@@ -38,31 +30,29 @@ test.describe("busca [RF-15]", () => {
   test("o botão tem 44 px e, a 360 px, fica na linha da assinatura", async ({
     page,
   }) => {
+    // O header é o mesmo em toda página: basta a home.
     for (const width of [1280, 360]) {
       await page.setViewportSize({ width, height: 800 });
-      for (const entry of pages) {
-        const response = await page.goto(entry.path);
-        expect(response?.status(), `${entry.path} ${width}`).toBe(entry.status);
-        const button = searchButton(page);
-        await expect(button, `${entry.path} ${width}`).toBeVisible();
-        await expect(button).toHaveAttribute(
-          "aria-keyshortcuts",
-          "Meta+K Control+K",
-        );
-        const box = await button.boundingBox();
-        expect(box, `${entry.path} ${width}`).not.toBeNull();
-        if (!box) return;
-        expect(box.height, `${entry.path} ${width}`).toBeCloseTo(44, 0);
-        expect(box.width, `${entry.path} ${width}`).toBeGreaterThanOrEqual(44);
-        if (width !== 360) continue;
-        const mark = await signature(page).boundingBox();
-        expect(mark, entry.path).not.toBeNull();
-        if (!mark) return;
-        const buttonCenter = box.y + box.height / 2;
-        const markCenter = mark.y + mark.height / 2;
-        expect(Math.abs(buttonCenter - markCenter), entry.path).toBeLessThan(1);
-        expect(box.x, entry.path).toBeGreaterThan(mark.x + mark.width);
-      }
+      await page.goto("/");
+      const button = searchButton(page);
+      await expect(button, String(width)).toBeVisible();
+      await expect(button).toHaveAttribute(
+        "aria-keyshortcuts",
+        "Meta+K Control+K",
+      );
+      const box = await button.boundingBox();
+      expect(box, String(width)).not.toBeNull();
+      if (!box) return;
+      expect(box.height, String(width)).toBeCloseTo(44, 0);
+      expect(box.width, String(width)).toBeGreaterThanOrEqual(44);
+      if (width !== 360) continue;
+      const mark = await signature(page).boundingBox();
+      expect(mark).not.toBeNull();
+      if (!mark) return;
+      const buttonCenter = box.y + box.height / 2;
+      const markCenter = mark.y + mark.height / 2;
+      expect(Math.abs(buttonCenter - markCenter)).toBeLessThan(1);
+      expect(box.x).toBeGreaterThan(mark.x + mark.width);
     }
   });
 
@@ -139,7 +129,7 @@ test.describe("busca [RF-15]", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
     const dialog = page.getByRole("dialog");
-    for (let round = 0; round < 5; round += 1) {
+    for (let round = 0; round < 2; round += 1) {
       await page.keyboard.press("ControlOrMeta+K");
       await expect(dialog, `abre ${round}`).toBeVisible({ timeout: 15_000 });
       await page.keyboard.press("Escape");

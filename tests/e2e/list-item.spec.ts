@@ -20,7 +20,6 @@ const KIND = new RegExp(`^(${Object.values(KIND_LABELS).join("|")})$`);
 // descrição em até 2 linhas, o tempo e os votos (só com 1 ou mais). Em
 // /prototipos/, a miniatura. Em /mais-votados/, o mesmo item, sem posição.
 
-const LISTS = ["/blog/", "/artigos/", "/prototipos/", `/tags/${fixtureTag}/`];
 const PIXELS_TO_SIGNIFICANCE = 3;
 
 type Box = { top: number; bottom: number; left: number; right: number };
@@ -133,7 +132,8 @@ test.describe("listas inteiras [RF-02]", () => {
     );
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
-      for (const listPath of LISTS) {
+      // O item é um componente só; /prototipos/ acrescenta a miniatura.
+      for (const listPath of ["/blog/", "/prototipos/"]) {
         await test.step(`${listPath} ${width}px`, async () => {
           await open(page, listPath);
           const item = page.locator("[data-listing] article").first();
@@ -396,7 +396,7 @@ test.describe("listas inteiras [RF-02]", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    for (const listPath of ["/blog/", "/artigos/", `/tags/${fixtureTag}/`]) {
+    for (const listPath of ["/blog/"]) {
       await test.step(listPath, async () => {
         await open(page, listPath);
         const sheet = await tokenColor(
@@ -500,37 +500,32 @@ test.describe("/mais-votados/ [RF-02]", () => {
         fulfillVotes({ votes: { [fixtureMd.slug]: 2, [fixtureMdx.slug]: 1 } }),
       ),
     );
-    for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: 800 });
-      await open(page, "/mais-votados/");
-      const items = page.locator("[data-ranking] article");
-      await expect(items).toHaveCount(2);
-      await expect(page.locator("[data-list-section] h2")).toHaveText(
-        "/ LISTAGEM",
-      );
-      await expect(items.locator("[data-rank-position]")).toHaveCount(0);
-      await expect(items.locator("[data-thumb]")).toHaveCount(0);
-      const first = items.first();
-      await expect(first.locator("h3 a")).toHaveAttribute(
-        "href",
-        fixtureMd.href,
-      );
-      await expect(first.locator("time")).toHaveText("02.jan.2000");
-      await expect(first.locator("[data-description]")).toHaveText(
-        fixtureMd.description,
-      );
-      await expect(first.locator("[data-reading]")).toContainText(
-        /^\s*\d+ minutos?/,
-      );
-      await expect(first.locator("[data-votes]")).toBeVisible();
-      await expect(first.locator("[data-vote-value]")).toHaveText("2");
-      await expect(items.nth(1).locator("[data-vote-word]")).toHaveText("voto");
-      if (width === 1280) {
-        const h1 = await page.locator("h1").boundingBox();
-        const list = await page.locator("[data-top-voted]").boundingBox();
-        if (!h1 || !list) throw new Error("sem caixa");
-        expect(h1.x + h1.width).toBeLessThanOrEqual(list.x);
-      }
-    }
+    // O item é o das listas (os testes acima, nas duas larguras); aqui, a 1280,
+    // com a lateral ao lado.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, "/mais-votados/");
+    const items = page.locator("[data-ranking] article");
+    await expect(items).toHaveCount(2);
+    await expect(page.locator("[data-list-section] h2")).toHaveText(
+      "/ LISTAGEM",
+    );
+    await expect(items.locator("[data-rank-position]")).toHaveCount(0);
+    await expect(items.locator("[data-thumb]")).toHaveCount(0);
+    const first = items.first();
+    await expect(first.locator("h3 a")).toHaveAttribute("href", fixtureMd.href);
+    await expect(first.locator("time")).toHaveText("02.jan.2000");
+    await expect(first.locator("[data-description]")).toHaveText(
+      fixtureMd.description,
+    );
+    await expect(first.locator("[data-reading]")).toContainText(
+      /^\s*\d+ minutos?/,
+    );
+    await expect(first.locator("[data-votes]")).toBeVisible();
+    await expect(first.locator("[data-vote-value]")).toHaveText("2");
+    await expect(items.nth(1).locator("[data-vote-word]")).toHaveText("voto");
+    const h1 = await page.locator("h1").boundingBox();
+    const list = await page.locator("[data-top-voted]").boundingBox();
+    if (!h1 || !list) throw new Error("sem caixa");
+    expect(h1.x + h1.width).toBeLessThanOrEqual(list.x);
   });
 });

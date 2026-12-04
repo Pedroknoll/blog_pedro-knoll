@@ -285,14 +285,9 @@ test("o select e a contagem ficam no lugar [RF-02]", async ({
   const posts = diskPosts();
   const votes: Record<string, number> = {};
   for (const post of posts) votes[post.slug] = 1;
-  const paths = [
-    "/blog/",
-    `/blog/?tag=${fixtureTagMath}`,
-    "/artigos/",
-    "/prototipos/",
-    "/mais-votados/",
-    `/mais-votados/?tag=${fixtureTagMath}`,
-  ];
+  // As listas dividem a lateral: a lista filtrada pela URL e o ranking, que
+  // só preenche com o GET, são os casos que mexem nela depois da carga.
+  const paths = [`/blog/?tag=${fixtureTagMath}`, "/mais-votados/"];
 
   for (const width of WIDTHS) {
     for (const path of paths) {
