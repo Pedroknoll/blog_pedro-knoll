@@ -540,7 +540,7 @@ As que um agente instala sem perguntar, na versão estável atual (`CLAUDE.md`, 
 | Núcleo | `astro`, `@astrojs/mdx`, `@astrojs/markdown-remark`, `@astrojs/svelte`, `svelte`, `@astrojs/sitemap`, `@astrojs/rss`, `@astrojs/check`, `typescript`, `sharp` (dependência direta, por causa do pnpm) | `marimo` |
 | Estilo | `tailwindcss`, `@tailwindcss/vite`, `@tailwindcss/typography` | — |
 | Conteúdo | `remark-math`, `rehype-katex`, `katex` | — |
-| Gráficos | `d3-scale`, `d3-shape`, `d3-array`, `d3-format`, `d3-zoom` | — |
+| Gráficos | `d3-scale`, `d3-shape`, `d3-array`, `d3-format`, `d3-zoom`, `d3-drag` | — |
 | Busca e deploy | `pagefind`, `wrangler` | — |
 | Qualidade | `eslint`, `typescript-eslint`, `prettier` (e os plugins oficiais para Astro e Svelte), `svelte-check`, `vitest`, `@testing-library/svelte`, `@playwright/test`, `@axe-core/playwright`, `@lhci/cli`, `linkinator`, `@types/node` | `ruff` |
 
