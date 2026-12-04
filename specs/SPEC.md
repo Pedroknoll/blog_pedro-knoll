@@ -107,7 +107,7 @@ Medidas em px são CSS; `sm`, `md` e `lg` são os breakpoints do Tailwind (640, 
   - A foto (`site.author.avatar`), redonda, contorno de 1 px em `line`, 88 px de `lg` em diante e 72 px abaixo, com alt `Foto de Pedro Knoll` e largura e altura no HTML.
   - O h1 `Olá, eu sou o Pedro.`, em texto 400, só "Pedro" em display; `clamp(2.4rem, 4.4vw, 3.5rem)` abaixo de `lg` e 36 px de `lg` em diante. Duas linhas fixas no HTML (`Olá, eu sou` e `o Pedro.`), para a troca de fonte não mover o h1. A mão (`aceno.svg`, 32 px, `aria-hidden`) fica no fim, depois do ponto.
   - O texto `Aqui documento meus aprendizados e experimentos sobre Inteligência Artificial.`, 18 px, entrelinha 1,55, grafite, até ~46 caracteres por linha.
-  - Abaixo, `GitHub ↗`, `LinkedIn ↗` e `YouTube ↗` (`site.author`), mono 14 px, tinta, `accent` no hover e no foco, alvo de 44 px, na mesma aba; a seta é decorativa.
+  - Abaixo, `GitHub`, `LinkedIn` e `YouTube` (`site.author`), sem seta, numa linha com 1rem de vão, mono 14 px, tinta, `accent` no hover e no foco, alvo de 44 px, na mesma aba.
 - **Faixas:** `/ RECENTES` na largura da coluna; abaixo, `/ MAIS VOTADOS` e `/ PROTÓTIPOS` lado a lado de `lg` em diante e empilhadas abaixo. Sem destaque, paginação, barra de tipos ou busca.
   - `/ RECENTES`: os 5 posts mais recentes, dos dois tipos, no HTML, com o item curto, sem votos.
   - `/ MAIS VOTADOS`: o top 10 (RF-25), montado no navegador a partir de um catálogo no HTML e do GET `/api/votes`. Item: a posição (`01`, `02`…) em mono, o título e `▲ N votos` em tinta (o voto é o dado principal), sem data nem tempo; a contagem sai `–` no HTML e o script a troca. Sem JavaScript ou sem a API, `O ranking precisa de JavaScript.`; sem voto, `Nenhum voto ainda.`, e a faixa fica, para o link não sumir.

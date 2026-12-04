@@ -98,13 +98,11 @@ test.describe("lateral da home [RF-01]", () => {
     await expect(links.nth(0)).toHaveAccessibleName("GitHub");
     await expect(links.nth(1)).toHaveAccessibleName("LinkedIn");
     await expect(links.nth(2)).toHaveAccessibleName("YouTube");
-    const arrows = await links.evaluateAll((nodes) =>
-      nodes.map(
-        (node) =>
-          node.querySelector('[aria-hidden="true"]')?.textContent?.trim() ?? "",
-      ),
+    await expect(links).toHaveText(["GitHub", "LinkedIn", "YouTube"]);
+    const tops = await links.evaluateAll((nodes) =>
+      nodes.map((node) => Math.round(node.getBoundingClientRect().top)),
     );
-    expect(arrows).toEqual(["↗", "↗", "↗"]);
+    expect(new Set(tops).size, "os três numa linha").toBe(1);
     await expect(links.nth(0)).toHaveAttribute("href", authorGithub);
     await expect(links.nth(1)).toHaveAttribute("href", authorLinkedin);
     await expect(links.nth(2)).toHaveAttribute("href", authorYoutube);

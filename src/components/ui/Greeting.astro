@@ -4,7 +4,7 @@ import Aceno from "~/assets/brand/icones/aceno.svg";
 import { site } from "~/site.config";
 
 const linkClass =
-  "inline-flex min-h-11 items-center gap-1.5 font-mono text-sm whitespace-nowrap text-ink hover:text-accent focus-visible:text-accent";
+  "inline-flex min-h-11 items-center font-mono text-sm whitespace-nowrap text-ink hover:text-accent focus-visible:text-accent";
 // Uma variante, no dobro do maior tamanho mostrado; o <img> guarda a
 // largura e a altura de exibição e fica sem lazy (T-134).
 const photo = await getImage({ src: site.author.avatar, width: 176 });
@@ -38,23 +38,20 @@ const photo = await getImage({ src: site.author.avatar, width: 176 });
     Aqui documento meus aprendizados e experimentos sobre Inteligência
     Artificial.
   </p>
-  <ul aria-label="Links do autor" class="mt-4 flex flex-wrap gap-x-6">
+  <ul aria-label="Links do autor" class="mt-4 flex flex-wrap gap-x-4">
     <li>
       <a class={linkClass} href={site.author.github}>
         GitHub
-        <span aria-hidden="true">↗</span>
       </a>
     </li>
     <li>
       <a class={linkClass} href={site.author.linkedin}>
         LinkedIn
-        <span aria-hidden="true">↗</span>
       </a>
     </li>
     <li>
       <a class={linkClass} href={site.author.youtube}>
         YouTube
-        <span aria-hidden="true">↗</span>
       </a>
     </li>
   </ul>
