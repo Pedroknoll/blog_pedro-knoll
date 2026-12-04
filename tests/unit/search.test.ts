@@ -62,34 +62,14 @@ describe("isSearchShortcut", () => {
     expect(isSearchShortcut(event({ ctrlKey: true }))).toBe(true);
   });
 
-  it("recusa K sozinho, Shift+K e alvo editável", () => {
-    expect(isSearchShortcut(event({}))).toBe(false);
-    expect(
-      isSearchShortcut(event({ shiftKey: true, metaKey: true, key: "K" })),
-    ).toBe(false);
-    expect(
-      isSearchShortcut(event({ metaKey: true, target: { tagName: "INPUT" } })),
-    ).toBe(false);
-    expect(
-      isSearchShortcut(
-        event({ ctrlKey: true, target: { tagName: "TEXTAREA" } }),
-      ),
-    ).toBe(false);
-    expect(
-      isSearchShortcut(
-        event({
-          metaKey: true,
-          target: { tagName: "SELECT" },
-        }),
-      ),
-    ).toBe(false);
-    expect(
-      isSearchShortcut(
-        event({
-          ctrlKey: true,
-          target: { isContentEditable: true },
-        }),
-      ),
-    ).toBe(false);
+  it.each([
+    ["K sozinho", {}],
+    ["Shift+K", { shiftKey: true, metaKey: true, key: "K" }],
+    ["input", { metaKey: true, target: { tagName: "INPUT" } }],
+    ["textarea", { ctrlKey: true, target: { tagName: "TEXTAREA" } }],
+    ["select", { metaKey: true, target: { tagName: "SELECT" } }],
+    ["contenteditable", { ctrlKey: true, target: { isContentEditable: true } }],
+  ])("recusa %s", (_name, partial) => {
+    expect(isSearchShortcut(event(partial))).toBe(false);
   });
 });

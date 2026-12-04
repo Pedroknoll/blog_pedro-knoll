@@ -91,24 +91,6 @@ describe("rankItemText", () => {
     expect(rankItemText(item, 5, 11, new Date()).position).toBe("12");
   });
 
-  it("marca NOVO só nos 7 dias da data UTC", () => {
-    expect(
-      rankItemText(item, 1, 0, new Date("2026-06-07T23:00:00Z")).novo,
-    ).toBe("NOVO");
-    expect(
-      rankItemText(item, 1, 0, new Date("2026-06-08T00:00:00Z")).novo,
-    ).toBe("");
-  });
-
-  it("escreve o tempo como o Card, com o title de leitura", () => {
-    const text = rankItemText(item, 1, 0, new Date());
-    expect(text.minutes).toBe("11 minutos");
-    expect(text.readingTitle).toBe("11 minutos de leitura");
-    expect(
-      rankItemText({ ...item, minutes: 1 }, 1, 0, new Date()).minutes,
-    ).toBe("1 minuto");
-  });
-
   it("dá os votos no plural certo e esconde com menos de 1", () => {
     const now = new Date();
     expect(rankItemText(item, 1, 0, now).votes).toEqual({

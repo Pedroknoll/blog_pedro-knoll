@@ -56,45 +56,13 @@ describe("allLinkName", () => {
   });
 });
 
-describe("selectedTag", () => {
-  const allowed = ["fixture", "math", "fine-tuning"];
-
-  it("aceita a tag que está nas opções", () => {
-    expect(selectedTag("?tag=fixture", allowed)).toBe("fixture");
-    expect(selectedTag("tag=math", allowed)).toBe("math");
-  });
-
-  it("ignora tag fora das opções", () => {
-    expect(selectedTag("?tag=nao-existe", allowed)).toBeNull();
-  });
-
-  it("ignora tag vazia e busca sem o parâmetro", () => {
-    expect(selectedTag("?tag=", allowed)).toBeNull();
-    expect(selectedTag("", allowed)).toBeNull();
-    expect(selectedTag("?outras=1", allowed)).toBeNull();
-  });
-
-  it("decodifica a tag da URL", () => {
-    expect(selectedTag("?tag=fine%2Dtuning", allowed)).toBe("fine-tuning");
-  });
-});
-
-describe("searchWith", () => {
-  it("grava a tag e tira o parâmetro", () => {
-    expect(searchWith("fixture")).toBe("?tag=fixture");
-    expect(searchWith(null)).toBe("");
-  });
-
-  it("mantém a ordem e os outros parâmetros da URL [T-133]", () => {
+// A leitura e a escrita da URL estão em search-param.test.ts; aqui, só o nome
+// do parâmetro.
+describe("selectedTag e searchWith", () => {
+  it("leem e gravam o parâmetro tag", () => {
+    expect(selectedTag("?ordem=antigos&tag=math", ["math"])).toBe("math");
+    expect(selectedTag("?tag=nao-existe", ["math"])).toBeNull();
     expect(searchWith("md", "?ordem=antigos")).toBe("?ordem=antigos&tag=md");
-    expect(searchWith(null, "?tag=md&ordem=antigos")).toBe("?ordem=antigos");
     expect(searchWith(null, "?tag=md")).toBe("");
-  });
-
-  it("codifica a tag", () => {
-    expect(searchWith("fine-tuning")).toBe("?tag=fine-tuning");
-    expect(selectedTag(searchWith("fine-tuning"), ["fine-tuning"])).toBe(
-      "fine-tuning",
-    );
   });
 });

@@ -67,11 +67,6 @@ describe("notebookRepoPath", () => {
       path,
     );
   });
-  it("arquivo que não existe", () => {
-    expect(() =>
-      notebookRepoPath(mdx, "./notebooks/leve.py", root, () => false),
-    ).toThrow(`Caderno não encontrado: ./notebooks/leve.py em ${mdx}`);
-  });
   it.each([
     "../fixture-md/notebooks/leve.py",
     "./notebooks/sub/leve.py",

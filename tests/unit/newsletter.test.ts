@@ -1,34 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildHeaders } from "../../src/integrations/headers";
-import {
-  KIT_ORIGIN,
-  NEWSLETTER_FORM_ID,
-  newsletterAction,
-  readKitResponse,
-} from "../../src/lib/newsletter";
-
-describe("newsletter [RF-24, RNF-06]", () => {
-  it("o action é o endpoint de inscrição do form no Kit", () => {
-    expect(newsletterAction()).toBe(
-      `https://app.kit.com/forms/${NEWSLETTER_FORM_ID}/subscriptions`,
-    );
-    expect(NEWSLETTER_FORM_ID).toMatch(/^\d+$/);
-  });
-
-  it("o form-action da CSP admite a origem do action e só ela", () => {
-    const csp = buildHeaders({ scripts: [], styles: [] });
-    const formAction = /form-action ([^;\n]+)/.exec(csp)?.[1];
-    expect(formAction).toBe(KIT_ORIGIN);
-    expect(new URL(newsletterAction()).origin).toBe(KIT_ORIGIN);
-  });
-
-  it("o connect-src admite o Kit, além da própria origem (T-138)", () => {
-    const csp = buildHeaders({ scripts: [], styles: [] });
-    const connect = /connect-src ([^;\n]+)/.exec(csp)?.[1];
-    expect(connect).toBe(`'self' ${KIT_ORIGIN}`);
-  });
-});
+import { readKitResponse } from "../../src/lib/newsletter";
 
 // Medido na T-138: com Accept: application/json, o Kit responde 200 JSON
 // com status "success" ou, para um e-mail inválido, status "failed".

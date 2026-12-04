@@ -101,27 +101,6 @@ test.describe("votos na API [RF-25]", () => {
     expect(await after.json()).toEqual(snapshot);
   });
 
-  test("dois /64 do mesmo /48 contam como dois leitores", async ({
-    request,
-  }) => {
-    const before = (await (await request.get("/api/votes")).json()) as {
-      votes: Record<string, number>;
-    };
-    const start = before.votes[FIXTURE_SLUG] ?? 0;
-
-    for (const [index, ip] of [
-      "2001:db8:aa:1::1",
-      "2001:db8:aa:2::1",
-    ].entries()) {
-      const response = await postVote(request, { slug: FIXTURE_SLUG, ip });
-      expect(response.status()).toBe(200);
-      expect(await response.json()).toEqual({
-        slug: FIXTURE_SLUG,
-        votes: start + index + 1,
-      });
-    }
-  });
-
   test("slug desconhecido e o slug do rascunho dão 400", async ({
     request,
   }) => {

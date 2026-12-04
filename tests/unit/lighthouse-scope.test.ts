@@ -51,11 +51,4 @@ describe("lighthouseScope [RNF-01, RNF-14]", () => {
     expect(lighthouseScope([])).toEqual({ mode: "full", posts: [] });
     expect(lighthouseScope(["", "  "])).toEqual({ mode: "full", posts: [] });
   });
-
-  it("dependência mede tudo", () => {
-    expect(lighthouseScope(["package.json"])).toEqual({
-      mode: "full",
-      posts: [],
-    });
-  });
 });

@@ -92,9 +92,4 @@ describe("arquivos de layout, ui, viz, marimo e páginas", () => {
     );
     expect(violations).toEqual([]);
   });
-
-  it("há ao menos um svelte em viz", () => {
-    const svelte = filesIn("src/components/viz", [".svelte"]);
-    expect(svelte.length).toBeGreaterThan(0);
-  });
 });

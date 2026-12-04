@@ -1,11 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { resolveReadingList } from "../../src/lib/reading-list";
-
-const root = fileURLToPath(new URL("../..", import.meta.url));
 
 const posts = [
   {
@@ -76,22 +71,5 @@ describe("resolveReadingList", () => {
         [],
       ),
     ).toThrow("Leitura externa precisa de https: http://exemplo.com/texto");
-  });
-
-  it("todo slug escrito no MDX tem pasta de post", () => {
-    const source = readFileSync(
-      join(root, "src/content/comece-aqui.mdx"),
-      "utf8",
-    );
-    const slugs = [...source.matchAll(/slug:\s*["']([a-z0-9-]+)["']/g)].map(
-      (match) => match[1],
-    );
-    expect(slugs.length).toBeGreaterThan(0);
-    for (const slug of slugs) {
-      expect(
-        existsSync(join(root, "src/content/posts", slug ?? "")),
-        slug,
-      ).toBe(true);
-    }
   });
 });

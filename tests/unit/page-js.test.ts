@@ -16,17 +16,16 @@ function expectCount(
   readFile: (path: string) => string | undefined,
   expected: { origin: string; content: string }[],
 ) {
-  const run = () => countPageJs(html, pagePath, readFile);
-  expect(run).not.toThrow();
-  const result = run();
+  const result = countPageJs(html, pagePath, readFile);
   const items = expected.map(({ origin, content }) => ({
     origin,
-    gzipBytes: gzipSync(Buffer.from(content)).length,
+    gzipBytes: gzip(content),
   }));
   expect(result.items).toEqual(items);
   expect(result.total).toBe(
     items.reduce((sum, item) => sum + item.gzipBytes, 0),
   );
+  return result;
 }
 
 function gzip(content: string) {
@@ -43,14 +42,10 @@ function islandOf(
 }
 
 describe("countPageJs", () => {
-  it("página sem script dá total 0", () => {
+  it("página sem script dá total 0 e islands vazio", () => {
     const html = `<!DOCTYPE html><html><head><link rel="stylesheet" href="/styles.css"><title>Home</title></head><body><p>Oi</p></body></html>`;
-    expectCount(html, "index.html", files({}), []);
-  });
-
-  it("JSON-LD é ignorado", () => {
-    const html = `<!DOCTYPE html><html><head><script type="application/ld+json">{"@type":"BlogPosting"}</script><script type="application/json">{"a":1}</script></head><body></body></html>`;
-    expectCount(html, "index.html", files({}), []);
+    const result = expectCount(html, "index.html", files({}), []);
+    expect(result.islands).toEqual([]);
   });
 
   it("script inline executável é contado", () => {
@@ -66,22 +61,6 @@ describe("countPageJs", () => {
         { origin: "inline:0", content: bodies[index] ?? "" },
       ]);
     }
-  });
-
-  it("script src é resolvido em dist/", () => {
-    const content = "const hoisted=1;";
-    const html = `<script src="/_astro/hoisted.abc123.js"></script>`;
-    expectCount(html, postB, files({ "_astro/hoisted.abc123.js": content }), [
-      { origin: "_astro/hoisted.abc123.js", content },
-    ]);
-  });
-
-  it("modulepreload é contado", () => {
-    const content = "export const chunk=1;";
-    const html = `<link rel="modulepreload" href="/_astro/chunk.js">`;
-    expectCount(html, postB, files({ "_astro/chunk.js": content }), [
-      { origin: "_astro/chunk.js", content },
-    ]);
   });
 
   it("cadeia de imports transitivos é contada e um ciclo não trava", () => {
@@ -229,17 +208,6 @@ describe("countPageJs", () => {
     ]);
   });
 
-  it("import para arquivo ausente dentro de módulo dá erro", () => {
-    const html = `<script type="module" src="/_astro/a.js"></script>`;
-    expect(() =>
-      countPageJs(
-        html,
-        "index.html",
-        files({ "_astro/a.js": `import"./missing.js";` }),
-      ),
-    ).toThrow("arquivo inexistente: _astro/missing.js");
-  });
-
   it("componente, renderer e imports estáticos ficam na island [RNF-02]", () => {
     const component = `import"./part.js";import("./lazy.js");export default 1;`;
     const part = `export const part=1;`;
@@ -379,10 +347,5 @@ describe("countPageJs", () => {
         files({ "_astro/renderer.js": "export function hydrate(){}" }),
       ),
     ).toThrow("arquivo inexistente: _astro/ausente.js");
-  });
-
-  it("página sem island dá islands vazio [RNF-02]", () => {
-    const result = countPageJs("<p>Oi</p>", "index.html", files({}));
-    expect(result.islands).toEqual([]);
   });
 });

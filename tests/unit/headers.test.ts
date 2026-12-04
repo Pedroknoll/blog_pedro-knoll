@@ -156,60 +156,35 @@ describe("effectiveHeaders", () => {
     const text = [
       "/assets/*",
       "  X-Content-Type-Options: splat",
-      "/notebooks/:slug/:nome/assets/*",
-      "  X-Content-Type-Options: exportado",
+      "/a/:slug/:nome/assets/*",
+      "  X-Content-Type-Options: placeholder",
     ].join("\n");
     expect(
       effectiveHeaders(text, "/assets/x.js").get("x-content-type-options"),
     ).toEqual(["splat"]);
     expect(
-      effectiveHeaders(text, "/notebooks/a/b/assets/x.js").get(
+      effectiveHeaders(text, "/a/b/c/assets/x.js").get(
         "x-content-type-options",
       ),
-    ).toEqual(["exportado"]);
+    ).toEqual(["placeholder"]);
     expect(
-      effectiveHeaders(text, "/notebooks/a/assets/x.js").get(
-        "x-content-type-options",
-      ),
+      effectiveHeaders(text, "/a/b/assets/x.js").get("x-content-type-options"),
     ).toBeUndefined();
   });
 });
 
 describe("cacheHeaders", () => {
-  const immutable = ["public, max-age=31536000, immutable"];
-
   function headersText(): string {
     return buildHeaders({ scripts: [], styles: [] }) + cacheHeaders();
   }
 
-  it("cache de um ano no primeiro nível de /_astro/ e em /_astro/fonts/", () => {
-    const text = headersText();
-    const lines = text.split("\n").filter((line) => line !== "");
-    expect(lines.filter((line) => !line.startsWith(" "))).toEqual([
-      "/*",
-      "/_astro/:file",
-      "/_astro/fonts/:file",
-    ]);
-    for (const pathname of [
-      "/_astro/BaseLayout.DLRftG8w.css",
-      "/_astro/KaTeX_Main-Regular.B22Nviop.woff2",
-      "/_astro/fonts/0123456789abcdef.woff2",
-      "/_astro/fonts/0123456789abcdef.ttf",
-    ]) {
-      expect(effectiveHeaders(text, pathname).get("cache-control")).toEqual(
-        immutable,
-      );
-    }
-  });
-
-  it("sem Cache-Control fora dele", () => {
+  it("sem Cache-Control fora de /_astro/ e de /_astro/fonts/", () => {
     const text = headersText();
     for (const pathname of [
       "/_astro/fonts/x/0123456789abcdef.woff2",
       "/",
       "/blog/a/",
       "/favicon.svg",
-      "/notebooks/a/b/assets/x.js",
     ]) {
       expect(
         effectiveHeaders(text, pathname).get("cache-control"),

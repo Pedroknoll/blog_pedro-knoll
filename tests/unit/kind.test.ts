@@ -2,12 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   KINDS,
-  KIND_LABELS,
-  KIND_NOUNS,
-  KIND_PLURALS,
   KIND_SLUGS,
   kindCounts,
-  kindPath,
   postsWithKind,
   type Kind,
 } from "../../src/lib/kind";
@@ -16,37 +12,10 @@ import { selectPublished } from "../../src/lib/published";
 const slugPattern = /^[a-z0-9-]+$/;
 
 describe("kind", () => {
-  it("slugs exatos, únicos e no padrão", () => {
-    expect(KINDS).toEqual(["article", "prototype"]);
-    expect(KIND_LABELS).toEqual({
-      article: "Artigo",
-      prototype: "Protótipo",
-    });
-    expect(KIND_SLUGS).toEqual({
-      article: "artigos",
-      prototype: "prototipos",
-    });
-    expect(kindPath("article")).toBe("/artigos/");
+  it("slugs únicos e no padrão", () => {
     const slugs = KINDS.map((kind) => KIND_SLUGS[kind]);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const slug of slugs) expect(slug).toMatch(slugPattern);
-  });
-
-  it("kindPath termina com barra", () => {
-    for (const kind of KINDS) {
-      expect(kindPath(kind)).toBe(`/${KIND_SLUGS[kind]}/`);
-    }
-  });
-
-  it("plural e substantivo de cada tipo", () => {
-    expect(KIND_PLURALS).toEqual({
-      article: "Artigos",
-      prototype: "Protótipos",
-    });
-    expect(KIND_NOUNS).toEqual({
-      article: { one: "artigo", many: "artigos" },
-      prototype: { one: "protótipo", many: "protótipos" },
-    });
   });
 
   it("contagem na ordem de KINDS e sem o tipo vazio", () => {

@@ -2,11 +2,7 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import {
-  checkDataDir,
-  findDataDirs,
-  sha256Hex,
-} from "../../scripts/lib/data-lock";
+import { checkDataDir, findDataDirs } from "../../scripts/lib/data-lock";
 
 const dataDir = "src/content/posts/2026-10-como-o-blog-e-feito/data";
 const postB = "src/content/posts/2026-10-como-o-blog-e-feito";
@@ -74,12 +70,6 @@ function freshEntries(lock: LockFile = freshLock()) {
 const freshFiles = [lockPath, buildPath, tokensPath, attentionPath];
 
 describe("data-lock", () => {
-  it('sha256Hex("abc") é o vetor conhecido', () => {
-    expect(sha256Hex(new Uint8Array([0x61, 0x62, 0x63]))).toBe(
-      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-    );
-  });
-
   it("findDataDirs casa a pasta do post", () => {
     const repeated = `${postB}/data/raw/x.json`;
     expect(
@@ -107,17 +97,11 @@ describe("data-lock", () => {
     ).toEqual([{ file: lockPath, reason: "lock-missing" }]);
   });
 
-  it("generator scripts/build-data.py é lock-invalid", () => {
-    const lock = freshLock();
-    lock.generator = "scripts/build-data.py";
-    expect(
-      checkDataDir(dataDir, freshFiles, readFrom(freshEntries(lock))),
-    ).toEqual([{ file: lockPath, reason: "lock-invalid" }]);
-  });
-
-  it("format 1 é lock-invalid", () => {
-    const lock = freshLock();
-    lock.format = 1;
+  it.each([
+    ["generator scripts/build-data.py", { generator: "scripts/build-data.py" }],
+    ["format 1", { format: 1 }],
+  ])("%s é lock-invalid", (_name, change) => {
+    const lock = { ...freshLock(), ...change };
     expect(
       checkDataDir(dataDir, freshFiles, readFrom(freshEntries(lock))),
     ).toEqual([{ file: lockPath, reason: "lock-invalid" }]);

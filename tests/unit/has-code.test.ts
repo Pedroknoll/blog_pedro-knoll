@@ -2,79 +2,26 @@ import { describe, expect, it } from "vitest";
 
 import { hasCodeBlock, type CodeTree } from "../../src/lib/has-code";
 
+const code = { type: "code", lang: "ts" };
+
 describe("hasCodeBlock", () => {
-  it("código cercado com linguagem é verdadeiro", () => {
-    const tree: CodeTree = {
-      type: "root",
-      children: [{ type: "code", lang: "ts" }],
-    };
-
-    expect(hasCodeBlock(tree)).toBe(true);
-  });
-
-  it("código cercado sem linguagem é verdadeiro", () => {
-    const tree: CodeTree = {
-      type: "root",
-      children: [{ type: "code", lang: null }],
-    };
-
-    expect(hasCodeBlock(tree)).toBe(true);
-  });
-
-  it("código dentro de blockquote é verdadeiro", () => {
-    const tree: CodeTree = {
-      type: "root",
-      children: [
-        {
-          type: "blockquote",
-          children: [{ type: "code", lang: "ts" }],
-        },
-      ],
-    };
-
-    expect(hasCodeBlock(tree)).toBe(true);
-  });
-
-  it("código dentro de listItem é verdadeiro", () => {
-    const tree: CodeTree = {
-      type: "root",
-      children: [
-        {
-          type: "list",
-          children: [
-            {
-              type: "listItem",
-              children: [{ type: "code", lang: "ts" }],
-            },
-          ],
-        },
-      ],
-    };
-
-    expect(hasCodeBlock(tree)).toBe(true);
-  });
-
-  it("só inlineCode é falso", () => {
-    const tree: CodeTree = {
-      type: "root",
-      children: [{ type: "inlineCode" }],
-    };
-
-    expect(hasCodeBlock(tree)).toBe(false);
-  });
-
-  it("só bloco math é falso", () => {
-    const tree: CodeTree = {
-      type: "root",
-      children: [{ type: "code", lang: "math" }],
-    };
-
-    expect(hasCodeBlock(tree)).toBe(false);
-  });
-
-  it("árvore vazia é falsa", () => {
-    const tree: CodeTree = { type: "root", children: [] };
-
-    expect(hasCodeBlock(tree)).toBe(false);
+  it.each<[string, CodeTree[], boolean]>([
+    ["código cercado com linguagem", [code], true],
+    ["código cercado sem linguagem", [{ type: "code", lang: null }], true],
+    [
+      "código dentro de blockquote",
+      [{ type: "blockquote", children: [code] }],
+      true,
+    ],
+    [
+      "código dentro de listItem",
+      [{ type: "list", children: [{ type: "listItem", children: [code] }] }],
+      true,
+    ],
+    ["só inlineCode", [{ type: "inlineCode" }], false],
+    ["só bloco math", [{ type: "code", lang: "math" }], false],
+    ["árvore vazia", [], false],
+  ])("%s dá %s", (_name, children, expected) => {
+    expect(hasCodeBlock({ type: "root", children })).toBe(expected);
   });
 });

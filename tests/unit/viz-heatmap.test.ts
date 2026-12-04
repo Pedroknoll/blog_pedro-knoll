@@ -28,11 +28,6 @@ const expectedSteps = [
   4, 2, 1, 4, 2, 1, 4, 4, 1, 3, 1, 4, 5, 1, 3, 4, 2, 2, 4, 2, 1, 3, 3, 1, 5,
 ];
 
-const expectedOpacities = [
-  0.8, 0.4, 0.2, 0.8, 0.4, 0.2, 0.8, 0.8, 0.2, 0.6, 0.2, 0.8, 1, 0.2, 0.6, 0.8,
-  0.4, 0.4, 0.8, 0.4, 0.2, 0.6, 0.6, 0.2, 1,
-];
-
 describe("heatStep", () => {
   it("25 degraus da atenção", () => {
     expect(flat.map((value) => heatStep(value, min, max))).toEqual(
@@ -42,10 +37,8 @@ describe("heatStep", () => {
 });
 
 describe("heatOpacity", () => {
-  it("25 opacidades da atenção", () => {
-    expect(flat.map((value) => heatOpacity(heatStep(value, min, max)))).toEqual(
-      expectedOpacities,
-    );
+  it("um quinto de opacidade por degrau", () => {
+    expect([1, 2, 3, 4, 5].map(heatOpacity)).toEqual([0.2, 0.4, 0.6, 0.8, 1]);
   });
 });
 

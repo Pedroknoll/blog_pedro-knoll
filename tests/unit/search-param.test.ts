@@ -15,6 +15,12 @@ describe("paramFrom", () => {
     expect(paramFrom("?tag=", "tag", allowed)).toBeNull();
     expect(paramFrom("?tag=math", "tag", allowed)).toBeNull();
   });
+
+  it("decodifica o valor da URL", () => {
+    expect(paramFrom("?tag=fine%2Dtuning", "tag", ["fine-tuning"])).toBe(
+      "fine-tuning",
+    );
+  });
 });
 
 describe("withParam", () => {
