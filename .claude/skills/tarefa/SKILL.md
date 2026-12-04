@@ -32,7 +32,7 @@ A trilha (leve ou completa) sai da tabela das Trilhas do `CLAUDE.md`; na dúvida
 Tudo no mesmo PR da tarefa:
 
 1. A linha da tarefa sai do `ROADMAP.md`, e o ID dela sai da coluna Depende de das outras (item 3 do "Como usar").
-2. O que a próxima tarefa precisa saber e não está óbvio no código entra no `CLAUDE.md` ou na SPEC. O detalhe (o que foi medido, tentado e descartado) fica na descrição do PR.
+2. O que a próxima tarefa precisa saber e não está óbvio no código entra no `CLAUDE.md`, numa regra de `.claude/rules/`, numa skill ou na SPEC. O detalhe (o que foi medido, tentado e descartado) fica na descrição do PR.
 3. Se o comportamento mudou, o `SPEC.md` muda no requisito e na seção, sem parágrafo de revisão no topo (a revisão fica no PR).
 4. Confira a Definition of Done do `CLAUDE.md` para a trilha.
 

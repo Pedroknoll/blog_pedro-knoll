@@ -20,7 +20,7 @@ As props do `Figure` estão na seção "Moldura" de `src/components/viz/CLAUDE.m
 
 ## Arquivo da figura
 
-Cada figura fica em `figs/<Nome>.astro`, com o `Figure` e o desenho dentro, e recebe o número pela prop (`const { number } = Astro.props;`). O JSON de `data/` e o `.svelte` local, com o `client:visible`, se importam nesse arquivo. No MDX entram só o import e uma linha, onde o autor quiser: `<Nome number={n} />`.
+Cada figura fica em `figs/<Nome>.astro`, com o `Figure` e o desenho dentro, e recebe o número pela prop (`const { number } = Astro.props;`). O JSON ou o CSV de `data/` e o `.svelte` local, com o `client:visible`, se importam nesse arquivo. Datas chegam como string ISO, e o componente converte; o MDX não converte nada (SPEC §8). No MDX entram só o import e uma linha, onde o autor quiser: `<Nome number={n} />`.
 
 Não escreva o `Figure` nem SVG no MDX. O Prettier quebra cada `<text>` em linhas, o MDX faz de uma linha solta um `<p>`, e o `<p>` fecha o `svg` no navegador: a figura sai quebrada, e o `check:svg` reprova o build no CI. A fixture tem o `Figure` no MDX, sem `<text>`: ela serve de modelo para as props, não para o lugar.
 

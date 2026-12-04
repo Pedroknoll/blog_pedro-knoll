@@ -1,13 +1,9 @@
-# Agent
-
 Blog técnico estático no estilo do Hugging Face Blog: Astro 7 gera o HTML, a Cloudflare serve os arquivos e, só em `/api/*`, um Worker com D1, o caderno marimo de um post abre no molab, e Python só roda na máquina do autor (dados dos posts). Autor único, conteúdo em pt-BR.
 
-- **O quê:** `[specs/SPEC.md](specs/SPEC.md)` é a fonte de verdade. Requisitos têm IDs (`RF-xx`, `RNF-xx`, `ADR-xx`).
-- **Identidade:** `[specs/BRAND.md](specs/BRAND.md)`, só a seção citada pela tarefa. Se a marca e a SPEC discordarem no comportamento, seguir a SPEC e avisar.
-- **Em que ordem:** `[specs/ROADMAP.md](specs/ROADMAP.md)` tem a fila das tarefas abertas (`T-xx`), com as dependências e o status.
+- **O quê:** `specs/SPEC.md` é a fonte de verdade. Requisitos têm IDs (`RF-xx`, `RNF-xx`, `ADR-xx`).
+- **Identidade:** `specs/BRAND.md`, só a seção citada pela tarefa. Se a marca e a SPEC discordarem no comportamento, seguir a SPEC e avisar.
+- **Em que ordem:** `specs/ROADMAP.md` tem a fila das tarefas abertas (`T-xx`), com as dependências e o status.
 - **Este arquivo:** como trabalhar no repositório. Pastas com regras próprias têm um `CLAUDE.md` aninhado, que complementa este e prevalece no que for mais específico. As regras de uma área ficam em `.claude/rules/` e carregam quando o agente abre um arquivo do `paths:` delas. As permissões e a atribuição de commit e PR ficam no `.claude/settings.json`.
-
-
 
 ## Trilhas
 
@@ -16,15 +12,14 @@ Toda mudança entra por uma de três trilhas. Na dúvida, a completa.
 | Trilha | Quando | Branch | Prova | ROADMAP |
 | --- | --- | --- | --- | --- |
 | **Post** | Só arquivos dentro de `src/content/posts/<slug>/` | `post/<slug>` | CI verde e preview olhado a 360 px e no desktop | Não entra: sem ID |
-| **Tarefa leve** | Docs, dependência da lista da SPEC §9, correção sem mudança de comportamento | `t-XX-descricao-curta` | CI verde; plano de uma linha e a saída que prova, no PR | A linha da tarefa sai; o que a próxima precisa saber entra no CLAUDE.md ou na SPEC |
-| **Tarefa completa** | Comportamento novo (RF ou RNF), infraestrutura, budget, CSP, schema | `t-XX-descricao-curta` | Os passos da skill `/tarefa` | A linha da tarefa sai; o que a próxima precisa saber entra no CLAUDE.md ou na SPEC |
+| **Tarefa leve** | Docs, dependência da lista da SPEC §9, correção sem mudança de comportamento | `t-XX-descricao-curta` | CI verde; plano de uma linha e a saída que prova, no PR | A linha da tarefa sai; o que a próxima precisa saber entra no CLAUDE.md, numa regra de `.claude/rules/`, numa skill ou na SPEC |
+| **Tarefa completa** | Comportamento novo (RF ou RNF), infraestrutura, budget, CSP, schema | `t-XX-descricao-curta` | Os passos da skill `/tarefa` | A linha da tarefa sai; o que a próxima precisa saber entra no CLAUDE.md, numa regra de `.claude/rules/`, numa skill ou na SPEC |
 
-Um post que precisa mudar algo fora da pasta dele não é post: a mudança vira tarefa, e o post espera (RNF-14). As pastas `fixture-*` de `src/content/posts/` são fixtures de teste, não posts: mudar uma é tarefa. O detalhe de uma tarefa (o que foi medido, tentado e descartado) fica na descrição do PR; o que a próxima tarefa precisa saber e não está óbvio no código vai para o CLAUDE.md ou para a SPEC.
+Um post que precisa mudar algo fora da pasta dele não é post: a mudança vira tarefa, e o post espera (RNF-14). As pastas `fixture-*` de `src/content/posts/` são fixtures de teste, não posts: mudar uma é tarefa. O detalhe de uma tarefa (o que foi medido, tentado e descartado) fica na descrição do PR; o que a próxima tarefa precisa saber e não está óbvio no código vai para o CLAUDE.md, para uma regra de `.claude/rules/`, para uma skill ou para a SPEC.
 
 Para abrir, planejar e fechar uma tarefa do ROADMAP, a skill `/tarefa` traz os passos.
 
 ## Comandos
-
 
 | Para                   | Comando                                                                        |
 | ---------------------- | ------------------------------------------------------------------------------ |
@@ -34,33 +29,23 @@ Para abrir, planejar e fechar uma tarefa do ROADMAP, a skill `/tarefa` traz os p
 | Build com rascunhos    | `SHOW_DRAFTS=true pnpm build`                                                  |
 | Build de teste         | `SHOW_FIXTURES=true pnpm build` (o de produção mais as fixtures `fixture-*`; no CI, `--outDir dist-fixtures`) |
 | Lint e tipos           | `pnpm lint` · `pnpm astro check` · `pnpm check:svelte` · `pnpm check:worker` · `uv run ruff check` |
-| Cadernos               | `uv run marimo check --strict src/content/posts/*/notebooks/*.py` (o do job `lint`; um caderno: `uv run marimo check --strict <arquivo.py>`) |
+| Cadernos               | `uv run marimo check --strict src/content/posts/*/notebooks/*.py` (o do job `lint`; um caderno: `uv run marimo check --strict <arquivo.py>`). Sem arquivo, o `marimo check` varre a pasta atual e reprova o `data/build.py`; um caminho que não existe passa com 0 e sem aviso; no zsh, um glob sem caderno aborta o comando |
 | Testes unitários       | `pnpm vitest run`                                                              |
 | Testes E2E             | `pnpm playwright test` (contra `astro preview` do build de teste; local, o webServer roda `SHOW_FIXTURES=true pnpm build`; de dentro de um agente, `env -u AI_AGENT -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT pnpm playwright test`, porque o `astro preview` que detecta agente vai para segundo plano e o webServer acusa saída precoce) |
 | Testes de API          | `SHOW_FIXTURES=true pnpm build && pnpm exec playwright test -c playwright.api.config.ts` (`tests/api/`, contra o `wrangler dev` com um D1 local zerado a cada execução; no CI, o job `api` usa o `dist-fixtures`) |
 | Dados pré-calculados   | `uv run scripts/build-data.py <pasta do post>` (na máquina do autor; roda o `data/build.py` do post e grava o lock; sem argumento, todos) |
-| Frescor dos dados      | `pnpm check:data` (também no `pnpm lint`; confere o `data.lock` sem Python)    |
 | Figuras no `dist/`     | `pnpm check:svg` (depois do build; no de teste, `node scripts/check-svg.mjs dist-fixtures`; reprova tag que fecha o `svg`) |
 | Tempo até a math      | `node scripts/measure-katex-fonts.mjs dist-fixtures /blog/fixture-formulas/` (depois do build; Slow 4G aplicado, mediana de 5; fora do CI, para a tarefa que medir um arquivo do KaTeX a mais) |
-
 
 ## Convenções
 
 - **Commits:** Conventional Commits citando o requisito, ex.: `feat(post): lateral do cabeçalho com o título ao rolar [RF-04]`.
-- **Branches:** `main` é produção; toda mudança entra por PR com preview.
-- **Complexidade:** o `eslint.config.js` reprova, em `src/`, `worker/` e `scripts/lib/`, função com complexidade acima de 15, mais de 30 instruções, profundidade acima de 4, mais de 90 linhas ou mais de 5 parâmetros. Passou, divida a função; exceção só com `eslint-disable-next-line <regra> -- <motivo>` (hoje, `svgBreakouts` e `checkDataDir`). O nível superior de um `<script>` de `.astro` escapa das regras: o script de componente fica em funções. Função pura de script fica em `scripts/lib/`, fora de `src/` (que o Tailwind lê), e o teste unitário importa de lá.
+- **Complexidade:** o `eslint.config.js` limita o tamanho e a complexidade de cada função em `src/`, `worker/` e `scripts/lib/`. Passou, divida a função; exceção só com `eslint-disable-next-line <regra> -- <motivo>`. O nível superior de um `<script>` de `.astro` escapa das regras: o script de componente fica em funções. Função pura de script fica em `scripts/lib/`, fora de `src/` (que o Tailwind lê), e o teste unitário importa de lá.
 - **Componentes:** `.astro` para tudo que é estático; `.svelte` só quando houver estado no cliente. Hidratação padrão `client:visible`; `client:load` exige justificativa no PR. Exceção: em `src/components/viz/`, sem `client:*` é figura estática (0 JS); com `client:visible` é explorável. Classe que mais de um componente usa fica em `src/lib/ui-classes.ts`, e não repetida.
 - **Conteúdo:** as páginas acessam posts só por `getPublishedPosts()`, nunca por `getCollection('posts')` direto (é o que esconde rascunhos quando `SHOW_DRAFTS` não é `true`); o ESLint reprova importar `getCollection`, `getEntry` ou `getEntries` de `astro:content` fora de `src/lib/getPublishedPosts.ts`. Editar a Comece aqui é mudar só o MDX, e a página de inscrição confirmada, só `src/content/inscricao-confirmada.mdx` (título no frontmatter, texto e links no corpo). Teste de funcionalidade abre uma fixture, pelos literais de `tests/e2e/fixtures.ts`, nunca um post publicado; um laço sobre os posts publicados só confere o que vale para qualquer post (RNF-14). Helper que mais de um spec usa (abrir a página, família da fonte, cor do token, mock dos votos, data) fica em `tests/e2e/page-helpers.ts`, e não copiado no spec. Não há collection de autores: o autor está em `src/site.config.ts`.
 - **Slug:** é o `id` da entrada, gerado pelo `generateId` do loader (nome da pasta). Não recalcule slug nas páginas.
 - **Nomes:** identificadores de código em inglês; texto visível e rotas em pt-BR (`/blog/`, `/artigos/`, `/prototipos/`, `/mais-votados/`, `/comece-aqui/`, `/inscricao-confirmada/`, `/tags/[tag]`). A exceção fixada na SPEC é `/blog/[slug]`. `/tipos/` e `/page/[n]` não existem.
 - **Alias:** `~/` aponta para `src/`.
-- **Dados de gráfico:** importados de JSON/CSV da pasta do post no arquivo da figura (`figs/<Nome>.astro`), como na skill `post-figura`; nada de `fetch` em runtime. Datas chegam como string ISO e o componente converte. Dado que pede cálculo sai do `data/build.py` do post, rodado por `uv run scripts/build-data.py <pasta do post>`: entradas em `data/raw/`, saídas e `data.lock` em `data/`; mudou a entrada ou o `build.py`, rode de novo (SPEC §8). Dependência do `build.py` fica no bloco PEP 723 dele, com o `build.py.lock` do `uv lock --script` commitado (SPEC §9).
-- **Cadernos:** complemento opcional de qualquer post: o `.py` fica em `notebooks/` na pasta do post, e o componente `Notebook`, no MDX, leva ao molab (`/wasm` por padrão; com `gpu`, a prévia estática, de onde o leitor com conta no molab roda no servidor). O blog não exporta nem hospeda caderno, e um post com caderno é `.mdx`. Detalhes na SPEC §6 e §7.
-- **Cores:** só a lista fechada do CSS global: `surface`, `sheet`, `ink`, `muted`, `pencil`, `line`, `accent`, `highlight`, `success`, `grid`, `grid-strong`. O `success` (o verdete da BRAND) é só do card de sucesso da newsletter. Sem nome paralelo `--papel` / `--prussia`. A classe `.palette-inverse` do `global.css` aplica a um bloco os neutros do tema oposto (card da newsletter), sem token novo. Sem `dark:` e sem `@custom-variant dark`. Hex de desenho só em `src/assets/brand/`. As variáveis de `src/styles/global.css` e os JSON do Shiki também carregam hex, porque são a definição da paleta e o tema não lê variável CSS; componente, página e layout não; o `tests/unit/color-tokens.test.ts` varre os `.astro` de `src/layouts/`, `src/pages/` e `src/components/` (e os `.svelte` da `viz`).
-- **Ícones:** import default do `.svg` como componente Astro. Animação no CSS global. Versão parada em lista. `prefers-reduced-motion`. O aceno da saudação fica no fim do `h1`, depois do ponto, e leva `aria-hidden`.
-- **CLAUDE.md aninhados:** marimo recebe as seções 9.6–9.7 e o que a T-97 ensinou (`specs/spikes/T-97-molab.md`); viz recebe a seção 9.8.
-
-
 
 ## Armadilhas de versão
 
@@ -78,12 +63,7 @@ A stack é recente e a sintaxe antiga ainda domina o que os modelos viram. Antes
 - **Zod 4:** `z.url()`, não `z.string().url()`; `{ error: '...' }`, não `{ message: '...' }`; `z.strictObject()` em vez de `.strict()`.
 - **TypeScript:** fica em 6.x. O 7 ainda quebra `astro check` e `typescript-eslint` (peers `^5 || ^6`). Só subir quando os dois suportarem; confira os peers antes. O `tsconfig.json` não tem `baseUrl` (depreciado no 6, sem efeito no 7): o `paths` começa com `./` e resolve a partir do arquivo.
 - **Svelte 5:** runes (`$props()`, `$state`, `$derived`, `$effect`). Eventos como atributo (`onclick`), não `on:click`. Nada de `export let`, `createEventDispatcher` ou stores para estado local. `lang="ts"` só com recursos de tipo, sem `enum`; o projeto não tem `svelte.config.js`. O `astro check` não confere tipos dentro do `.svelte`; quem confere é o `pnpm check:svelte`, que roda depois do `astro check` porque precisa do `.astro/types.d.ts`. O `astro-island` tem `display: contents` e não tem caixa: em teste, role até a figura ou meça a figura, nunca o island.
-- **D3 v7:** módulos avulsos, nunca o pacote `d3`, e o DOM é do Svelte (SPEC §8, `src/components/viz/CLAUDE.md`). Nenhum `d3-*` está instalado hoje; o primeiro entra pela lista da SPEC §9.
-- **Cloudflare:** o site roda em **Workers com Static Assets**. Não é Pages: nada de `wrangler pages deploy` nem `@astrojs/cloudflare` (o site é estático, sem adapter). O `.dev.vars` está no `.gitignore`. `VOTES_WRITE` nunca entra no nível de cima do `wrangler.jsonc`: no `wrangler dev`, o custom domain reescreve o pedido local para `http://pedroknoll.com`, e só `VOTES_WRITE=local` aceita essa escrita. Comando do Wrangler que publica ou migra pede o alvo: `--env=""` para a produção, `--env preview` para o preview. O Worker de `/api/*`, o preview (`env.preview`), os tokens e o `VOTE_IP_SALT` estão na SPEC §10 e no ADR-04.
-- **Modo inline:** fora do projeto; não instale `@marimo-team/mdx-marimo`.
-- **marimo:** o caderno roda no molab, e o que ele aceita (a versão, os dados com `mo.notebook_dir()`, o `css_file`, o branch com `/`, os pacotes no `/wasm`, o ruff dos cadernos) está no `src/components/marimo/CLAUDE.md`. O marimo do grupo `dev` (`uv.lock`) é o 0.25.2, a versão do molab em 16/11/2026: o `marimo check` local confere o que o leitor roda. Sem arquivo, o `marimo check` varre a pasta atual e reprova o `data/build.py`; um caminho que não existe passa com 0 e sem aviso; no zsh, um glob sem caderno aborta o comando.
-
-
+- **marimo:** o do grupo `dev` (`uv.lock`) é o 0.25.2, a versão do molab em 16/11/2026: o `marimo check` local confere o que o leitor roda.
 
 ## Pare e pergunte
 
@@ -99,8 +79,6 @@ Não faça sem pedido explícito:
 
 O `.claude/settings.json` nega o que dá para casar desta lista: force-push, push para `main`, deploy de produção pelo Wrangler, editar `dist/`, o `data.lock` e as saídas JSON e CSV em `data/`. A negação pega o comando que o agente costuma escrever, e não toda forma de fazer o mesmo (outra ordem de flags, um script); por isso a lista fica.
 
-
-
 ## Definition of Done
 
 Todas as trilhas:
@@ -115,7 +93,7 @@ Post, além disso:
 Tarefa leve, além do comum:
 
 - [ ] Requisitos citados no PR e na mensagem de commit.
-- [ ] `ROADMAP.md`: a linha da tarefa apagada, e o que a próxima precisa saber no CLAUDE.md ou na SPEC.
+- [ ] `ROADMAP.md`: a linha da tarefa apagada, e o que a próxima precisa saber no CLAUDE.md, numa regra de `.claude/rules/`, numa skill ou na SPEC.
 
 Tarefa completa, além da leve:
 
