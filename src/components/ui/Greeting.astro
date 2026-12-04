@@ -1,7 +1,6 @@
 ---
 import { getImage } from "astro:assets";
 import Aceno from "~/assets/brand/icones/aceno.svg";
-import Rss from "~/assets/brand/icones/icone-rss.svg";
 import { site } from "~/site.config";
 
 const linkClass =
@@ -39,16 +38,7 @@ const photo = await getImage({ src: site.author.avatar, width: 176 });
     Aqui documento meus aprendizados e experimentos sobre Inteligência
     Artificial.
   </p>
-  <p class="mt-6">
-    <a
-      class="inline-flex min-h-11 items-center gap-2.5 rounded-md border border-ink px-5 font-mono text-sm font-normal text-ink no-underline underline-offset-3 hover:underline focus-visible:underline"
-      href="/rss.xml"
-    >
-      <Rss aria-hidden="true" width={12} height={12} class="size-3 shrink-0" />
-      Assinar via RSS
-    </a>
-  </p>
-  <ul aria-label="Links do autor" class="mt-3 flex flex-wrap gap-x-6">
+  <ul aria-label="Links do autor" class="mt-4 flex flex-wrap gap-x-6">
     <li>
       <a class={linkClass} href={site.author.github}>
         GitHub
@@ -58,6 +48,12 @@ const photo = await getImage({ src: site.author.avatar, width: 176 });
     <li>
       <a class={linkClass} href={site.author.linkedin}>
         LinkedIn
+        <span aria-hidden="true">↗</span>
+      </a>
+    </li>
+    <li>
+      <a class={linkClass} href={site.author.youtube}>
+        YouTube
         <span aria-hidden="true">↗</span>
       </a>
     </li>

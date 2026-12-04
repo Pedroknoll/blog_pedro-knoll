@@ -4,6 +4,7 @@ import { fixtureMd, fixtureMdx } from "./fixtures";
 import {
   authorGithub,
   authorLinkedin,
+  authorYoutube,
   homeGreeting,
   siteTitle,
 } from "./site-literals";
@@ -96,15 +97,17 @@ test.describe("lateral da home [RF-01]", () => {
     const links = authorLinks.getByRole("link");
     await expect(links.nth(0)).toHaveAccessibleName("GitHub");
     await expect(links.nth(1)).toHaveAccessibleName("LinkedIn");
+    await expect(links.nth(2)).toHaveAccessibleName("YouTube");
     const arrows = await links.evaluateAll((nodes) =>
       nodes.map(
         (node) =>
           node.querySelector('[aria-hidden="true"]')?.textContent?.trim() ?? "",
       ),
     );
-    expect(arrows).toEqual(["↗", "↗"]);
+    expect(arrows).toEqual(["↗", "↗", "↗"]);
     await expect(links.nth(0)).toHaveAttribute("href", authorGithub);
     await expect(links.nth(1)).toHaveAttribute("href", authorLinkedin);
+    await expect(links.nth(2)).toHaveAttribute("href", authorYoutube);
     await expect(authorLinks.locator('a[href="/rss.xml"]')).toHaveCount(0);
 
     const mono = await variableFamily(page, "--font-plex-mono");
@@ -133,68 +136,6 @@ test.describe("lateral da home [RF-01]", () => {
       expect(height).toBeGreaterThanOrEqual(44);
       expect(await link.getAttribute("target")).toBeNull();
     }
-  });
-
-  test("H12 Assinar via RSS com contorno", async ({ page }) => {
-    await open(page, "/", 1280);
-    const main = page.getByRole("main");
-    const rss = main.getByRole("link", {
-      name: "Assinar via RSS",
-      exact: true,
-    });
-    await expect(rss).toHaveCount(1);
-    await expect(rss).toHaveAttribute("href", "/rss.xml");
-    expect(await rss.getAttribute("target")).toBeNull();
-    const rssBox = await rss.boundingBox();
-    const listBox = await authorList(page).boundingBox();
-    expect(
-      rssBox && listBox ? rssBox.y + rssBox.height : NaN,
-    ).toBeLessThanOrEqual(listBox?.y ?? NaN);
-
-    const mono = await variableFamily(page, "--font-plex-mono");
-    for (const width of [1280, 360] as const) {
-      await page.setViewportSize({ width, height: 800 });
-      const measured = await rss.evaluate((node) => {
-        const style = getComputedStyle(node);
-        const probe = document.createElement("span");
-        probe.style.color = "var(--color-ink)";
-        document.body.append(probe);
-        const ink = getComputedStyle(probe).color;
-        probe.remove();
-        return {
-          family: style.fontFamily,
-          weight: style.fontWeight,
-          color: style.color,
-          borderWidth: style.borderTopWidth,
-          borderStyle: style.borderTopStyle,
-          borderColor: style.borderTopColor,
-          background: style.backgroundColor,
-          radius: style.borderTopLeftRadius,
-          height: node.getBoundingClientRect().height,
-          decoration: style.textDecorationLine,
-          ink,
-        };
-      });
-      const where = String(width);
-      expect.soft(firstFamily(measured.family), where).toBe(mono);
-      expect.soft(measured.weight, where).toBe("400");
-      expect.soft(measured.color, where).toBe(measured.ink);
-      expect.soft(measured.borderWidth, where).toBe("1px");
-      expect.soft(measured.borderStyle, where).toBe("solid");
-      expect.soft(measured.borderColor, where).toBe(measured.ink);
-      expect.soft(measured.background, where).toBe("rgba(0, 0, 0, 0)");
-      expect.soft(measured.radius, where).toBe("6px");
-      expect.soft(measured.height, where).toBeGreaterThanOrEqual(44);
-      expect.soft(measured.decoration, where).toBe("none");
-    }
-    const icon = rss.locator("svg");
-    await expect(icon).toHaveCount(1);
-    await expect(icon).toHaveAttribute("aria-hidden", "true");
-    const iconBox = await icon.boundingBox();
-    expect(iconBox?.width).toBe(12);
-    expect(iconBox?.height).toBe(12);
-    await rss.hover();
-    await expect(rss).toHaveCSS("text-decoration-line", "underline");
   });
 
   test("H2 artigos sem saudação", async ({ page }) => {
