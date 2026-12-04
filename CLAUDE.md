@@ -5,7 +5,7 @@ Blog técnico estático no estilo do Hugging Face Blog: Astro 7 gera o HTML, a C
 - **O quê:** `[specs/SPEC.md](specs/SPEC.md)` é a fonte de verdade. Requisitos têm IDs (`RF-xx`, `RNF-xx`, `ADR-xx`).
 - **Identidade:** `[specs/BRAND.md](specs/BRAND.md)`, só a seção citada pela tarefa. Se a marca e a SPEC discordarem no comportamento, seguir a SPEC e avisar.
 - **Em que ordem:** `[specs/ROADMAP.md](specs/ROADMAP.md)` tem a fila das tarefas abertas (`T-xx`), com as dependências e o status.
-- **Este arquivo:** como trabalhar no repositório. Pastas com regras próprias têm um `CLAUDE.md` aninhado, que complementa este e prevalece no que for mais específico. As regras de uma área ficam em `.claude/rules/` e carregam quando o agente abre um arquivo do `paths:` delas.
+- **Este arquivo:** como trabalhar no repositório. Pastas com regras próprias têm um `CLAUDE.md` aninhado, que complementa este e prevalece no que for mais específico. As regras de uma área ficam em `.claude/rules/` e carregam quando o agente abre um arquivo do `paths:` delas. As permissões e a atribuição de commit e PR ficam no `.claude/settings.json`.
 
 
 
@@ -17,21 +17,11 @@ Toda mudança entra por uma de três trilhas. Na dúvida, a completa.
 | --- | --- | --- | --- | --- |
 | **Post** | Só arquivos dentro de `src/content/posts/<slug>/` | `post/<slug>` | CI verde e preview olhado a 360 px e no desktop | Não entra: sem ID |
 | **Tarefa leve** | Docs, dependência da lista da SPEC §9, correção sem mudança de comportamento | `t-XX-descricao-curta` | CI verde; plano de uma linha e a saída que prova, no PR | A linha da tarefa sai; o que a próxima precisa saber entra no CLAUDE.md ou na SPEC |
-| **Tarefa completa** | Comportamento novo (RF ou RNF), infraestrutura, budget, CSP, schema | `t-XX-descricao-curta` | Os passos abaixo | A linha da tarefa sai; o que a próxima precisa saber entra no CLAUDE.md ou na SPEC |
+| **Tarefa completa** | Comportamento novo (RF ou RNF), infraestrutura, budget, CSP, schema | `t-XX-descricao-curta` | Os passos da skill `/tarefa` | A linha da tarefa sai; o que a próxima precisa saber entra no CLAUDE.md ou na SPEC |
 
 Um post que precisa mudar algo fora da pasta dele não é post: a mudança vira tarefa, e o post espera (RNF-14). As pastas `fixture-*` de `src/content/posts/` são fixtures de teste, não posts: mudar uma é tarefa. O detalhe de uma tarefa (o que foi medido, tentado e descartado) fica na descrição do PR; o que a próxima tarefa precisa saber e não está óbvio no código vai para o CLAUDE.md ou para a SPEC.
 
-## Como trabalhar uma tarefa completa
-
-1. Leia a linha da tarefa no `ROADMAP.md`. O histórico de uma tarefa fechada está no PR dela, e não no repositório.
-2. Leia só as seções da SPEC ligadas aos requisitos citados. Não leia a spec inteira por hábito. Se a tarefa citar o BRAND, leia só essa seção.
-3. **Antes de editar código**, apresente um plano curto e espere confirmação: arquivos a criar ou mudar, o que fica fora, como vai provar. O mesmo plano vai para a descrição do PR.
-4. Testes primeiro, nas tarefas que entregam comportamento (RF ou RNF). Tire o `test.fixme` dos cenários da tarefa, ou escreva os testes a partir dos critérios de aceite da SPEC §3, §4 e §11. **Rode-os e mostre que falham antes de implementar**: um teste que já passa sem o código não prova nada.
-  - Exceções: um spike prova com um doc em `specs/spikes/`; uma tarefa de infraestrutura prova com o comando ou o pipeline rodando e com a saída colada no PR. Não invente testes artificiais para elas.
-5. Implemente até os testes e os gates ficarem verdes.
-6. Feche: a linha da tarefa sai do `ROADMAP.md` (item 3 do "Como usar" dele), e o que a próxima tarefa precisa saber entra no CLAUDE.md ou na SPEC; `SPEC.md` atualizado se o comportamento mudou, no requisito e na seção, sem parágrafo de revisão no topo (a revisão fica no PR); tudo no mesmo PR.
-
-Uma tarefa = um PR, num branch `t-XX-descricao-curta`. Trabalho descoberto no caminho vira tarefa nova no roadmap, não escopo extra. Na tarefa leve, o passo 3 vira uma linha de plano na descrição do PR, e os passos 4 e 5 viram o CI verde.
+Para abrir, planejar e fechar uma tarefa do ROADMAP, a skill `/tarefa` traz os passos.
 
 ## Comandos
 
@@ -53,8 +43,6 @@ Uma tarefa = um PR, num branch `t-XX-descricao-curta`. Trabalho descoberto no ca
 | Figuras no `dist/`     | `pnpm check:svg` (depois do build; no de teste, `node scripts/check-svg.mjs dist-fixtures`; reprova tag que fecha o `svg`) |
 | Tempo até a math      | `node scripts/measure-katex-fonts.mjs dist-fixtures /blog/fixture-formulas/` (depois do build; Slow 4G aplicado, mediana de 5; fora do CI, para a tarefa que medir um arquivo do KaTeX a mais) |
 
-
-Sempre `pnpm`, nunca `npm` ou `yarn`. Sempre `uv run`, nunca `python` ou `pip` direto.
 
 ## Convenções
 
@@ -109,6 +97,8 @@ Não faça sem pedido explícito:
 - Editar à mão `dist/`, o `data.lock` ou as saídas em `data/` de um post: são gerados. As entradas em `data/raw/` e o `data/build.py` são do autor.
 - Dar push direto em `main` ou force-push.
 
+O `.claude/settings.json` nega o que dá para casar desta lista: force-push, push para `main`, deploy de produção pelo Wrangler, editar `dist/`, o `data.lock` e as saídas JSON e CSV em `data/`. A negação pega o comando que o agente costuma escrever, e não toda forma de fazer o mesmo (outra ordem de flags, um script); por isso a lista fica.
+
 
 
 ## Definition of Done
@@ -116,7 +106,7 @@ Não faça sem pedido explícito:
 Todas as trilhas:
 
 - [ ] Lint, tipos, testes e budgets verdes no CI.
-- [ ] Preview revisado em mobile (360 px) e desktop.
+- [ ] Preview revisado em mobile (360 px) e desktop, menos na tarefa leve só de docs.
 
 Post, além disso:
 
