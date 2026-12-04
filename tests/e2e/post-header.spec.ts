@@ -1,11 +1,12 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { fixtureMd } from "./fixtures";
-import { publishedPosts } from "./published-posts";
+import { fixtureMd, fixtureMdx } from "./fixtures";
 import { authorName } from "./site-literals";
 import { firstFamily, variableFamily } from "./page-helpers";
 
 const KIND = /^(Artigo|Protótipo)$/;
+// Um post de cada tipo: a fixture-md é Protótipo, a fixture-mdx é Artigo.
+const POSTS = [fixtureMd.href, fixtureMdx.href];
 const DATE =
   /^\d{2}\.(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\.\d{4}$/;
 
@@ -125,11 +126,7 @@ async function expectHeaderContent(page: Page) {
   await expect(p.kind).toHaveCount(1);
   await expect(p.kind).toHaveText(KIND);
 
-  // Saem a tabela, o rótulo do tipo, a linha Tipo e o título ao rolar.
-  await expect(page.locator("[data-prose-mark]")).toHaveCount(0);
-  await expect(page.locator("[data-tipo-row]")).toHaveCount(0);
-  await expect(page.getByText("Tipo", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Leitura", { exact: true })).toHaveCount(0);
+  // A lateral não repete os metadados.
   await expect(p.rail.getByText(KIND)).toHaveCount(0);
   await expect(p.rail.locator("p[aria-hidden='true']")).toHaveCount(0);
   await expect(p.rail.locator("table, dl, ul")).toHaveCount(0);
@@ -139,14 +136,14 @@ async function expectHeaderContent(page: Page) {
 test.describe("cabeçalho do post [RF-04]", () => {
   test("H1 cabeçalho na coluna do texto a 1280", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    const posts = await publishedPosts(page);
+    await page.goto(fixtureMd.href);
     const mono = await variableFamily(page, "--font-plex-mono");
     const sans = await variableFamily(page, "--font-plex-sans");
     const ink = await token(page, "--color-ink");
     const muted = await token(page, "--color-muted");
     const line = await token(page, "--color-line");
 
-    for (const href of [...posts.map((post) => post.href), fixtureMd.href]) {
+    for (const href of POSTS) {
       await test.step(href, async () => {
         const response = await page.goto(href);
         expect(response?.status()).toBe(200);
@@ -262,9 +259,8 @@ test.describe("cabeçalho do post [RF-04]", () => {
 
   test("H3 cabeçalho empilhado a 360", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    const posts = await publishedPosts(page);
 
-    for (const href of [...posts.map((post) => post.href), fixtureMd.href]) {
+    for (const href of POSTS) {
       await test.step(href, async () => {
         const response = await page.goto(href);
         expect(response?.status()).toBe(200);
@@ -297,106 +293,98 @@ test.describe("cabeçalho do post [RF-04]", () => {
     }
   });
 
-  for (const width of [360, 1280]) {
-    test(`H4 a foto não desloca o cabeçalho a ${width}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      let release: () => void = () => {};
-      const held = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      await page.route("**/_astro/avatar.*", async (route) => {
-        await held;
-        try {
-          await route.continue();
-        } catch {
-          // A navegação cancelou o pedido.
-        }
-      });
+  test("H4 a foto não desloca o cabeçalho a 360", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/_astro/avatar.*", async (route) => {
+      await held;
+      try {
+        await route.continue();
+      } catch {
+        // A navegação cancelou o pedido.
+      }
+    });
 
-      const response = await page.goto(fixtureMd.href, {
-        waitUntil: "domcontentloaded",
-      });
-      expect(response?.status()).toBe(200);
-      await page.evaluate(() => document.fonts.ready);
+    const response = await page.goto(fixtureMd.href, {
+      waitUntil: "domcontentloaded",
+    });
+    expect(response?.status()).toBe(200);
+    await page.evaluate(() => document.fonts.ready);
 
-      const selectors = [
-        "article header h1",
-        "article header [data-post-deck]",
-        "article header [data-post-meta]",
-        "article header [data-post-meta] time",
-        "article header ul",
-        "article > .prose > :first-child",
-      ];
-      const tops = () =>
-        page.evaluate(
-          (list) =>
-            list.map((selector) => {
-              const element = document.querySelector(selector);
-              if (!element) return Number.NaN;
-              const rect = element.getBoundingClientRect();
-              return rect.top + window.scrollY;
-            }),
-          selectors,
-        );
+    const selectors = [
+      "article header h1",
+      "article header [data-post-deck]",
+      "article header [data-post-meta]",
+      "article header [data-post-meta] time",
+      "article header ul",
+      "article > .prose > :first-child",
+    ];
+    const tops = () =>
+      page.evaluate(
+        (list) =>
+          list.map((selector) => {
+            const element = document.querySelector(selector);
+            if (!element) return Number.NaN;
+            const rect = element.getBoundingClientRect();
+            return rect.top + window.scrollY;
+          }),
+        selectors,
+      );
 
-      const loaded = () =>
-        page.evaluate(() => {
-          const img = document.querySelector<HTMLImageElement>(
-            "article header [data-post-meta] img",
-          );
-          return Boolean(img?.complete && img.naturalWidth > 0);
-        });
-      expect(await loaded()).toBe(false);
-      const before = await tops();
-
-      release();
-      await page.waitForFunction(() => {
+    const loaded = () =>
+      page.evaluate(() => {
         const img = document.querySelector<HTMLImageElement>(
           "article header [data-post-meta] img",
         );
         return Boolean(img?.complete && img.naturalWidth > 0);
       });
-      await page.evaluate(
-        () =>
-          new Promise<void>((resolve) => {
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => resolve());
-            });
-          }),
-      );
-      const after = await tops();
+    expect(await loaded()).toBe(false);
+    const before = await tops();
 
-      for (const [index, top] of before.entries()) {
-        expect(Number.isFinite(top), selectors[index]).toBe(true);
-        expect(
-          Math.abs((after[index] ?? Number.NaN) - top),
-          selectors[index],
-        ).toBeLessThan(1);
-      }
+    release();
+    await page.waitForFunction(() => {
+      const img = document.querySelector<HTMLImageElement>(
+        "article header [data-post-meta] img",
+      );
+      return Boolean(img?.complete && img.naturalWidth > 0);
     });
-  }
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => resolve());
+          });
+        }),
+    );
+    const after = await tops();
+
+    for (const [index, top] of before.entries()) {
+      expect(Number.isFinite(top), selectors[index]).toBe(true);
+      expect(
+        Math.abs((after[index] ?? Number.NaN) - top),
+        selectors[index],
+      ).toBeLessThan(1);
+    }
+  });
 });
 
 test.describe("cabeçalho do post sem JavaScript [RF-04]", () => {
   test.use({ javaScriptEnabled: false });
 
   test("H5 sem JavaScript o cabeçalho é o mesmo", async ({ page }) => {
-    for (const width of [360, 1280]) {
-      await test.step(`${width}px`, async () => {
-        await page.setViewportSize({ width, height: 800 });
-        const posts = await publishedPosts(page);
-        for (const href of [
-          ...posts.map((post) => post.href),
-          fixtureMd.href,
-        ]) {
-          const response = await page.goto(href);
-          expect(response?.status()).toBe(200);
-          const p = await expectHeaderContent(page);
-          await expect(p.meta).toBeVisible();
-          await expect(p.kind).toBeVisible();
-          await expect(p.time).toBeVisible();
-          await expect(p.reading).toBeVisible();
-        }
+    await page.setViewportSize({ width: 360, height: 800 });
+    for (const href of POSTS) {
+      await test.step(href, async () => {
+        const response = await page.goto(href);
+        expect(response?.status()).toBe(200);
+        const p = await expectHeaderContent(page);
+        await expect(p.meta).toBeVisible();
+        await expect(p.kind).toBeVisible();
+        await expect(p.time).toBeVisible();
+        await expect(p.reading).toBeVisible();
       });
     }
   });

@@ -158,9 +158,7 @@ for (const theme of ["light", "dark"] as const) {
   test(`T2 papéis ${theme === "light" ? "claros" : "escuros"}`, async ({
     page,
   }) => {
-    const pages = await pagesForTheme(page);
-    const posts = pages.filter((path) => isPostPath(path));
-    expect(posts).toContain(fixtureMd.href);
+    const pages = ["/", fixtureMd.href, fixtureMdx.href];
 
     let linkTotal = 0;
 

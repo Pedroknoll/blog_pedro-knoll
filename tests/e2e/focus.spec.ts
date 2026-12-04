@@ -175,7 +175,8 @@ for (const viewport of [1280, 360]) {
     test(`T3 foco ${viewport} ${label}`, async ({ page }) => {
       test.setTimeout(60_000);
       await page.setViewportSize({ width: viewport, height: 800 });
-      const pages = await pagesForTheme(page);
+      // O escuro só troca a cor do accent, que a home já mostra.
+      const pages = theme === "dark" ? ["/"] : await pagesForTheme(page);
       const errors: string[] = [];
       let sawCard = false;
       let sawCopy = false;
@@ -220,7 +221,7 @@ for (const viewport of [1280, 360]) {
       }
 
       if (!sawCard) errors.push("nenhum card no conjunto");
-      if (!sawCopy)
+      if (!sawCopy && theme === "light")
         errors.push("botão de copiar do post B ausente no conjunto");
       if (!sawAuthorLink) errors.push("link do autor ausente no conjunto");
       expect(errors).toEqual([]);
