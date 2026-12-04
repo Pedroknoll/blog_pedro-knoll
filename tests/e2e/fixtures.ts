@@ -10,8 +10,6 @@ export const fixtureMd = fixture("fixture-md", {
   title: "Fixture de Markdown",
   description:
     "Post de prova em Markdown, com títulos aninhados, código, fórmula, citações e apêndice.",
-  published: "02.jan.2000",
-  updated: "09.jan.2000",
   // chave-a é video e chave-b é paper: o grupo Papers vem antes, e a ordem
   // dos números inverte a do frontmatter (T-117).
   keys: ["chave-b", "chave-a"],
@@ -28,7 +26,6 @@ export const fixtureMd = fixture("fixture-md", {
 
 export const fixtureMdx = fixture("fixture-mdx", {
   title: "Fixture de MDX",
-  published: "03.jan.2000",
   // Na ordem dos grupos: Modelos, Papers, Textos. O gpt2 não tem marcador no
   // texto (citação indireta, T-117).
   keys: ["gpt2", "distill-multimodal", "astro-unified"],
@@ -40,13 +37,10 @@ export const fixtureMdx = fixture("fixture-mdx", {
 
 export const fixtureSemTitulos = fixture("fixture-sem-titulos", {
   title: "Fixture sem títulos",
-  published: "01.jan.2099",
-  keys: [],
 } as const);
 
 export const fixtureFormulas = fixture("fixture-formulas", {
   title: "Fixture de fórmulas",
-  published: "04.jan.2000",
   inline: 33,
   display: 10,
   katex: [

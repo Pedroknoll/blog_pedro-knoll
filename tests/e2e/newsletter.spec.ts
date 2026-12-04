@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { policyOf, readCspViolations, serveDocument, watchCsp } from "./csp";
 import { fixtureMdx } from "./fixtures";
 import { blockGiscus } from "./giscus";
+import { tokenColor } from "./page-helpers";
 import {
   newsletterAction,
   newsletterButton,
@@ -210,16 +211,10 @@ for (const pathname of PAGES) {
         await expect(block.getByText(newsletterTitle)).toHaveCount(0);
         await expect(block.locator("form, ul")).toHaveCount(0);
         await expect(block).not.toHaveClass(/palette-inverse/);
-        const colors = await block.evaluate((element) => {
-          const root = getComputedStyle(document.documentElement);
-          const probe = document.createElement("span");
-          probe.style.color = root.getPropertyValue("--color-success");
-          document.body.append(probe);
-          const success = getComputedStyle(probe).color;
-          probe.remove();
-          return { border: getComputedStyle(element).borderTopColor, success };
-        });
-        expect(colors.border).toBe(colors.success);
+        await expect(block).toHaveCSS(
+          "border-top-color",
+          await tokenColor(page, "--color-success"),
+        );
         expect(new URL(page.url()).pathname).toBe(pathname);
         expect(documents).toBe(0);
         expect(kit).toEqual([

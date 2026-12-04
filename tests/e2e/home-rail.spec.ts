@@ -7,7 +7,7 @@ import {
   authorYoutube,
   siteTitle,
 } from "./site-literals";
-import { firstFamily, open, variableFamily } from "./page-helpers";
+import { firstFamily, open, tokenColor, variableFamily } from "./page-helpers";
 
 type Rail = {
   columnWidth: number;
@@ -106,14 +106,7 @@ test.describe("lateral da home [RF-01]", () => {
     await expect(authorLinks.locator('a[href="/rss.xml"]')).toHaveCount(0);
 
     const mono = await variableFamily(page, "--font-plex-mono");
-    const ink = await page.evaluate(() => {
-      const probe = document.createElement("span");
-      probe.style.color = "var(--color-ink)";
-      document.body.append(probe);
-      const color = getComputedStyle(probe).color;
-      probe.remove();
-      return color;
-    });
+    const ink = await tokenColor(page, "--color-ink");
     const count = await links.count();
     for (let index = 0; index < count; index += 1) {
       const link = links.nth(index);
