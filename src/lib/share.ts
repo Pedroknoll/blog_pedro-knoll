@@ -1,4 +1,4 @@
-// Compartilhar no fim do post (RF-23, T-130, BRAND §9.14): links com o título
+// Compartilhar no fim do post (RF-23, T-130): links com o título
 // e a URL do post, sem script de terceiro.
 
 export interface ShareLink {

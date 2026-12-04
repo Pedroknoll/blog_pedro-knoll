@@ -69,7 +69,7 @@
   /*
    * Paleta do tema oposto (card da newsletter, T-116): no claro, as cores do
    * escuro, e vice-versa. Troca só os neutros; o accent é o da página, para o
-   * foco seguir a §9.10 da BRAND.
+   * foco seguir os Elementos comuns da SPEC §3.
    */
   .palette-inverse {
     --color-surface: #0e2236;
@@ -291,7 +291,7 @@
 }
 
 /*
- * Bloco de voto e compartilhar da lateral (RF-23, T-130, BRAND §9.14). Com
+ * Bloco de voto e compartilhar da lateral (RF-23, T-130). Com
  * JavaScript, nasce escondido e aparece quando o script marca `data-shown`
  * (o filete do cabeçalho saiu da tela): fade e deslize de 8 px, só opacity e
  * transform. Escondido, `visibility: hidden` o tira do foco e do clique sem

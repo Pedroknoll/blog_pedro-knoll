@@ -97,9 +97,7 @@ test("teto de 1.000 nós por figura [RF-09]", async ({ page }) => {
   expect(found).toBeGreaterThan(0);
 });
 
-test("figura sem accent dentro do svg [RF-09, BRAND §9.8]", async ({
-  page,
-}) => {
+test("figura sem accent dentro do svg [RF-09]", async ({ page }) => {
   // T-76: accent (prússia) só nos controles; o destaque da figura é highlight.
   const posts = await publishedPosts(page);
   let found = 0;

@@ -83,7 +83,7 @@ async function expectIslandFigure(
   await expect(details.locator("table th")).toHaveText([...spec.columns]);
   await expect(details.locator("table td")).toHaveText(spec.rows.flat());
 
-  // BRAND §9.8 (T-76): accent só no controle, nunca dentro do svg da figura.
+  // SPEC §8, "Forma" (T-76): accent só no controle, nunca dentro do svg da figura.
   await expect(img.locator('[class*="-accent"]')).toHaveCount(0);
   await expect(img.locator("[data-highlight]")).toHaveCount(1);
   if (kind === "cells") {

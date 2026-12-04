@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   await blockGiscus(page);
 });
 
-// Bloco de voto e compartilhar (RF-23, T-130, BRAND §9.14) na `fixture-mdx`
+// Bloco de voto e compartilhar (RF-23, T-130) na `fixture-mdx`
 // (4 h2, com índice) e na `fixture-sem-titulos` (sem índice).
 
 // Chrome conta o ponto se ele muda pelo menos 3 px (https://wicg.github.io/layout-instability).

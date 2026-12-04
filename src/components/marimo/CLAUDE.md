@@ -1,6 +1,6 @@
 # Agent — src/components/marimo/
 
-Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fontes: SPEC §7 (cadernos marimo), seções 9.6, 9.7 e 10 do BRAND e o spike `specs/spikes/T-97-molab.md`. Em conflito de comportamento, vale a SPEC.
+Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fontes: SPEC §7 (cadernos marimo), SPEC RF-08 (o botão) e o spike `specs/spikes/T-97-molab.md`. Em conflito de comportamento, vale a SPEC.
 
 ## O componente
 
@@ -16,13 +16,13 @@ Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fonte
 - Faixa com filete em cima e embaixo (`border-y border-line`) e fundo `sheet` (BRAND §4, a faixa do caderno): o texto à esquerda e o botão à direita; numa tela estreita, o botão desce para baixo do texto.
 - Sem `gpu`: "Este caderno roda no navegador. Mude os parâmetros e anote o que acontecer." e o botão **Abrir no marimo**, fundo tinta e texto papel (`bg-ink text-surface`).
 - Com `gpu`: "Este caderno roda num servidor com GPU. Para rodar, é preciso uma conta no molab; a GPU se escolhe no painel Compute." e o botão **Abrir com GPU**, com borda tinta (`border border-ink text-ink`).
-- Botões em IBM Plex Mono 12,5 px, cantos retos e 44 px de altura, com sublinhado no hover e no foco, como o link da página 404 (BRAND §9.11). O foco é o global (BRAND §9.10).
+- Botões em IBM Plex Mono 12,5 px, cantos retos e 44 px de altura, com sublinhado no hover e no foco, como o link com cara de botão; o foco é o global (SPEC §3, Elementos comuns).
 
 ## O caderno
 
 - O `.py` fica em `notebooks/` na pasta do post, com as dependências no bloco PEP 723 dele. O blog não exporta nem hospeda caderno.
 - O molab lê o arquivo do GitHub: o repositório segue público, e o caderno só existe para o molab depois do push, no commit do link. O molab não guarda cópia: o link de um branch apagado quebra na hora.
-- Primeira célula: cabeçalho renderizado com a assinatura e o título, sem fólio (BRAND §9.7). Parâmetros como controles do marimo (`mo.ui.slider` etc.), não como constantes soltas.
+- Primeira célula: cabeçalho renderizado com a assinatura e o título, sem fólio (SPEC §7, item 4). Parâmetros como controles do marimo (`mo.ui.slider` etc.), não como constantes soltas.
 - Dados na pasta do caderno, lidos com `mo.notebook_dir()` ou pelo caminho relativo; `mo.notebook_location()` não lê no `/wasm`.
 - Sem `pk.css` e sem `css_file`: o molab não aplica o CSS do caderno em nenhum dos modos. O caderno fica com o estilo do molab, e a marca entra pelo cabeçalho da primeira célula.
 - No navegador (`/wasm`), só pacotes com wheel WebAssembly; `torch` e treino pesado vão com `gpu`. O molab roda a versão do marimo dele (Armadilhas de versão, no `CLAUDE.md` da raiz).
@@ -32,6 +32,6 @@ Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fonte
 
 ## O caderno de prova
 
-- `src/content/posts/fixture-mdx/notebooks/prova.py`: sem dados, só o `marimo` no PEP 723, com o cabeçalho da BRAND §9.7 e um `mo.ui.slider`. A `fixture-mdx` o chama no fim, fora do primeiro viewport, duas vezes: sem e com `gpu`. A sessão dele está em `notebooks/__marimo__/session/prova.py.json`: a prévia estática do molab mostra as saídas.
+- `src/content/posts/fixture-mdx/notebooks/prova.py`: sem dados, só o `marimo` no PEP 723, com o cabeçalho da SPEC §7 (item 4) e um `mo.ui.slider`. A `fixture-mdx` o chama no fim, fora do primeiro viewport, duas vezes: sem e com `gpu`. A sessão dele está em `notebooks/__marimo__/session/prova.py.json`: a prévia estática do molab mostra as saídas.
 - Os cenários do caderno da SPEC §11 rodam nele (`tests/e2e/spec-11.spec.ts`, grupo "Caderno no molab"), no build de teste, com a ref `main`. O "caderno inexistente" é o teste unitário "quebra o build com caderno inexistente" (`tests/unit/notebook.test.ts`).
 - O botão fica fora da prosa (`not-prose`): o T2 de `tests/e2e/theme.spec.ts` exige `accent` só dos links da prosa e confere as cores dos dois botões na `fixture-mdx`.

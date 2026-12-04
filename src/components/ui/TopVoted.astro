@@ -49,7 +49,7 @@ const placeholder = {
   }
 
   // O tempo do item empilhado: `11 minutos` visível, "de leitura" só no
-  // texto para leitor de tela e no `title` (BRAND §9.2, T-131).
+  // texto para leitor de tela e no `title` (SPEC §3, Elementos comuns; T-131).
   function writeReading(root: ParentNode, text: RankItemText) {
     const line = root.querySelector<HTMLElement>("[data-reading]");
     if (!line) return;

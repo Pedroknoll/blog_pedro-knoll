@@ -1,6 +1,6 @@
 import { KIND_LABELS, type Kind } from "./kind";
 
-// Imagem OG do post sem capa (RF-16, BRAND §11). Aqui só a parte pura; o
+// Imagem OG do post sem capa (RF-16). Aqui só a parte pura; o
 // desenho com o sharp fica em og-image.ts.
 
 export const OG_WIDTH = 1200;

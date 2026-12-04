@@ -1,4 +1,4 @@
-// Bloco de voto e compartilhar (RF-23, T-130, BRAND §9.14). O bloco da
+// Bloco de voto e compartilhar (RF-23, T-130). O bloco da
 // lateral aparece quando o filete do cabeçalho sai da tela ou quando o fim do
 // texto entra nela, por um IntersectionObserver, sem ouvir o scroll; o CSS
 // faz o resto (só opacity e transform). O botão Copiar link só existe com

@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   await blockGiscus(page);
 });
 
-// Índice do post (RF-26, T-129, BRAND §9.3). Os cenários da §11 na
+// Índice do post (RF-26, T-129). Os cenários da §11 na
 // `fixture-mdx` (4 h2) e na `fixture-sem-titulos` (nenhum h2).
 
 // Chrome conta o ponto se ele muda pelo menos 3 px (https://wicg.github.io/layout-instability).

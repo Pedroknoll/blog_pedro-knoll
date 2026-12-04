@@ -1,4 +1,4 @@
-// Envio da newsletter em segundo plano (RF-24, T-138, BRAND §9.14). Com
+// Envio da newsletter em segundo plano (RF-24, T-138). Com
 // JavaScript, o submit do form vai ao Kit por fetch, sem credencial, e, no
 // sucesso, a mensagem do `<template>` do próprio card ocupa o card inteiro,
 // na cor de sucesso: nada da resposta do Kit entra no DOM. Fora do sucesso

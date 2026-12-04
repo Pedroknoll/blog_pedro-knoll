@@ -20,7 +20,7 @@ test("página Comece aqui [RF-14]", async ({ page }) => {
     expect(href).toMatch(/^\/blog\/[a-z0-9-]+\/$|^https:\/\//);
   }
 
-  // Item de post: o de Recentes da home (BRAND §9.15, T-131), sem votos e
+  // Item de post: o de Recentes da home (SPEC RF-14, T-131), sem votos e
   // sem descrição.
   const posts = items.filter({ has: page.locator('a[href^="/blog/"]') });
   const postCount = await posts.count();

@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
   await blockGiscus(page);
 });
 
-// Posts relacionados pelas tags (RF-18, T-26, BRAND §9.14). As fixtures têm
+// Posts relacionados pelas tags (RF-18, T-26). As fixtures têm
 // só a tag `fixture` em comum: a ordem é a da data, a mais recente primeiro.
 // A contagem de tags em comum e a ausência da seção estão no Vitest
 // (`tests/unit/related.test.ts`).

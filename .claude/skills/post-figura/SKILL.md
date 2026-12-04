@@ -45,7 +45,7 @@ const { number } = Astro.props;
 
 No modo island o `Figure` não leva `title`, `summary`, `name`, `width` nem `height`: isso fica no `.svelte`. Sem `client:load` e sem `client:only`. Sem `fetch`.
 
-Até 1.000 elementos SVG por figura. A guarda é `tests/e2e/viz.spec.ts`, em todo `[data-viz]` de post publicado. Um destaque em `highlight` por figura; `accent` nunca entra no `svg` (BRAND §9.8).
+Até 1.000 elementos SVG por figura. A guarda é `tests/e2e/viz.spec.ts`, em todo `[data-viz]` de post publicado. Um destaque em `highlight` por figura; `accent` nunca entra no `svg` (SPEC §8, "Forma").
 
 O `data` do `Figure` é obrigatório. Numa ilustração sem números, o "Ver dados" descreve os elementos, com texto do autor.
 

@@ -7,7 +7,7 @@ import {
   titled,
 } from "./site-literals";
 
-// Inscrição confirmada (RF-24, T-116, BRAND §9.14): para onde o Kit leva o
+// Inscrição confirmada (RF-24, T-116): para onde o Kit leva o
 // leitor depois do double opt-in. Estática, sem script próprio, noindex,
 // fora do sitemap e do RSS; a query string do Kit não muda nada.
 

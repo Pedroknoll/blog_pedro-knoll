@@ -1,4 +1,4 @@
-// Cores da ficha da imagem OG (BRAND §4 e §11, tema claro), para o gerador
+// Cores da ficha da imagem OG (BRAND §4 e SPEC RF-16, tema claro), para o gerador
 // da T-23. O sharp desenha fora do CSS e não lê as variáveis de
 // src/styles/global.css; por isso o hex fica aqui, com os desenhos da marca.
 export const OG_COLORS = {

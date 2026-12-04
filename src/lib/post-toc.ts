@@ -1,4 +1,4 @@
-// Índice do post (RF-26, T-129, BRAND §9.3): progresso da leitura e seção
+// Índice do post (RF-26, T-129): progresso da leitura e seção
 // ativa. O script só lê posições e escreve transform, texto e aria-current;
 // não mede para posicionar nada (RNF-01).
 

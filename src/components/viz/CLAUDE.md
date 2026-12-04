@@ -1,6 +1,6 @@
 # Agent — src/components/viz/
 
-Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fontes: SPEC §8 (visualizações) e seção 9.8 do BRAND (diagramas). Em conflito de comportamento, vale a SPEC.
+Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fontes: SPEC §8 (visualizações), com a forma das figuras na subseção "Forma".
 
 **Congelada até o primeiro post com figura:** a viz e o pipeline de dados (`data/build.py`, `scripts/build-data.py`, `pnpm check:data`) não recebem refino (cor, API, primitiva nova) antes de um post publicado usar figura. Esse post usa as primitivas como estão (RNF-14); depois dele, uma tarefa à parte as revê pelo uso que ele fez, antes de acrescentar outra, e a cota vira um componente só, com a célula, o vão e o afastamento em constantes comuns.
 
@@ -25,11 +25,11 @@ Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fonte
 ## Cor e tipo
 
 - Só os tokens da lista fechada, pelas classes do Tailwind (`fill-ink`, `stroke-ink`, `fill-sheet`, `fill-highlight`, `stroke-line`…). Sem hex, sem variável `--viz-*` e sem `dark:`.
-- Papéis de cor na BRAND §9.8, para toda figura, primitiva ou de post: tinta para os elementos; `highlight` (sanguínea) para um único destaque por figura e para a intensidade; tracejado fino em tinta para guias. `accent` (prússia) nunca dentro do `svg`: só no controle interativo, como o `accent-accent` do controle deslizante do `Explorable`. O `tests/e2e/viz.spec.ts` reprova preenchimento ou traço em `accent` dentro de `svg[data-viz]` em qualquer post (o nome da classe fica fora deste texto: o Tailwind lê `src/` e a geraria).
+- Papéis de cor na SPEC §8 ("Forma"), para toda figura, primitiva ou de post: tinta para os elementos; `highlight` (sanguínea) para um único destaque por figura e para a intensidade; tracejado fino em tinta para guias. `accent` (prússia) nunca dentro do `svg`: só no controle interativo, como o `accent-accent` do controle deslizante do `Explorable`. O `tests/e2e/viz.spec.ts` reprova preenchimento ou traço em `accent` dentro de `svg[data-viz]` em qualquer post (o nome da classe fica fora deste texto: o Tailwind lê `src/` e a geraria).
 - Rótulos em IBM Plex Mono 400; no máximo duas notas em IBM Plex Sans itálico; nenhuma face nova.
 - Sem sombra, gradiente ou 3D. Prefira classes do Tailwind a `<style>` no componente.
-- A grade usa `stroke-grid` e `stroke-grid-strong`; a cota vem de `dimension()` em `src/lib/viz/geometry.ts`. Medidas e vocabulário na BRAND §9.8.
-- `Heatmap`: células `fill-highlight stroke-ink` com `fill-opacity` pelos cinco degraus de `HEAT_OPACITY` (`src/lib/viz/heatmap.ts`, 0,2 a 1); o destaque é o contorno da linha em `stroke-ink`, porque a sanguínea já é o dado. Qualquer figura nova de intensidade usa a mesma escala. Sem `d3-scale-chromatic`, que devolve hex. Medidas e contraste na BRAND §9.8.
+- A grade usa `stroke-grid` e `stroke-grid-strong`; a cota vem de `dimension()` em `src/lib/viz/geometry.ts`. Medidas e vocabulário na SPEC §8 ("Forma").
+- `Heatmap`: células `fill-highlight stroke-ink` com `fill-opacity` pelos cinco degraus de `HEAT_OPACITY` (`src/lib/viz/heatmap.ts`, 0,2 a 1); o destaque é o contorno da linha em `stroke-ink`, porque a sanguínea já é o dado. Qualquer figura nova de intensidade usa a mesma escala. Sem `d3-scale-chromatic`, que devolve hex. Medidas na SPEC §8 ("Forma"); contraste na BRAND §4.
 - A troca de cor usa `transition-colors motion-reduce:transition-none`.
 
 ## Moldura

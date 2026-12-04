@@ -85,7 +85,7 @@ async function publishedHrefs(page: Page): Promise<string[]> {
   return posts.map((post) => post.href);
 }
 
-// O NOVO divide a linha com a data (BRAND §9.2, T-131).
+// O NOVO divide a linha com a data (SPEC §3, Elementos comuns; T-131).
 async function expectDateLine(container: Locator) {
   const time = container.locator("time");
   await expect(time).toHaveCount(1);
@@ -112,7 +112,7 @@ async function animationNames(svg: Locator): Promise<string[]> {
   );
 }
 
-// A home tem itens próprios desde a T-125 (BRAND §9.2, home.spec.ts).
+// A home tem itens próprios desde a T-125 (SPEC RF-01, home.spec.ts).
 // O `/ LISTAGEM` das listas inteiras não é faixa da home (T-131).
 function inHomeBand(root: Element) {
   const section = root.closest("section");

@@ -17,7 +17,7 @@ import {
   wrapTitle,
 } from "./og";
 
-// Desenho da ficha OG (BRAND §11) com o sharp. O sharp desenha texto pelo
+// Desenho da ficha OG (SPEC RF-16) com o sharp. O sharp desenha texto pelo
 // Pango, que só acha fonte pelo fontconfig e só lê TTF (o woff2 das páginas
 // cai noutra face sem erro). Por isso as duas TTF da Fonts API vão para uma
 // pasta própria, com um fonts.conf que só conhece elas: no Mac e no Linux do
@@ -152,7 +152,7 @@ function background(kind: Kind): Buffer {
 
 let installed = false;
 
-/** PNG 1200×630 da ficha do post sem capa (RF-16, BRAND §11). */
+/** PNG 1200×630 da ficha do post sem capa (RF-16). */
 export async function renderOgImage(
   post: OgPost,
   fonts: OgFonts,

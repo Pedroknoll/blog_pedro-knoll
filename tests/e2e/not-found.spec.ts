@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { notFoundHeading, notFoundIntro, titled } from "./site-literals";
 
-test("página 404 [BRAND §10, RF-12]", async ({ page }) => {
+test("página 404 [SPEC §3, RF-12]", async ({ page }) => {
   const response = await page.goto("/caminho-que-nao-existe/");
   expect(response?.status()).toBe(404);
   await expect(page).toHaveTitle(titled("Página não encontrada"));

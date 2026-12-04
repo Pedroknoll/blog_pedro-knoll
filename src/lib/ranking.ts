@@ -34,7 +34,7 @@ export type RankItemText = {
 };
 
 // Os textos de um item do ranking, montado no cliente a partir do `Card` do
-// `<template>`; o `Card` do build mostra os mesmos (BRAND §9.2, T-131, Q24).
+// `<template>`; o `Card` do build mostra os mesmos (SPEC RF-01, T-131, Q24).
 export function rankItemText(
   post: CatalogEntry,
   count: number,

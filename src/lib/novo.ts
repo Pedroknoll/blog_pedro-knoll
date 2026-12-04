@@ -1,7 +1,7 @@
 const DAY = 24 * 60 * 60 * 1000;
 const WINDOW_DAYS = 7;
 
-// NOVO: publicado hoje ou nos 6 dias anteriores, pela data UTC (BRAND §9.2).
+// NOVO: publicado hoje ou nos 6 dias anteriores, pela data UTC (SPEC §3, Elementos comuns).
 export function isNew(datetime: string, now: Date): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datetime);
   if (!match) return false;

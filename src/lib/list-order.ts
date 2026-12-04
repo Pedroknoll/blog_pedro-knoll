@@ -1,4 +1,4 @@
-// Ordenação das listas inteiras (T-133, RF-02, BRAND §9.2). O padrão é a
+// Ordenação das listas inteiras (T-133, RF-02). O padrão é a
 // ordem do HTML (mais recentes) e não vai para a URL; as outras ficam em
 // `?ordem=`.
 import { byNewest } from "./published";
