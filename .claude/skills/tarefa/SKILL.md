@@ -11,7 +11,7 @@ A trilha (leve ou completa) sai da tabela das Trilhas do `CLAUDE.md`; na dúvida
 ## Abrir
 
 1. Leia a linha da tarefa no `specs/ROADMAP.md`. Sem ID no pedido, pegue a que o item 1 do "Como usar" de lá aponta. A coluna Depende de precisa estar vazia (`—`); se não estiver, pare e avise.
-2. O histórico de uma tarefa fechada está no PR dela, e não no repositório: `gh pr list --state merged --search "T-XX in:title,body"`.
+2. O histórico de uma tarefa fechada está no PR dela, e não no repositório (o comando está no item 3 do "Como usar").
 3. Branch a partir da `main` atualizada. O primeiro commit só marca a linha `em andamento`: `docs(roadmap): T-XX em andamento [<requisitos>]`.
 
 ## Planejar
@@ -32,7 +32,7 @@ A trilha (leve ou completa) sai da tabela das Trilhas do `CLAUDE.md`; na dúvida
 Tudo no mesmo PR da tarefa:
 
 1. A linha da tarefa sai do `ROADMAP.md`, e o ID dela sai da coluna Depende de das outras (item 3 do "Como usar").
-2. O que a próxima tarefa precisa saber e não está óbvio no código entra no `CLAUDE.md`, numa regra de `.claude/rules/`, numa skill ou na SPEC. O detalhe (o que foi medido, tentado e descartado) fica na descrição do PR.
+2. O que a próxima tarefa precisa saber e o detalhe da tarefa vão para onde diz o parágrafo abaixo das Trilhas do `CLAUDE.md`.
 3. Se o comportamento mudou, o `SPEC.md` muda no requisito e na seção, sem parágrafo de revisão no topo (a revisão fica no PR).
 4. Confira a Definition of Done do `CLAUDE.md` para a trilha.
 

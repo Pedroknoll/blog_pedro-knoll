@@ -51,7 +51,7 @@ O `data` do `Figure` é obrigatório. Numa ilustração sem números, o "Ver dad
 
 ## Figura livre
 
-Quando nenhuma primitiva serve, nesta ordem. As três formas já foram medidas: o build, o `astro check`, o `check:svelte`, o ESLint, o Prettier e o `check:js` alcançam a pasta do post. Um componente em `figs/` continua sendo post.
+Quando nenhuma primitiva serve, nesta ordem. Nas três formas, o build, o `astro check`, o `check:svelte`, o ESLint, o Prettier e o `check:js` alcançam a pasta do post. Um componente em `figs/` continua sendo post.
 
 1. SVG no próprio `figs/<Nome>.astro`, no slot do `Figure` estático: `<path>`, `<circle>`, `<text>` nas coordenadas de `width` × `height`. A grade e o `role="img"` são do `Figure`. Zero JS.
 2. `figs/<Nome>.svelte`, na pasta do post. Sem `client:*`: `<svelte:options namespace="svg" />` e um `<g>` dentro do `Figure` estático, como as primitivas. Com `client:visible`: o `.svelte` é dono do `svg`, dentro do `Figure island`, no `figs/<Nome>.astro` que o importa. O contrato está em `src/components/viz/CLAUDE.md`: `title`, `summary`, `data-viz`, controles `disabled` até hidratar, tokens, 40.000 bytes por island.
