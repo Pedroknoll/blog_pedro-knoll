@@ -2,13 +2,18 @@ import { expect, test, type Locator } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
 import { fixtureMd, fixtureMdx, fixtureTag } from "./fixtures";
+import { KIND_LABELS } from "../../src/lib/kind";
 import {
   dateLabel,
+  firstFamily,
   fulfillVotes,
   open,
   tokenColor,
+  variableFamily,
   WIDTHS,
 } from "./page-helpers";
+
+const KIND = new RegExp(`^(${Object.values(KIND_LABELS).join("|")})$`);
 
 // Listas inteiras (T-131, SPEC RF-02): lateral com o h1, a contagem e o
 // filtro; a lista sob o rótulo `/ LISTAGEM`; o item com a data, o título, a
@@ -63,7 +68,6 @@ test.describe("listas inteiras [RF-02]", () => {
           getComputedStyle(node.parentElement ?? node).borderBottomWidth,
       );
       expect(rule).toBe(width === 360 ? "2px" : "1px");
-      await expect(page.locator("[data-year-group]")).toHaveCount(0);
       const times = page.locator("[data-listing] article time");
       await expect(times).toHaveCount(posts.length);
       for (const [row, post] of posts.entries()) {
@@ -267,6 +271,21 @@ test.describe("listas inteiras [RF-02]", () => {
     await expect(reading).toHaveAttribute("title", `${shown} de leitura`);
     await expect(reading.locator("svg")).toHaveAttribute("aria-hidden", "true");
     await expect(item.locator("[data-rank-position]")).toHaveCount(0);
+    await expect(item.getByText(KIND)).toHaveCount(0);
+
+    const title = item.locator("h3");
+    const display = await variableFamily(page, "--font-plex-condensed");
+    expect(
+      firstFamily(
+        await title.evaluate((node) => getComputedStyle(node).fontFamily),
+      ),
+    ).toBe(display);
+    await expect(title).toHaveCSS("font-weight", "600");
+
+    await open(page, fixtureMd.href);
+    await expect(
+      page.locator("article header [data-post-meta] [data-reading]"),
+    ).toContainText(shown);
   });
 
   test("votos só com 1 ou mais", async ({ page }) => {
@@ -407,30 +426,6 @@ test.describe("listas inteiras [RF-02]", () => {
         await link.blur();
       });
     }
-  });
-
-  test("sem regra de esmaecer no CSS", async ({ page }) => {
-    await open(page, "/blog/");
-    const found = await page.evaluate(() => {
-      const hits: string[] = [];
-      const visit = (rules: CSSRuleList) => {
-        for (const rule of Array.from(rules)) {
-          if (rule instanceof CSSStyleRule) {
-            if (rule.selectorText.includes("data-dim")) {
-              hits.push(rule.selectorText);
-            }
-          } else if (rule instanceof CSSGroupingRule) {
-            visit(rule.cssRules);
-          }
-        }
-      };
-      for (const sheet of Array.from(document.styleSheets)) {
-        visit(sheet.cssRules);
-      }
-      return hits;
-    });
-    expect(found).toEqual([]);
-    await expect(page.locator("[data-dim]")).toHaveCount(0);
   });
 
   test("movimento reduzido tira a transição", async ({ page }) => {

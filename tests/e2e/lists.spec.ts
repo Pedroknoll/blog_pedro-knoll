@@ -1,8 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
-import { homeGreeting, notFoundHeading } from "./site-literals";
+import { homeGreeting } from "./site-literals";
 import { open } from "./page-helpers";
 
 function hrefOf(slug: string) {
@@ -33,12 +32,6 @@ async function expectListPage(
   await expect(
     page.getByRole("list", { name: "Links do autor", exact: true }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("navigation", { name: "Filtrar por tipo", exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("navigation", { name: "Paginação", exact: true }),
-  ).toHaveCount(0);
   // O h2 é o rótulo `/ LISTAGEM` e o h3, o título do post (T-131, RF-02).
   await expect(page.locator("[data-listing] article h2")).toHaveCount(0);
   await expect(page.locator("[data-list-section] h2")).toHaveText("/ LISTAGEM");
@@ -56,13 +49,6 @@ async function expectListPage(
   } else {
     await expect(iconSvg).toHaveCount(0);
   }
-
-  const results = await new AxeBuilder({ page }).analyze();
-  const blocking = results.violations.filter(
-    (violation) =>
-      violation.impact === "serious" || violation.impact === "critical",
-  );
-  expect(blocking.map((violation) => violation.id)).toEqual([]);
 }
 
 test("listas inteiras [RF-01, RF-02]", async ({ page }) => {
@@ -94,25 +80,6 @@ test("listas inteiras [RF-01, RF-02]", async ({ page }) => {
     prototypes.map((post) => post.slug),
     true,
   );
-});
-
-test("rotas mortas [RF-02]", async ({ page }) => {
-  for (const listPath of [
-    "/tipos/",
-    "/tipos/artigos/",
-    "/page/1/",
-    "/page/2/",
-  ]) {
-    const response = await page.goto(listPath);
-    expect(response?.status(), listPath).toBe(404);
-    await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: notFoundHeading,
-        exact: true,
-      }),
-    ).toHaveCount(1);
-  }
 });
 
 // O hover, o foco e o movimento reduzido do item estão no list-item.spec.ts

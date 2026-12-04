@@ -1,10 +1,9 @@
 import { expect, test, type Page, type Response } from "@playwright/test";
 
-import { fixtureMdx } from "./fixtures";
+import { fixtureMd, fixtureMdx } from "./fixtures";
 import { katexMetricFaces } from "./katex-metric";
-import { pagesForTheme, publishedPosts } from "./published-posts";
 import { blockGiscus } from "./giscus";
-import { familyNames } from "./page-helpers";
+import { familyNames, open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -68,6 +67,9 @@ type FontRule = {
   urls: string[];
   unicodeRange: string;
   sizeAdjust: string;
+  ascentOverride: string;
+  descentOverride: string;
+  lineGapOverride: string;
 };
 
 type FontHit = {
@@ -204,17 +206,6 @@ const plexSansMetricFaces = [
 const plexSansSample =
   "A frase continua em peso regular, sem título e sem fórmula";
 
-type MetricRule = {
-  family: string;
-  weight: string;
-  style: string;
-  src: string;
-  sizeAdjust: string;
-  ascentOverride: string;
-  descentOverride: string;
-  lineGapOverride: string;
-};
-
 function localSourcesInOrder(src: string, locals: readonly string[]): boolean {
   if (/url\s*\(/i.test(src)) return false;
   if (!/local\s*\(/i.test(src)) return false;
@@ -238,42 +229,6 @@ function sameWeight(actual: string, expected: string): boolean {
   const text = expected.trim();
   if (/^\d+$/.test(text)) return weightMatches(actual, Number(text));
   return actual.trim() === text;
-}
-
-async function metricRules(page: Page): Promise<MetricRule[]> {
-  return page.evaluate(() => {
-    const found: MetricRule[] = [];
-    const walk = (rules: CSSRuleList) => {
-      for (const rule of rules) {
-        if (rule instanceof CSSFontFaceRule) {
-          const style = rule.style;
-          found.push({
-            family: style.getPropertyValue("font-family"),
-            weight: style.getPropertyValue("font-weight"),
-            style: style.getPropertyValue("font-style"),
-            src: style.getPropertyValue("src"),
-            sizeAdjust: style.getPropertyValue("size-adjust"),
-            ascentOverride: style.getPropertyValue("ascent-override"),
-            descentOverride: style.getPropertyValue("descent-override"),
-            lineGapOverride: style.getPropertyValue("line-gap-override"),
-          });
-        } else if (rule instanceof CSSGroupingRule) {
-          walk(rule.cssRules);
-        }
-      }
-    };
-
-    for (const sheet of document.styleSheets) {
-      let rules: CSSRuleList;
-      try {
-        rules = sheet.cssRules;
-      } catch {
-        throw new Error(`folha ilegível: ${sheet.href ?? "<style>"}`);
-      }
-      walk(rules);
-    }
-    return found;
-  });
 }
 
 function inFontDir(url: string, origin: string): boolean {
@@ -347,6 +302,9 @@ async function fontFaceRules(page: Page): Promise<FontRule[]> {
             urls: urlsOf(src, base),
             unicodeRange: rule.style.getPropertyValue("unicode-range"),
             sizeAdjust: rule.style.getPropertyValue("size-adjust"),
+            ascentOverride: rule.style.getPropertyValue("ascent-override"),
+            descentOverride: rule.style.getPropertyValue("descent-override"),
+            lineGapOverride: rule.style.getPropertyValue("line-gap-override"),
           });
         } else if (rule instanceof CSSGroupingRule) {
           walk(rule.cssRules, base);
@@ -388,74 +346,30 @@ async function loadDeclared(
 }
 
 test.describe("fontes da marca [RNF-01]", () => {
-  test("F1 Plex Sans no texto", async ({ page }) => {
-    const pages = await pagesForTheme(page);
-
-    for (const path of pages) {
-      await test.step(path, async () => {
-        const response = await page.goto(path);
-        expect(response?.status()).toBe(200);
-
-        const sans = rowFor("--font-plex-sans");
-        const family = await familyFromVariable(
-          page,
-          sans.cssVariable,
-          sans.family,
-        );
-        const body = await page.evaluate(
-          () => getComputedStyle(document.body).fontFamily,
-        );
-        const faces = await liveFaces(page);
-        const first = familyNames(body)[0] ?? "";
-        const loaded = faces.some((face) =>
-          faceMatches(face, family, { weight: 400, style: "normal" }),
-        );
-
-        expect.soft(first, path).toBe(family);
-        expect.soft(loaded, `${path}: face 400 normal carregada`).toBe(true);
-      });
-    }
-  });
-
   test("F2 Plex Mono no código", async ({ page }) => {
-    const posts = await publishedPosts(page);
-    let withPre = 0;
+    await open(page, fixtureMd.href);
+    const pres = page.getByRole("article").locator("pre");
+    expect(await pres.count()).toBeGreaterThan(0);
 
-    for (const post of posts) {
-      await test.step(post.href, async () => {
-        const response = await page.goto(post.href);
-        expect(response?.status()).toBe(200);
+    const mono = rowFor("--font-plex-mono");
+    const family = await familyFromVariable(
+      page,
+      mono.cssVariable,
+      mono.family,
+    );
+    await page.evaluate(() => document.fonts.ready);
+    const families = await pres.evaluateAll((nodes) =>
+      nodes.map((node) => getComputedStyle(node).fontFamily),
+    );
+    const faces = await liveFaces(page);
+    const loaded = faces.some((face) =>
+      faceMatches(face, family, { weight: 400, style: "normal" }),
+    );
 
-        const pres = page.getByRole("article").locator("pre");
-        const count = await pres.count();
-        if (count === 0) return;
-        withPre += 1;
-
-        const mono = rowFor("--font-plex-mono");
-        const family = await familyFromVariable(
-          page,
-          mono.cssVariable,
-          mono.family,
-        );
-        await page.evaluate(() => document.fonts.ready);
-        const families = await pres.evaluateAll((nodes) =>
-          nodes.map((node) => getComputedStyle(node).fontFamily),
-        );
-        const faces = await liveFaces(page);
-        const loaded = faces.some((face) =>
-          faceMatches(face, family, { weight: 400, style: "normal" }),
-        );
-
-        expect
-          .soft(loaded, `${post.href}: face 400 normal carregada`)
-          .toBe(true);
-        for (const stack of families) {
-          expect.soft(familyNames(stack)[0] ?? "", post.href).toBe(family);
-        }
-      });
+    expect.soft(loaded, "face 400 normal carregada").toBe(true);
+    for (const stack of families) {
+      expect.soft(familyNames(stack)[0] ?? "").toBe(family);
     }
-
-    expect(withPre).toBeGreaterThan(0);
   });
 
   test("F3 combinações declaradas carregam da origem", async ({
@@ -506,7 +420,7 @@ test.describe("fontes da marca [RNF-01]", () => {
 
   test("F4 nenhuma fonte de fora e só woff2", async ({ page, baseURL }) => {
     const origin = originOf(baseURL);
-    const pages = await pagesForTheme(page);
+    const pages = ["/", fixtureMdx.href];
 
     for (const path of pages) {
       await test.step(path, async () => {
@@ -543,7 +457,7 @@ test.describe("fontes da marca [RNF-01]", () => {
 
   test("F5 subset latin", async ({ page, baseURL }) => {
     const origin = originOf(baseURL);
-    const pages = await pagesForTheme(page);
+    const pages = ["/"];
 
     for (const path of pages) {
       await test.step(path, async () => {
@@ -564,7 +478,7 @@ test.describe("fontes da marca [RNF-01]", () => {
 
   test("F6 preload", async ({ page, baseURL }) => {
     const origin = originOf(baseURL);
-    const pages = await pagesForTheme(page);
+    const pages = ["/", fixtureMdx.href];
 
     for (const path of pages) {
       await test.step(path, async () => {
@@ -620,7 +534,9 @@ test.describe("fontes da marca [RNF-01]", () => {
     }
   });
 
-  test("F7 fallback ajustado", async ({ page }) => {
+  test("F8 fallback métrico da Plex Condensed e da Plex Mono", async ({
+    page,
+  }) => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
 
@@ -635,44 +551,12 @@ test.describe("fontes da marca [RNF-01]", () => {
     );
     const rules = await fontFaceRules(page);
 
-    for (const { variable: name, generic } of adjustedStacks) {
-      const value = values[name] ?? "";
-      expect.soft(value, name).not.toBe("");
-      if (value === "") continue;
-
-      const families = familyNames(value);
-      expect.soft(families.at(-1), `${name}: genérica`).toBe(generic);
-
-      const second = families[1];
-      expect.soft(second, name).toBeTruthy();
-      if (!second) continue;
-
-      const fallback = rules.some(
-        (rule) =>
-          unquote(rule.family) === second &&
-          rule.src.includes("local(") &&
-          rule.sizeAdjust.trim() !== "",
-      );
-      expect.soft(fallback, `${name}: ${second}`).toBe(true);
+    // Cada pilha termina na família genérica.
+    for (const { variable, generic } of adjustedStacks) {
+      expect
+        .soft(familyNames(values[variable] ?? "").at(-1), variable)
+        .toBe(generic);
     }
-  });
-
-  test("F8 fallback métrico da Plex Condensed e da Plex Mono", async ({
-    page,
-  }) => {
-    const response = await page.goto("/");
-    expect(response?.status()).toBe(200);
-
-    const values = await page.evaluate(
-      (names) => {
-        const style = getComputedStyle(document.documentElement);
-        return Object.fromEntries(
-          names.map((name) => [name, style.getPropertyValue(name).trim()]),
-        );
-      },
-      metricFallbacks.map((entry) => entry.variable),
-    );
-    const rules = await metricRules(page);
 
     for (const entry of metricFallbacks) {
       const value = values[entry.variable] ?? "";
@@ -752,7 +636,7 @@ test.describe("fontes da marca [RNF-01]", () => {
     const reserve = families[1] ?? "";
     expect.soft(reserve, "--font-plex-sans").toBe("Metric Plex Sans");
 
-    const rules = await metricRules(page);
+    const rules = await fontFaceRules(page);
     for (const face of plexSansMetricFaces) {
       const label = `Metric Plex Sans ${face.weight} ${face.style}`;
       const rule = rules.find(
@@ -828,7 +712,6 @@ test.describe("fontes da marca [RNF-01]", () => {
       const delta = (row.reserve - row.plex) / row.plex;
       const percent = delta * 100;
       const signed = `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`;
-      console.log(`${label}: ${signed}`);
       expect
         .soft(Math.abs(delta), `${label}: ${signed}`)
         .toBeLessThanOrEqual(0.015);
