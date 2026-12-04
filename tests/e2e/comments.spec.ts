@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { fixtureMdx } from "./fixtures";
 import { GISCUS_STUB_HEIGHT, stubGiscus } from "./giscus";
 
-// Comentários pelo Giscus (RF-19, T-28, BRAND §9.14). O iframe de
+// Comentários pelo Giscus (RF-19, T-28). O iframe de
 // giscus.app é trocado por um stub (`./giscus.ts`): nenhum teste depende da
 // rede. O stub manda o resizeHeight e guarda a última mensagem que recebe.
 

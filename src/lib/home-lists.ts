@@ -29,7 +29,7 @@ function bandLink(name: string): BandLink {
   return { text: `${name} →`, name };
 }
 
-// Links das faixas da home (BRAND §9.2): o nome acessível é o texto sem a seta.
+// Links das faixas da home (SPEC RF-01): o nome acessível é o texto sem a seta.
 export function homeLinks(totals: { posts: number; prototypes: number }): {
   posts: BandLink;
   prototypes: BandLink;

@@ -2,7 +2,7 @@
 import Email from "~/assets/brand/icones/icone-email.svg";
 import { newsletterAction } from "~/lib/newsletter";
 
-// Newsletter no Kit (RF-24, T-116, BRAND §9.14): formulário HTML do próprio
+// Newsletter no Kit (RF-24, T-116): formulário HTML do próprio
 // site, sem o script do Kit, com um só campo (`email_address`). O envio vai
 // a app.kit.com, a única origem do `form-action` (RNF-06). Sem JavaScript, a
 // resposta do Kit é a página de sucesso dele; com JavaScript, o envio vai em
@@ -12,7 +12,7 @@ import { newsletterAction } from "~/lib/newsletter";
 // Os números e o botão
 // usam a fonte de display, já carregada pelo título: sem face nova.
 // As cores são as do tema oposto (`.palette-inverse`, no global.css): os
-// neutros trocam, o accent é o da página. O foco segue em `accent` (§9.10)
+// neutros trocam, o accent é o da página. O foco segue em `accent` (SPEC §3, Elementos comuns)
 // sobre um halo em `ink` da paleta oposta, porque o `accent` some no fundo.
 // O layout segue a largura do bloco (container query), não a da tela: de
 // 48rem em diante (a home larga), duas colunas; de 28rem em diante (a coluna

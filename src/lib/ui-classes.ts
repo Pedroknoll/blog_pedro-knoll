@@ -1,5 +1,5 @@
-// Classes que mais de um componente usa, escritas uma vez (BRAND §9.2, §9.3,
-// §9.14, §9.15).
+// Classes que mais de um componente usa, escritas uma vez (SPEC §3: Elementos comuns,
+// RF-04, RF-14 e RF-23).
 
 // Itens da home (T-125) e das listas inteiras (T-131, Q24): o hover pinta a
 // linha de `sheet` e o título vai para `accent`; a data e o tempo passam de
@@ -20,6 +20,6 @@ export const recentGridClass =
 // Rótulo de seção do post (`/ COMENTÁRIOS`, `/ POSTS RELACIONADOS`, os do
 // apêndice): mono 12 px maiúsculo sobre um filete de 1 px em tinta. A cor do
 // texto fica com quem usa: tinta nos relacionados e nos comentários, grafite
-// no apêndice (BRAND §9.3, §9.14).
+// no apêndice (SPEC RF-04, RF-18 e RF-19).
 export const postLabelClass =
   "border-b border-ink pb-2 font-mono text-xs font-normal uppercase tracking-widest";

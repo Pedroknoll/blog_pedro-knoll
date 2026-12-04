@@ -1,4 +1,4 @@
-// Comentários do post (RF-19, T-28, BRAND §9.14). O iframe de giscus.app só
+// Comentários do post (RF-19, T-28). O iframe de giscus.app só
 // nasce quando a seção se aproxima da tela, por um IntersectionObserver: antes
 // disso, nada vai para giscus.app. A altura vem do resizeHeight do widget, e o
 // tema acompanha o data-theme da raiz (RF-17).

@@ -108,7 +108,7 @@ export const heatFigure = {
   height: 248,
 };
 
-// Newsletter (RF-24, T-116, BRAND §9.14).
+// Newsletter (RF-24, T-116).
 export const newsletterTitle = "Toda segunda, 1-1-1.";
 export const newsletterButton = "Assinar grátis";
 export const newsletterItems = [
@@ -131,7 +131,7 @@ export const newsletterSuccessSteps = [
 export const newsletterSuccessNote =
   "(Não achou? Dê uma olhada no spam ou na aba Promoções).";
 
-// Inscrição confirmada (RF-24, T-116, BRAND §9.14).
+// Inscrição confirmada (RF-24, T-116).
 export const confirmedPath = "/inscricao-confirmada/";
 export const confirmedHeading = "Inscrição confirmada.";
 export const confirmedIntro =

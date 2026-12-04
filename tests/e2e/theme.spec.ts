@@ -452,7 +452,7 @@ async function expectPressed(page: Page, theme: "light" | "dark") {
 }
 
 test.describe("tema [RF-17]", () => {
-  test("T5 controle segmentado no header [BRAND §9.9]", async ({ page }) => {
+  test("T5 controle segmentado no header [RF-17]", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await open(page, "/");
     const group = themeGroup(page);
@@ -576,7 +576,7 @@ test.describe("tema [RF-17]", () => {
     });
   }
 
-  test("T10 figuras no escuro [RF-09, BRAND §9.8]", async ({ page }) => {
+  test("T10 figuras no escuro [RF-09]", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await open(page, fixtureMdx.href);
     expect(await rootTheme(page)).toBe("dark");

@@ -18,7 +18,7 @@ const { href, title, source, headingLevel = 3 } = Astro.props;
 const Heading = headingLevel === 3 ? "h3" : "h2";
 
 // O item de Recentes (`Card`, layout `recent`), com as mesmas classes: a
-// fonte no lugar da data e `↗` no lugar do tempo (BRAND §9.15).
+// fonte no lugar da data e `↗` no lugar do tempo (SPEC RF-14).
 ---
 
 <article class:list={[homeItemClass, recentGridClass]}>

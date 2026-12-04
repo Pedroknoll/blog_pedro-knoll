@@ -5,7 +5,7 @@ import { diskPosts, type DiskPost } from "./disk-posts";
 import { fixtureTag } from "./fixtures";
 import { fulfillVotes, tokenColor, WIDTHS } from "./page-helpers";
 
-// Ordenação das listas inteiras (T-133, RF-02, BRAND §9.2): um select nativo
+// Ordenação das listas inteiras (T-133, RF-02): um select nativo
 // `Ordenar por` à direita do rótulo `/ LISTAGEM`, com `Mais recentes` (o
 // padrão, a ordem do HTML), `Mais antigos` e `Mais votados`, gravado em
 // `?ordem=`. O rótulo tem a fonte e o tamanho do link das faixas da home; o

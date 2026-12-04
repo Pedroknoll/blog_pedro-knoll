@@ -168,7 +168,7 @@ test.describe("voto com JavaScript [RF-25]", () => {
     }
   });
 
-  test("a contagem do botão fica em tinta [BRAND §4, §9.14]", async ({
+  test("a contagem do botão fica em tinta [BRAND §4, RF-25]", async ({
     page,
   }) => {
     await page.route("**/api/votes", async (route) => {

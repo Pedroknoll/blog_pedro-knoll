@@ -153,7 +153,7 @@ test.describe("header e footer", () => {
         .getByRole("banner")
         .getByRole("button", { name: /^Buscar/ })
         .boundingBox();
-      // T-24: o controle de tema fecha a linha, depois da busca (BRAND §9.13).
+      // T-24: o controle de tema fecha a linha, depois da busca (SPEC §3, Elementos comuns).
       const theme = await themeGroup(page).boundingBox();
       expect(search, String(width)).not.toBeNull();
       expect(theme, String(width)).not.toBeNull();

@@ -1,118 +1,368 @@
-# Spec — Blog técnico estilo Hugging Face (Astro + marimo + Cloudflare)
+# SPEC — pk.log
 
-Oct 6, 2026 · @Pedro Knoll · revisado em 02/12/2026
+Fonte de verdade do site: cada requisito tem um ID (`RF-xx`, `RNF-xx`, `ADR-xx`, `Px`), cada tarefa do `ROADMAP.md` aponta para IDs, e nenhuma feature entra no código sem estar aqui. Este arquivo diz o que o site faz e como se aceita, com a forma de cada componente. A identidade (nome, símbolo, paleta, tipografia, ícones, voz) está no `BRAND.md`; o como fazer, no código, nos `CLAUDE.md` e em `.claude/rules/`.
 
 ## 1. Visão geral
 
-O produto é um blog técnico estático, no estilo do [Hugging Face Blog](https://huggingface.co/blog), em que cada post pode trazer visualizações interativas e cadernos marimo executáveis, abertos no molab, servido pela edge da Cloudflare com custo de hospedagem perto de zero.
-
-Este documento é a fonte de verdade da implementação (spec-driven): cada requisito tem um ID, cada tarefa do roadmap aponta para IDs, e nenhuma feature entra no código sem estar aqui primeiro.
+Blog técnico estático, em pt-BR, de um autor. Cada post pode trazer figuras, visualizações interativas e cadernos marimo, que abrem no molab. A Cloudflare serve os arquivos, com custo de hospedagem perto de zero.
 
 ### Objetivos
 
-- Publicar posts em Markdown/MDX com a mesma ergonomia de leitura do HF Blog: listagem em cards, página de post com os metadados ao lado do texto, autor, tags e data.
-- Permitir que um post leve a um ou mais cadernos marimo executáveis, abertos no molab, sem servidor Python do blog.
-- Permitir figuras estáticas e visualizações D3 em componentes Svelte: sem `client:*` a figura sai no HTML sem JavaScript; com `client:visible`, hidrata só quando visível.
-- Deploy automático a cada push, com preview por pull request.
+- Posts em Markdown e MDX, com listas, tags, data e tempo de leitura.
+- Cadernos marimo executáveis, abertos no molab, sem servidor Python do blog.
+- Figuras em Svelte: sem `client:*`, SVG no HTML e 0 JS; com `client:visible`, explorável.
+- Deploy a cada push, com preview por pull request.
 
 ### Não-objetivos (v1)
 
-- Posts da comunidade com login e comentários nativos (o HF tem; aqui fica para v2).
-- CMS visual. A autoria é via Git.
-- Execução de código Python no servidor ou GPU.
-- Peças gráficas que não são o site (YouTube, rede, slide, certificado, pergaminho, adesivo).
+- Login, posts da comunidade e comentários nativos.
+- CMS visual: a autoria é pelo Git.
+- Código Python no servidor do blog ou GPU própria.
+- Peças gráficas fora do site (YouTube, rede, slide, certificado, adesivo).
 - Manifesto PWA.
 
 ### Personas
 
-
-| Persona    | Precisa de                                                     | Como mede sucesso                                              |
-| ---------- | -------------------------------------------------------------- | -------------------------------------------------------------- |
-| Leitor     | Ler rápido no celular, achar posts por tag, rodar o exemplo    | Página carrega em < 2 s em 4G; notebook roda sem instalar nada |
-| Autor      | Escrever em Markdown e notebook, ver preview antes de publicar | Do `git push` ao preview em < 5 min                            |
-| Mantenedor | Pouca manutenção, custo previsível                             | Build verde, US$ 0 de hospedagem no plano free                 |
-
+| Persona | Precisa de | Sucesso |
+| --- | --- | --- |
+| Leitor | Ler no celular, achar posts por tag, rodar o exemplo | Página em < 2 s em 4G; caderno roda sem instalar nada |
+| Autor | Escrever em Markdown e caderno, ver o preview antes de publicar | Do `git push` ao preview em < 5 min |
+| Mantenedor | Pouca manutenção, custo previsível | Build verde, US$ 0 de hospedagem |
 
 ### Métricas de sucesso
 
-- Lighthouse ≥ 95 em Performance, Accessibility, Best Practices e SEO na home e em cada post publicado (RNF-01).
-- JavaScript inicial ≤ 50 KB (gzip) em post sem islands.
-- Caderno marimo interativo em ≤ 10 s em desktop banda larga, no molab (T-97: 6,9 s de mediana no `/wasm`).
+- Lighthouse ≥ 95 nas quatro categorias, na home e em cada post publicado (RNF-01).
+- JavaScript inicial ≤ 50 KB gzip em página sem island (RNF-02).
+- Caderno interativo em ≤ 10 s no molab, em desktop com banda larga.
 
 ## 2. Premissas
 
-A spec parte de sete premissas. As decisões de stack estão na §5 (ADRs), e cada decisão de comportamento, no requisito e na seção que ela muda.
-
-
-| #   | Premissa                                                                              | Por quê                                                                                                                                             | Se estiver errada                              |
-| --- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| P1  | Site 100% estático (`output: 'static'`), sem adapter SSR                              | Blog não precisa de render por request; custo zero e cache total                                                                                    | Adicionar `@astrojs/cloudflare` (ADR-05)       |
-| P2  | Hospedar em **Cloudflare Workers com Static Assets**, não em Pages                    | A [doc do Astro](https://docs.astro.build/en/guides/deploy/cloudflare) e a Cloudflare recomendam Workers para projetos novos; Pages segue suportado | Trocar só o passo de deploy; o build é o mesmo |
-| P3  | Svelte é a camada de **UI interativa** (islands); as content collections são do Astro | Content collections são um recurso nativo do Astro (schemas Zod + loaders), não do Svelte                                                           | — (esclarecimento de papel, ver ADR-03)        |
-| P4  | Autoria via Git (Markdown/MDX + notebooks `.py` no repositório)                       | Mesmo modelo do repositório [huggingface/blog](https://github.com/huggingface/blog)                                                                 | Avaliar CMS headless + live collections        |
-| P5  | Idioma único pt-BR na v1, estrutura pronta para i18n                                  | Reduz escopo; Astro tem roteamento i18n nativo                                                                                                      | Ativar i18n quando fizer sentido (T-30)             |
-| P6  | Gerenciadores: pnpm (JS) e uv (Python)                                                | O uv roda o `data/build.py` dos posts, o `marimo check` e o export da sessão dos cadernos (§7, §8)                                                  | —                                              |
-| P7  | Blog pessoal, de um autor, bem abaixo de 1.000 posts | As listas são inteiras, sem paginação (RF-02), e a busca e o catálogo cabem num arquivo estático |
-
+| # | Premissa | Por quê | Se estiver errada |
+| --- | --- | --- | --- |
+| P1 | Site 100% estático (`output: 'static'`), sem adapter SSR | Blog não precisa de render por pedido | Adicionar `@astrojs/cloudflare` (ADR-05) |
+| P2 | Cloudflare Workers com Static Assets, não Pages | Recomendação do Astro e da Cloudflare para projeto novo | Trocar só o passo de deploy |
+| P3 | Svelte é só a UI interativa; as content collections são do Astro | Collections são recurso do Astro | — (ADR-03) |
+| P4 | Autoria pelo Git: Markdown, MDX e cadernos `.py` no repositório | O modelo do [huggingface/blog](https://github.com/huggingface/blog) | CMS headless com live collections |
+| P5 | Só pt-BR na v1, estrutura pronta para i18n | Reduz escopo | Ativar i18n (T-30) |
+| P6 | pnpm para JS e uv para Python | O uv roda o `data/build.py` dos posts e o `marimo check` | — |
+| P7 | Um autor, bem abaixo de 1.000 posts | Listas inteiras, sem paginação, e busca num arquivo estático | Paginar e indexar de outro jeito |
 
 ## 3. Requisitos funcionais
 
-A v1 entrega 11 requisitos Must; o restante entra por ordem de prioridade sem bloquear o lançamento. Os itens espelham o que o HF Blog oferece hoje, menos a camada social.
+A v1 entrega os 10 requisitos Must; os outros entram por prioridade, sem bloquear o lançamento. Um ID removido não se reusa.
 
+| ID | Requisito | Prioridade |
+| --- | --- | --- |
+| RF-01 | Home com saudação e três faixas | Must |
+| RF-02 | Listas por tipo e páginas de tag | Must |
+| RF-04 | Página do post | Must |
+| RF-06 | Bloco de código com Copiar | Must |
+| RF-07 | Matemática LaTeX | Must |
+| RF-08 | Caderno marimo no molab | Must |
+| RF-09 | Figuras e visualizações | Must |
+| RF-10 | RSS e sitemap | Must |
+| RF-11 | Rascunhos só no preview | Must |
+| RF-12 | SEO por página | Must |
+| RF-14 | Comece aqui | Should |
+| RF-15 | Busca estática | Should |
+| RF-16 | Imagem OG gerada | Should |
+| RF-17 | Tema claro e escuro | Should |
+| RF-18 | Posts relacionados | Could |
+| RF-19 | Comentários pelo Giscus | Could |
+| RF-22 | Avisos (`Callout`) | Should |
+| RF-23 | Voto e compartilhar no post | Should |
+| RF-24 | Newsletter | Should |
+| RF-25 | Votos anônimos | Should |
+| RF-26 | Índice do post | Should |
 
-| ID    | Requisito                                                                             | Prioridade | Critério de aceite                                                                                                      |
-| ----- | ------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
-| RF-01 | Home com saudação e três listas | Must       | Saudação só na home (BRAND §9.1): a foto do autor (`site.author.avatar`), redonda, 88 px de `lg` em diante e 72 px abaixo, com alt `Foto de Pedro Knoll` e largura e altura no HTML; o h1 `Olá, eu sou o Pedro.` em duas linhas fixas, em IBM Plex Sans 400, com só "Pedro" na fonte de display 600 e a mão (`aceno.svg`, `aria-hidden`) no fim; o texto de apresentação; `Assinar via RSS`, um link para `/rss.xml` com contorno e o ícone de RSS; e, abaixo dele, `GitHub ↗` e `LinkedIn ↗` na fileira de links, com a seta decorativa. De `lg` em diante, a saudação é uma lateral sticky à esquerda. Três faixas: 5 recentes, o top 10 e 5 protótipos; a de protótipos não aparece sem protótipo publicado. O link de cada faixa fica na linha de base do rótulo, em `accent`: `Todos os N posts →` (para `/blog/`) e `Todos os N protótipos →` (para `/prototipos/`), com o número no HTML, e `Ver ranking →` (para `/mais-votados/`), sem número, com ou sem JavaScript. O nome acessível é o texto sem a seta; com 1 item, `O único post` e `O único protótipo`. O item de Recentes traz data, título e o tempo de leitura (relógio e `11 minutos`, `1 minuto` no singular; "de leitura" só para leitor de tela e no `title`), sem votos; `NOVO` nos posts publicados hoje ou nos 6 dias anteriores, pela data UTC, calculado no navegador num lugar reservado no HTML, sem deslocar a lista; sem JavaScript, sem rótulo. O item de Mais votados traz a posição (`01`, `02`…), o título e `▲ N votos` (`1 voto`), em tinta; a contagem no HTML é `–` e o script troca pelo número; o ranking sai de um catálogo no HTML e de um GET `/api/votes`, e sem a API fica o aviso. O item de Protótipos traz a miniatura de 72×54 recortada do `cover` (sem capa, um bloco `sheet`), decorativa, o título e a `description` em até 2 linhas. O título dos itens é display 600, 20 px abaixo de `sm` e 26 px de `sm` em diante; em Mais votados e Protótipos, 22 px entre `sm` e `lg` e 20 px de `lg` em diante, com a `description` em 14 px, porque as duas faixas dividem a largura. No hover e no foco, a linha ganha fundo `sheet` e o título vai para `accent`, sem sublinhado e sem esmaecer os outros itens |
-| RF-02 | Listas por tipo e páginas `/tags/[tag]` | Must       | `/blog/` lista os dois tipos. `/artigos/` e `/prototipos/` existem quando o tipo tem post publicado; senão, 404. Não há `/tipos/` nem barra de tipos. `/tags/[tag]/` existe para cada tag de post publicado; tag inexistente é 404. As listas são inteiras, sem paginação. As quatro listas têm um `select` nativo, uma tag por vez, gravada em `?tag=`. As listas, menos `/mais-votados/`, têm outro `select` nativo, `Ordenar por`, à direita do rótulo `/ LISTAGEM`: `Mais recentes` (o padrão, a ordem do HTML, sem parâmetro), `Mais antigos` (data crescente) e `Mais votados` (votos do GET `/api/votes`, com 0 incluído, empate pela data mais recente; desabilitado até os votos chegarem e com a API falhando), gravada em `?ordem=antigos|votados`; o filtro e a ordem mantêm o parâmetro um do outro, e um valor inválido sai da URL. Sem JavaScript, o select da ordem fica desabilitado e a lista vem por data (T-133). Sem JavaScript, a lista inteira e os links de `/tags/`; em `/mais-votados/`, sem JavaScript, só o aviso. De `lg` em diante, o h1, a contagem e o filtro ficam numa lateral à esquerda da lista. A lista fica sob o rótulo `/ LISTAGEM` (h2), e o título do post é h3. O item traz a data (`21.out.2026`), com `NOVO` nos posts publicados hoje ou nos 6 dias anteriores (calculado no navegador num lugar reservado); o título, display 600, 20 px abaixo de `sm` e 26 px de `sm` em diante; a `description` em até 2 linhas; o tempo de leitura (relógio e `11 minutos`, `1 minuto` no singular; "de leitura" só para leitor de tela e no `title`); e `▲ N votos` (`1 voto`), que só aparece com 1 voto ou mais, sem deslocar a lista. De `sm` em diante, o tempo e os votos ficam numa coluna à direita; abaixo, numa linha depois da descrição. Em `/prototipos/`, a miniatura do `cover`, decorativa (sem capa, um bloco `sheet`). Em `/mais-votados/`, o mesmo item, sem a posição. No hover e no foco, a linha ganha fundo `sheet` e o título vai para `accent`, sem sublinhado e sem esmaecer os outros itens. A forma está na BRAND §9.2 e §9.12 |
-| RF-04 | Página do post com título, autor, tipo, data `21.out.2026` e tempo de leitura | Must       | O cabeçalho fica na coluna do texto, na largura da prosa: o título (h1, em 56 px de `lg` em diante), a linha fina e, numa linha, a foto do autor (28 px, redonda, decorativa, com largura e altura no HTML), o nome, a data, o relógio e `N minutos` (`1 minuto` no singular; "de leitura" só para leitor de tela e no `title`) e o tipo, `Artigo` ou `Protótipo`; abaixo, as tags em etiquetas com contorno, cada uma com link para `/tags/<tag>/`; um filete de 1 px em tinta fecha o cabeçalho. Sem fólio, sem nível e sem "Atualizado em"; o `updatedDate` continua no schema, no JSON-LD (`dateModified`) e no `og:updated_time`. De `lg` em diante, a lateral fica vazia na altura do cabeçalho; não há tabela de chave e valor, rótulo `/ ARTIGO` ou `/ PROTÓTIPO`, linha Tipo só para leitor de tela nem título acima da lateral ao rolar. Abaixo de `lg` e sem JavaScript, o mesmo cabeçalho. A foto não desloca o cabeçalho quando carrega (RNF-01). Quando o post tem `citations` ou `appendices`, a área de apêndice fica logo abaixo do corpo, na coluna do texto, com os apêndices do autor (Apêndice A, B…) e a lista numerada de citações, agrupada por tipo (Modelos, Datasets, Papers, Textos, Cursos, Vídeos), com o número contínuo pelos grupos. No texto, o marcador `[@chave]`, opcional, vira `[n]`, com link para a citação e nome acessível `Citação n`, sem JavaScript. Chave citada sem citação, citação dentro de link, chave repetida e `type` ausente ou fora da lista quebram o build. Post sem os dois campos não muda |
-| RF-06 | Syntax highlighting com botão copiar                                                  | Must       | Shiki em build time, temas `pk-claro` e `pk-escuro`. Uma cerca com a meta `title=<arquivo>` depois da linguagem (```` ```py title=fol-001_embeddings.py ````) mostra o nome do arquivo na barra do bloco; sem `title=`, a barra não mostra nome. O botão diz Copiar e vira Copiado por 1,5 s; o `aria-label` é `Copiar código` e vira `Código copiado` junto com o texto, para o nome acessível conter o rótulo visível (WCAG 2.5.3). A barra existe com ou sem `title=` e com ou sem JavaScript; o nome do arquivo sai do build |
-| RF-07 | Matemática LaTeX inline e em bloco                                                    | Must       | `remark-math` + `rehype-katex` no processador `unified()`, render no build                                              |
-| RF-08 | Caderno marimo do post, aberto no molab                                              | Must       | O componente `Notebook`, no MDX, leva ao molab com o caminho do arquivo no repositório e a ref do build (`main` em produção e o commit do PR no preview): `/wasm` (navegador) por padrão e, com `gpu`, a prévia estática, de onde o leitor com conta no molab roda no servidor com GPU. O build falha se o arquivo não existir. A página do post não carrega Pyodide nem o runtime do marimo; o blog não exporta caderno |
-| RF-09 | Figuras e visualizações Svelte + D3 no MDX                                            | Must       | Sem `client:*`, a figura sai como SVG no HTML, sem JavaScript; com `client:visible`, vira explorável; nos dois casos o SVG está no HTML desde o build (seção 8) |
-| RF-10 | Feed RSS e sitemap                                                                    | Must       | `/rss.xml` válido no W3C Validator; `sitemap-index.xml` gerado                                                          |
-| RF-11 | Rascunhos (`draft: true`) visíveis só em preview                                      | Must       | Build de produção exclui drafts de páginas, feed e sitemap                                                              |
-| RF-12 | SEO por post: title, description, canonical, Open Graph, cartão do X, JSON-LD `BlogPosting` | Must       | O `<title>` do post é o título do post. Home `{site.title} · {autor}`, post `{título} · {site.title} · {autor}`, `/blog/` `Blog · {site.title} · {autor}`, `/artigos/` `Artigos · {site.title} · {autor}`, `/prototipos/` `Protótipos · {site.title} · {autor}`, `/mais-votados/` `Mais votados · {site.title} · {autor}`, `/comece-aqui/` `Comece aqui · {site.title} · {autor}`, tag `Tag: <tag> · {site.title} · {autor}`, 404 `Página não encontrada · {site.title} · {autor}`. A 404 não tem canonical nem `og:url` e leva `noindex`, porque a Cloudflare serve `/404` com status 200. Todo post tem `og:image` (com `og:image:alt`, largura e altura) e o mesmo URL no `image` do JSON-LD: a capa, quando existe, ou a ficha gerada da RF-16 (T-23). Toda página tem `twitter:card`: `summary_large_image` com `og:image`, `summary` sem ela; com imagem, `twitter:image:alt` igual ao `og:image:alt`. Título, descrição e imagem do cartão vêm do `og:`, sem `twitter:` repetido (T-135). Validado no Rich Results Test; URLs absolutas montadas a partir de `SITE_URL` |
-| RF-14 | Página "Comece aqui"                                                                  | Should     | Página de entrada em `/comece-aqui/`, com o link em primeiro no header (BRAND §9.13). O conteúdo é o MDX editável `src/content/comece-aqui.mdx`: parágrafos e seções livres, e listas de posts e de links externos pelo `ReadingList`. Um post não publicado sai da lista sem quebrar o build. O item de post é o de Recentes da home (data com `NOVO`, título e tempo de leitura, sem votos); o item externo usa a mesma grade, com a fonte no lugar da data e `↗` no lugar do tempo. Sem link para o GitHub. A forma está na BRAND §9.15 |
-| RF-15 | Busca full-text estática | Should | O Pagefind (Component UI, desde a 1.5; no ar, 1.6.0) indexa só o corpo dos posts, sem backend. O modal abre pelo botão no header ou com Cmd/Ctrl+K, em todas as páginas. O script do Pagefind carrega ao abrir. O `script-src` do site todo inclui `'wasm-unsafe-eval'`. A forma do botão e do modal está na BRAND §9.12 |
-| RF-16 | Imagem OG gerada por post quando não houver capa | Should | Com capa, a capa ganha, e `/blog/<slug>/og.png` não existe. Sem capa, o build grava `/blog/<slug>/og.png`, PNG 1200×630 na ficha da seção 11 do BRAND, sem fólio, tema e nível, com o título em até 3 linhas, quebradas entre palavras, e reticências no fim da 3ª se passar; o `og:image:alt` é o título. O gerador é o `sharp` (T-23): o Pango dele só lê TTF e só acha fonte pelo fontconfig, então as TTF da IBM Plex Sans Condensed 600 e da IBM Plex Mono 400 vêm da Fonts API, em entradas só da OG, e o fontconfig do gerador conhece só elas. Se a display não carregar, o build falha |
-| RF-17 | Tema escuro com controle segmentado, respeitando `prefers-color-scheme`               | Should     | O controle Claro/Escuro grava a escolha em `localStorage` e aplica `data-theme` na raiz. Sem escolha gravada, segue `prefers-color-scheme`. Sem flash de tema errado no carregamento. A chave é `pk-theme`, e um script inline no `<head>` aplica o tema antes da primeira pintura. Sem JavaScript, o CSS segue o sistema e o controle não aparece (T-24) |
-| RF-18 | Posts relacionados ao fim (pelas tags) | Could | Até 2 posts com tags em comum, nunca o próprio, ordenados pelo número de tags em comum e, no empate, pela data mais recente; sem post com tag em comum, a seção não aparece (T-26) |
-| RF-19 | Comentários via Giscus                                                                | Could      | Em todo post, a seção `/ COMENTÁRIOS`, na coluna do texto, depois dos relacionados (BRAND §9.14). O iframe de `https://giscus.app/pt/widget` é criado pelo script do site (`src/lib/post-comments.ts`, sobre a lógica pura de `src/lib/giscus.ts`), sem o `client.js` do giscus, só quando a seção chega a 600 px da tela (`IntersectionObserver`); antes disso, nada vai para giscus.app. A discussão fica no repositório do blog, na categoria `Comentários` (Announcement), com o mapeamento `specific`: o termo é o slug, com `strict`, e o preview cai na mesma discussão. As reações do post ficam desligadas (`reactionsEnabled=0`, decisão do autor na T-28), e a caixa de texto vem antes dos comentários. A altura vem do `resizeHeight` do widget, aceito só da origem `https://giscus.app`. O tema é `noborder_light` ou `noborder_dark`, pelo `data-theme` da raiz, e troca por `setConfig` quando o leitor troca o tema (RF-17). O login é do leitor, por OAuth do GitHub no giscus: a sessão volta na URL como `?giscus=`, o script a grava no `localStorage` (`giscus-session`) e a tira da URL; o `signOut` e os erros de credencial apagam a sessão. Com o foco dentro do iframe, o contorno vem do `data-focused`, porque o Chrome não aplica `:focus` ao iframe. O `giscus.json` da raiz limita as origens que podem embutir as discussões. Sem JavaScript, um aviso com o link da categoria nas Discussions. O script conta no `check:js` (cerca de 1,6 KB gzip por post)                                                                                |
-| RF-22 | `Callout` com `variant` `note`, `caution` ou `result`                                 | Should     | Rótulos visíveis `// NOTA DE BANCADA`, `[!] CUIDADO` e `= RESULTADO`, tudo em tinta                                    |
-| RF-23 | Voto e compartilhar no post | Should | De `lg` em diante, um bloco mínimo no fim da lateral, abaixo do índice (RF-26), sticky na borda de baixo da tela. Com JavaScript, ele começa escondido e aparece, com opacidade e um deslize de 8 px de baixo para cima em 0,25 s (só `opacity` e `transform`), quando o filete que fecha o cabeçalho do post sai da tela, ou quando o fim do texto entra nela (num post curto, o filete pode nunca sair); quando o leitor volta ao topo, some do mesmo jeito. As duas coisas vêm de um `IntersectionObserver`, sem ouvir o scroll. Escondido, ele não recebe foco nem clique. Com `prefers-reduced-motion`, aparece e some sem animação. Em cima, um fio em `line`, sem rótulo, e o fundo `surface`. Na primeira linha, o botão de voto (RF-25): `▲ Votar N`, que vira `Votado N`, sem desfazer. Abaixo, `Compartilhar` e, numa linha, `X.com`, `LinkedIn`, `E-mail` e `Copiar link`. X.com, LinkedIn e e-mail são links com o título e a URL do post (o e-mail por `mailto:`; o LinkedIn só recebe a URL e lê o título do Open Graph), sem script de terceiro; `Copiar link` é um botão criado pelo script do próprio site, que vira `Copiado` por 1,5 s, com o `aria-label` `Link copiado` (`Link copiado` na tela quebraria a linha dos links). Sem "copiar markdown". No fim do texto, o bloco para no fim da coluna e sobe com a página; o índice só fica preso até 40 px acima desse ponto, e os dois sobem juntos, sem se sobrepor, só pelo layout em CSS (grid, flex e sticky), sem JavaScript que meça. Em tela baixa, em que o índice e o bloco se encontram durante a leitura, o fundo do bloco cobre a ponta do índice, sem texto sobre texto. Abaixo de `lg`, o bloco fica no fim da coluna do texto, 2,5rem abaixo dela e antes da faixa do apêndice, sem sticky e sem animação. Sem JavaScript, o bloco aparece parado, com o aviso do voto e os três links; de `lg` em diante, logo abaixo do índice, os dois presos juntos no topo. O script conta no `check:js` (RNF-02). A forma está na BRAND §9.14 (T-130) |
-| RF-24 | Inscrição na newsletter | Should | Formulário HTML do próprio site para https://app.kit.com/forms/<id>/subscriptions, sem o script do Kit, com um único campo, `email_address`, no fim do post e na home. Com JavaScript, um script do próprio site envia o form em segundo plano (`fetch`, `Accept: application/json`, `credentials: "omit"`) e, quando o Kit responde 200 JSON com `status: "success"`, troca o conteúdo do card pela mensagem do site, clonada de um `<template>` do próprio HTML (nada da resposta do Kit entra no DOM); em qualquer outro caso (rede, CORS, status ou corpo inesperado), e sem JavaScript, fica o envio normal, para a página de sucesso do Kit (T-138). Depois da confirmação do double opt-in, o Kit leva o leitor a `/inscricao-confirmada/`: estática, sem JavaScript, com `noindex`, fora do sitemap e do RSS; a forma está na BRAND §9.14. O `form-action` e o DNS saem da T-116 |
-| RF-25 | Upvotes anônimos | Should | Uma linha por par (hash do IP, slug), sem cookie e sem desfazer. O hash do IPv6 é o do prefixo /64 e o do IPv4 é o do endereço inteiro. O `localStorage` só muda o botão para `Votado`; limpar o storage não soma de novo se o IP for o mesmo, e dois leitores no mesmo NAT dividem um voto por post. A gravação acontece em pedroknoll.com, com Origin https://pedroknoll.com e Content-Type application/json, e no Worker de preview (`blog-preview`), com a Origin `https://` do próprio host no `workers.dev`, num D1 só dele (T-140); no `blog.p-giacometo.workers.dev` a API só lê. O slug é conferido contra o catálogo dos posts publicados e o slug desconhecido não é gravado. O top 10 só lista posts com pelo menos 1 voto, com desempate pela data mais recente. Sem JavaScript, um aviso. O teto diário é de 20 votos novos por rede, no dia UTC: a rede é o IPv4 inteiro ou o prefixo /48 do IPv6, e um /48 dá no máximo 20 votos novos por dia, somados todos os seus /64. Cada voto novo escreve 3 linhas (a tabela, o índice da rede e o total do post), e 20 votos novos são 60 linhas (T-121, T-142). O POST sem `Content-Length`, ou com corpo acima de 1 KB, responde 400 sem ler o corpo (T-142). A API é a T-121. O botão (BRAND §9.14) mostra `Votar` e a contagem, em tinta (`▲ Votar 12`); depois do clique, `Votado 12`. Para o leitor de tela, a contagem diz `voto` com 1 e `votos` nos outros casos; sem API, a contagem fica em `–`. Um POST que falha volta a `Votar` sem gravar o `localStorage`. O CLS da contagem é o Playwright, com `page.route`, abaixo de 3 px |
-| RF-26 | Índice do post na lateral | Should | De `lg` em diante, na lateral, um `nav` com nome acessível `Neste artigo`. No topo, o rótulo `/ NESTE ARTIGO` e, à direita, a porcentagem lida, com `aria-hidden`; o filete embaixo do rótulo é a barra de progresso, 2 px em `line`, preenchida em tinta. Um item por h2, numerado `01`, `02`…, com link para a âncora do h2 e divisórias entre os itens; a seção atual tem fundo `sheet`, título em 600 e `aria-current="location"`. No fim, o relógio e `N minutos de leitura`. O topo do índice fica na altura do começo do texto, logo abaixo do filete que fecha o cabeçalho, e o índice fica sticky ao rolar, a 3rem do topo da tela, o mesmo respiro que o bloco de voto e compartilhar (RF-23) deixa entre o último link e a borda de baixo; as duas coisas saem do layout em CSS (grid e sticky), sem JavaScript que meça ou desloque a página (CLS, RNF-01). A seção atual é a do último h2 que passou de 15% da altura da tela, e a última no fim do texto; o título em 600 não muda a altura do item. Sem rolagem suave com `prefers-reduced-motion`. Sem JavaScript, os links funcionam, sem progresso e sem seção ativa. Abaixo de `lg`, o índice não aparece. Post com menos de 2 h2 não tem índice. O script do progresso e da seção ativa conta no `check:js` (RNF-02). A forma está na BRAND §9.3 (T-129) |
+Medidas em px são CSS; `sm`, `md` e `lg` são os breakpoints do Tailwind (640, 768 e 1024 px). Cor por token (BRAND §4), fonte pelo papel (BRAND §5): display é a IBM Plex Sans Condensed 600, texto a IBM Plex Sans, mono a IBM Plex Mono 400.
 
-Um ID de requisito removido não se reusa; o texto dele está no histórico do git.
+### Elementos comuns
 
+- **Largura:** o conteúdo fica em 72rem (`max-w-site`); header, footer e laterais alinham a ela.
+- **Links e foco:** o foco visível é um contorno de 2 px em `accent`, afastado 3 px. Link da prosa em `accent`, com sublinhado de 1 px afastado 3 px.
+- **Rótulo de seção:** `/ NOME`, mono 12 px, maiúsculas, letter-spacing 0,1em, tinta, sobre um filete de 1 px em tinta, 8 px abaixo do texto; abaixo de `sm`, 15 px e filete de 2 px. Abre as faixas da home, a `/ LISTAGEM`, os relacionados e os comentários.
+- **Header:** fundo `surface`, filete `line` embaixo e 0,75rem de respiro. A assinatura (BRAND §3) à esquerda; depois, nesta ordem, `Comece aqui`, `Artigos`, `Protótipos`, o botão de busca (RF-15) e o controle de tema (RF-17). Links sem ícone, em mono 12 px, maiúsculas, letter-spacing 0,12em, grafite, `accent` no hover e no foco, alvo de 44 px e 1,25rem entre eles; o da página atual fica em tinta, com sublinhado de 2 px e `aria-current="page"`. `Protótipos` só aparece com protótipo publicado. De `md` em diante, uma linha; abaixo, duas, sem menu e sem JavaScript: em cima a assinatura, a busca e o tema; embaixo, depois de um filete `line`, os links, com rolagem horizontal.
+- **Footer:** filete `line` em cima e 1,5rem de respiro. `Pedro Knoll · 2026` em mono 12 px, maiúsculas, grafite, à esquerda; `RSS`, `GitHub` e `LinkedIn` à direita, como os links do header. Abaixo de `sm`, empilhados.
+- **Link com cara de botão:** um `<a>` com fundo tinta, texto papel, mono 14 px, 44 px de altura, 20 px de respiro lateral, cantos retos, sem sombra; sublinhado afastado 3 px só no hover e no foco. A variante com contorno (o `Assinar via RSS`) tem borda de 1 px em tinta, texto tinta e cantos de 0,375rem.
+- **Página 404:** a ilustração da folha arrancada (BRAND §3, decorativa), o h1 `Esta página foi arrancada do caderno.`, o texto `O endereço pode ter mudado, ou esta página ainda não foi escrita. O resto do caderno continua aqui.` e o link com cara de botão `Voltar ao início`, para `/`.
+- **Item curto** (Recentes da home e Comece aqui): um `article` em grade. De `sm` em diante, três colunas no centro vertical: a data (6,5rem), o título e o tempo; abaixo de `sm`, empilhados.
+- **Item completo** (listas inteiras e relacionados): de `sm` em diante, a data (6,5rem), a miniatura em `/prototipos/` (6rem), o título com a `description` embaixo e uma coluna fixa de 7,5rem com o tempo e, embaixo, os votos, para os votos não mudarem a largura do título; vão de 1,5rem. Abaixo de `sm`: a data com o `NOVO` ao lado, o título, a descrição e uma linha com o tempo, `·` e os votos; em `/prototipos/`, a miniatura à esquerda. O título é h3.
+- **Partes do item:**
+  - Data `21.out.2026` (RF-04), mono 12 px, lápis.
+  - `NOVO` no post publicado hoje ou nos 6 dias anteriores, pela data UTC, calculado no navegador num lugar reservado no HTML, sem deslocar a lista; sem JavaScript, sem rótulo. Mono 12 px, maiúsculas, grafite, abaixo da data de `sm` em diante (pendurado, sem mudar o centro do item) e ao lado dela abaixo de `sm`.
+  - Título em display, entrelinha 1,2, `text-wrap: balance`: 20 px abaixo de `sm` e 26 px de `sm` em diante.
+  - Descrição: a `description`, até 2 linhas, texto 16 px, entrelinha 1,5, grafite.
+  - Tempo: o relógio de 12 px e `11 minutos` (`1 minuto`), mono 12 px, lápis; "de leitura" só para leitor de tela e no `title`.
+  - Votos: `▲ N votos` (`1 voto`), mono 12 px, na cor do tempo, só com 1 voto ou mais, sem deslocar a lista.
+  - Miniatura: o `cover` recortado, decorativo, 96×72 de `sm` em diante e 72×54 abaixo; sem capa, um bloco `sheet`.
+  - O item não mostra tags, tipo nem hachura.
+- **Toque, hover e foco do item:** o link do título cobre o item inteiro; tempo e votos não interceptam o toque. No hover e no foco, a linha ganha fundo `sheet` e o título vai para `accent`, sem sublinhado e sem esmaecer os outros itens; data e tempo passam a grafite (lápis não é texto pequeno sobre folha clara, BRAND §4). Sem transição com `prefers-reduced-motion`.
+- **Lista:** itens separados por `divide-line`, só com respiro vertical: 1,25rem abaixo de `sm` e 2rem de `sm` em diante.
+
+### RF-01 Home com saudação e três faixas
+
+- **Grade:** de `lg` em diante, a saudação numa lateral sticky de 15rem à esquerda, com 6rem de vão até as faixas, e 56 px de respiro em cima; abaixo de `lg`, a saudação em cima das faixas.
+- **Saudação**, só na home:
+  - A foto (`site.author.avatar`), redonda, contorno de 1 px em `line`, 88 px de `lg` em diante e 72 px abaixo, com alt `Foto de Pedro Knoll` e largura e altura no HTML.
+  - O h1 `Olá, eu sou o Pedro.`, em texto 400, só "Pedro" em display; `clamp(2.4rem, 4.4vw, 3.5rem)` abaixo de `lg` e 36 px de `lg` em diante. Duas linhas fixas no HTML (`Olá, eu sou` e `o Pedro.`), para a troca de fonte não mover o h1. A mão (`aceno.svg`, 32 px, `aria-hidden`) fica no fim, depois do ponto.
+  - O texto `Aqui documento meus aprendizados e experimentos sobre Inteligência Artificial.`, 18 px, entrelinha 1,55, grafite, até ~46 caracteres por linha.
+  - `Assinar via RSS`, link com contorno para `/rss.xml`, com o ícone de RSS de 12 px antes do texto.
+  - Abaixo, `GitHub ↗` e `LinkedIn ↗` (`site.author`), mono 14 px, tinta, `accent` no hover e no foco, alvo de 44 px, na mesma aba; a seta é decorativa.
+- **Faixas:** `/ RECENTES` na largura da coluna; abaixo, `/ MAIS VOTADOS` e `/ PROTÓTIPOS` lado a lado de `lg` em diante e empilhadas abaixo. Sem destaque, paginação, barra de tipos ou busca.
+  - `/ RECENTES`: os 5 posts mais recentes, dos dois tipos, no HTML, com o item curto, sem votos.
+  - `/ MAIS VOTADOS`: o top 10 (RF-25), montado no navegador a partir de um catálogo no HTML e do GET `/api/votes`. Item: a posição (`01`, `02`…) em mono, o título e `▲ N votos` em tinta (o voto é o dado principal), sem data nem tempo; a contagem sai `–` no HTML e o script a troca. Sem JavaScript ou sem a API, `O ranking precisa de JavaScript.`; sem voto, `Nenhum voto ainda.`, e a faixa fica, para o link não sumir.
+  - `/ PROTÓTIPOS`: os 5 protótipos mais recentes, no HTML; item com a miniatura de 72×54, o título e a `description` em até 2 linhas. Sem protótipo publicado, a faixa não existe e `/ MAIS VOTADOS` ocupa a largura.
+  - Título dos itens: 20 px abaixo de `sm` e 26 px de `sm` em diante; em Mais votados e Protótipos, 22 px entre `sm` e `lg` e 20 px de `lg` em diante, com a `description` em 14 px.
+- **Link de cada faixa:** na linha de base do rótulo, à direita, em `accent`: `Todos os N posts →` (`/blog/`), `Todos os N protótipos →` (`/prototipos/`), com o número no HTML, e `Ver ranking →` (`/mais-votados/`), sem número. Com 1 item, `O único post →` e `O único protótipo →`. O nome acessível é o texto sem a seta.
+- A newsletter (RF-24) fica depois das faixas, na largura da coluna da direita.
+
+### RF-02 Listas por tipo e páginas de tag
+
+- **Páginas:** `/blog/` (os dois tipos, h1 `Blog`), `/artigos/` e `/prototipos/` (h1 `Artigos` ou `Protótipos` com o ícone do tipo de 24 px em tinta; só existem com post publicado do tipo, senão 404), `/mais-votados/` (h1 `Mais votados` com o ícone de fogo de 24 px) e `/tags/<tag>/` (h1 `Tag: <tag>`, uma página por tag de post publicado; tag inexistente é 404). Não há `/tags/`, `/tipos/`, barra de tipos nem paginação: as listas são inteiras. h1 de página em 36 px abaixo de `sm` e 44 px de `sm` em diante.
+- **Grade:** de `lg` em diante, como a home (15rem, 6rem de vão), com uma lateral sticky com o h1, a contagem e o filtro; abaixo de `lg`, os três em cima da lista.
+- **Contagem:** mono 12 px, maiúsculas, lápis, `aria-live="polite"`: `5 artigos` e, filtrada, `2 de 5 artigos`; `protótipo(s)` em `/prototipos/`, `post(s)` em `/blog/` e `/mais-votados/`.
+- **Filtro** (as quatro listas sem ser `/tags/`): `select` nativo, uma tag por vez, gravada em `?tag=`. Rótulo visível `Filtrar por`; seta do sistema; 44 px, mono 16 px (abaixo de 16 px, o Safari do iPhone dá zoom), fundo `surface`, borda `line`, cantos de 0,375rem. A primeira opção é `Todas as tags`; as outras, as tags daquela lista. Sai `disabled` no HTML, já com as opções, e o script o habilita sem mudar a altura. Em `/mais-votados/`, o HTML traz as tags de todos os posts; quando o ranking chega, saem as que não têm post votado e o select habilita; sem voto ou sem API, fica desabilitado.
+- **Lista:** sob o rótulo `/ LISTAGEM` (h2), com o item completo e um filete `line` no fim. Em `/mais-votados/`, o script do ranking monta os itens, sem a posição (a ordem é o ranking) e sem miniatura; sem JavaScript, só o aviso `O ranking precisa de JavaScript.`.
+- **Ordenação** (as listas menos `/mais-votados/`): à direita do rótulo `/ LISTAGEM`, na linha de base dele, o rótulo `Ordenar por` (mono 12 px, tinta; abaixo de `sm`, só para leitor de tela) e um `select` nativo sem caixa, borda, fundo nem seta do sistema: valor em mono `accent`, 12 px de `sm` em diante e 16 px abaixo, uma seta fina em `accent` no CSS, sublinhado no hover e alvo de 44 px. Opções: `Mais recentes` (padrão, a ordem do HTML, sem parâmetro), `Mais antigos` (data crescente) e `Mais votados` (votos do GET `/api/votes`, 0 incluído, empate pela data mais recente; desabilitado até os votos chegarem e com a API falhando), gravadas em `?ordem=antigos|votados`. O filtro e a ordem mantêm o parâmetro um do outro; valor inválido sai da URL. Sem JavaScript, a ordem fica desabilitada e a lista vem por data.
+- Sem JavaScript, a lista inteira e os links de tag funcionam.
+
+### RF-04 Página do post
+
+- **Grade:** de `lg` em diante, uma lateral de 15rem à esquerda, com 4rem de vão até o texto; vazia na altura do cabeçalho, com o índice (RF-26) e o bloco de voto (RF-23) abaixo. Abaixo de `lg`, sem lateral.
+- **Cabeçalho**, na coluna do texto e na largura da prosa (65ch), com 56 px de respiro em cima:
+  - O h1 em display, `text-wrap: balance`: 36 px abaixo de `sm`, 44 px de `sm` em diante e 56 px de `lg` em diante, com entrelinha 1,02.
+  - A linha fina (`description`) em grafite, 18 px e 20 px de `lg` em diante, até ~52 caracteres.
+  - Numa linha: a foto do autor (28 px, redonda, contorno `line`, decorativa, com largura e altura no HTML, sem deslocar o cabeçalho ao carregar), `Pedro Knoll` em texto tinta e, em mono 14 px grafite, a data, o relógio e `N minutos` (`1 minuto`; "de leitura" só para leitor de tela e no `title`) e o tipo, `Artigo` ou `Protótipo`; os `·` são decorativos.
+  - As tags em etiquetas com contorno `line`, mono 12 px tinta, cantos de 0,25rem, cada uma com link para `/tags/<tag>/`.
+  - Um filete de 1 px em tinta fecha o cabeçalho, com 2,5rem até o texto; ele é a sentinela do bloco de voto (RF-23).
+  - Sem fólio, nível, rótulo `/ ARTIGO`, tabela de chave e valor nem "Atualizado em": o `updatedDate` vai só para o JSON-LD (`dateModified`) e o `og:updated_time`. Sem JavaScript, o mesmo cabeçalho.
+- **Data:** `21.out.2026`: dia com dois dígitos, mês de uma lista fixa em minúsculas sem ponto, ano com quatro dígitos, sempre em UTC (`formatPubDate`, sem `Intl`); o `datetime` fica em ISO.
+- **Texto:** 18 px, entrelinha 1,65, coluna de ~65 caracteres; h2 30 px em display e h3 22 px em texto 600.
+- **Apêndice e citações**, quando o post tem `citations` ou `appendices`: logo depois do `article`, na coluna do texto, uma `section` com nome acessível `Apêndice` (landmark `region` dentro do `main`), sem fundo `sheet`.
+  - Cada apêndice: um h2 (`id` `apendice-a`, `apendice-b`…) com nome acessível `Apêndice A · <título>`; o rótulo `/ APÊNDICE A` em mono 12 px grafite sobre o filete de tinta, o título em texto 600 de 20 px e os parágrafos em 15 px, entrelinha 1,6.
+  - Citações: o h2 `Citações` (`id` `citacoes`) com o mesmo rótulo e um h3 `<Grupo> · <n>` por grupo com itens (mono 12 px grafite, sem filete), na ordem Modelos, Datasets, Papers, Textos, Cursos e Vídeos, cada um com um `ol` cujo `start` continua a numeração.
+  - Cada citação (`id` `cit-<chave>`): o `[n]` decorativo em mono 12 px grafite numa coluna de 2,25rem alinhada à borda do texto; o título com link em `accent`, sublinhado, numa linha; e `<autores>, <ano>. <veículo>.` em grafite, 15 px (dois autores com " e "; três ou mais com vírgulas e " e " antes do último). Um tracejado de 1 px em `line` separa e fecha as citações. Sem link de volta, sem itálico.
+  - No texto, o marcador opcional `[@chave]` vira `[n]`, com link para `#cit-<chave>` e nome acessível `Citação n`, sem JavaScript. O número segue a ordem dos grupos e, dentro do grupo, a do frontmatter.
+  - Quebram o build: chave citada sem citação, citação dentro de link, chave repetida e `type` ausente ou fora da lista. Citação sem marcador é citação indireta e não quebra.
+
+### RF-06 Bloco de código com Copiar
+
+- Shiki no build, com os temas próprios `pk-claro` e `pk-escuro`, trocados pelo `data-theme`. Cores da sintaxe: palavra-chave prússia, string verdete, número latão, função sanguínea e comentário em itálico (BRAND §4).
+- Moldura com fundo `sheet` e borda `line`. A barra de cima existe com ou sem JavaScript: com a meta `title=<arquivo>` depois da linguagem (```` ```py title=fol-001_embeddings.py ````), mostra o nome em mono 12 px grafite, na caixa original; sem ela, só o botão.
+- O botão `Copiar` vira `Copiado` por 1,5 s; o `aria-label` é `Copiar código` e vira `Código copiado` junto (WCAG 2.5.3). O script entra só em post com código (`hasCode`) e cria o botão; sem JavaScript, não há botão.
+
+### RF-07 Matemática LaTeX
+
+`remark-math` e `rehype-katex` no processador `unified()`, inline e em bloco, renderizados no build; o CSS do KaTeX só nas páginas de post, sem CDN.
+
+### RF-08 Caderno marimo no molab
+
+- O componente `Notebook`, no MDX, leva ao molab pelo caminho do arquivo no repositório e pela ref do build (`main` em produção, o commit do PR no preview): `/wasm` (no navegador) por padrão e, com `gpu`, a prévia estática, de onde o leitor com conta no molab roda no servidor com GPU. Regras na §7.
+- Forma: uma faixa com filete `line` em cima e embaixo e fundo `sheet`, o texto à esquerda e o botão à direita (numa tela estreita, embaixo do texto). Sem `gpu`: `Este caderno roda no navegador. Mude os parâmetros e anote o que acontecer.` e o botão `Abrir no marimo`, fundo tinta e texto papel. Com `gpu`: `Este caderno roda num servidor com GPU. Para rodar, é preciso uma conta no molab; a GPU se escolhe no painel Compute.` e o botão `Abrir com GPU`, com borda tinta. Botões em mono 12,5 px, cantos retos, 44 px de altura, sublinhado no hover e no foco, fora da prosa.
+- O build falha se o arquivo não existir. A página não carrega Pyodide nem o runtime do marimo (RNF-03).
+
+### RF-09 Figuras e visualizações
+
+Sem `client:*`, a figura sai como SVG no HTML, sem JavaScript; com `client:visible`, vira explorável. Nos dois, o SVG está no HTML desde o build. Regras e forma na §8.
+
+### RF-10 RSS e sitemap
+
+`/rss.xml` válido no W3C Validator e `sitemap-index.xml` gerado.
+
+### RF-11 Rascunhos só no preview
+
+Post com `draft: true` fica fora das páginas, do feed e do sitemap no build de produção (sem `SHOW_DRAFTS=true`).
+
+### RF-12 SEO por página
+
+- `<title>`: home `{site.title} · {autor}`; post `{título} · {site.title} · {autor}`; as outras `<página> · {site.title} · {autor}`, com `Blog`, `Artigos`, `Protótipos`, `Mais votados`, `Comece aqui`, `Tag: <tag>` e, na 404, `Página não encontrada`.
+- Description, canonical, Open Graph e JSON-LD `BlogPosting` no post, com URLs absolutas a partir de `SITE_URL`, validado no Rich Results Test.
+- Todo post tem `og:image`, com `og:image:alt`, largura e altura, e o mesmo URL no `image` do JSON-LD: a capa ou a imagem gerada (RF-16).
+- Toda página tem `twitter:card`: `summary_large_image` com `og:image`, `summary` sem; com imagem, `twitter:image:alt` igual ao `og:image:alt`. Título, descrição e imagem do cartão vêm do `og:`, sem `twitter:` repetido.
+- A 404 não tem canonical nem `og:url` e leva `noindex`, porque a Cloudflare serve `/404` com status 200.
+
+### RF-14 Comece aqui
+
+- Página em `/comece-aqui/`, o primeiro link do header. O h1 `Comece aqui` (escala do h1 de página, sem ícone) e a prosa, na coluna de texto do post, vêm do MDX `src/content/comece-aqui.mdx`: editar a página é mudar só esse arquivo, com seções livres e listas pelo `ReadingList`.
+- Item de post: o item curto, com data, `NOVO`, título (h3) e tempo, sem votos nem descrição. Post não publicado sai da lista sem quebrar o build; lista sem item some.
+- Item externo: a mesma grade e o mesmo hover; no lugar da data, a fonte em mono 12 px lápis (sem fonte, o domínio sem `www.`); no lugar do tempo, `↗` decorativo em lápis. Nome acessível: o título mais "(site externo)". Abre na mesma aba. Link que não é `https:` quebra o build.
+- Sem foto e sem link para o GitHub.
+
+### RF-15 Busca estática
+
+- O Pagefind (Component UI) indexa só o corpo dos posts, sem backend; o script carrega ao abrir a busca. O `script-src` do site inclui `'wasm-unsafe-eval'` (RNF-07).
+- O botão fica no header: a lupa de 12 px, alvo de 44 px, nome acessível `Buscar ⌘K` (`Buscar Ctrl K` no Windows e no Linux). Abre o diálogo pelo clique ou por Cmd/Ctrl+K, em todas as páginas. Sem JavaScript, o lugar fica reservado e invisível.
+- Forma do diálogo do Pagefind, sem modal paralelo: campo `type="search"` de 44 px, mono 16 px, borda `line`, cantos de 0,375rem, fundo `surface`, placeholder `Buscar` em grafite. Cada resultado traz título (600) e trecho em texto 16 px grafite, sem data; o termo fica em 600, sublinhado, sem fundo; cartão com borda `line`, fundo transparente e cantos de 0,375rem.
+
+### RF-16 Imagem OG gerada
+
+- Com capa, a capa é a imagem, e `/blog/<slug>/og.png` não existe. Sem capa, o build grava `/blog/<slug>/og.png`, PNG 1200×630, com o título como `og:image:alt`.
+- Forma: fundo papel com a grade milimetrada e margem de 72 px. No alto, o tipo (ícone e `ARTIGO` ou `PROTÓTIPO`) em mono 22 px tinta sobre um filete de 2 px em tinta. O título em display 72 px, até 3 linhas, quebradas entre palavras, com reticências no fim da 3ª se passar. No pé, um filete `line`, a assinatura à esquerda e `pedroknoll.com` à direita, em mono 22 px grafite. Só as faces da marca, sem itálico; sem fólio, tema e nível.
+- O gerador é o `sharp`, com as TTF da display e da mono pela Fonts API, em entradas só da OG. Se a display não carregar, o build falha.
+
+### RF-17 Tema claro e escuro
+
+- Um controle segmentado no header, à direita, com o nome acessível `Tema`: dois botões de 36 × 32 px com ícone de 12 px, o sol (`Claro`) e a lua (`Escuro`) como `aria-label`. Borda `line`, filete `line` entre os dois, cantos de 0,375rem. O ativo tem fundo tinta, ícone papel e `aria-pressed="true"`; o outro, ícone grafite.
+- A escolha fica no `localStorage` (`pk-theme`) e vira `data-theme` na raiz, aplicada por um script inline no `<head>` antes da primeira pintura, sem flash. Sem escolha, vale o `prefers-color-scheme`. Sem JavaScript, o CSS segue o sistema e o controle fica invisível.
+
+### RF-18 Posts relacionados
+
+Até 2 posts com tags em comum, nunca o próprio, pelo número de tags em comum e, no empate, pela data mais recente, com o item completo sob o rótulo `/ POSTS RELACIONADOS`, na coluna do texto. Sem post com tag em comum, a seção não aparece.
+
+### RF-19 Comentários pelo Giscus
+
+- Em todo post, a seção `/ COMENTÁRIOS`, na coluna do texto, depois dos relacionados. A 1,5rem do rótulo, o iframe de `https://giscus.app/pt/widget`, de largura inteira, sem borda, com 12rem de altura reservada até o widget mandar a dele (`resizeHeight`, aceito só da origem `https://giscus.app`).
+- O script do próprio site cria o iframe, sem o `client.js` do giscus, quando a seção chega a 600 px da tela (`IntersectionObserver`); antes disso, nada vai para giscus.app. O script conta no `check:js` (~1,6 KB gzip).
+- A discussão fica no repositório do blog, na categoria `Comentários` (Announcement), pelo mapeamento `specific` com o slug como termo e `strict`; o preview cai na mesma discussão. Sem as reações do post, com a caixa de texto antes dos comentários.
+- Tema `noborder_light` ou `noborder_dark`, pelo `data-theme`, trocado por `setConfig` quando o leitor troca o tema. As cores são as do giscus, não as da marca.
+- O login é do leitor, por OAuth do GitHub no giscus: a sessão volta na URL como `?giscus=`, o script a grava no `localStorage` (`giscus-session`) e a tira da URL; o `signOut` e os erros de credencial a apagam. Com o foco dentro do iframe, o contorno da marca vem do `data-focused`.
+- O `giscus.json` da raiz limita as origens que embutem as discussões. Sem JavaScript, `Os comentários precisam de JavaScript. Você também pode comentar no GitHub Discussions.`, em texto 16 px grafite, com o link da categoria.
+
+### RF-22 Avisos (`Callout`)
+
+`Callout` com `variant`, importado no `.mdx`, todo em tinta:
+
+| `variant` | Rótulo (mono, maiúsculas) | Forma |
+| --- | --- | --- |
+| `note` | `// NOTA DE BANCADA` | Borda de 1 px tracejada em lápis |
+| `caution` | `[!] CUIDADO`, com o `!` num quadrado de 17 px e borda de 2 px | Borda de 2 px em tinta, fundo `sheet` |
+| `result` | `= RESULTADO` | Filete de 2 px em cima e embaixo; o valor medido (prop `value`) em mono 19 px |
+
+Bordas em pixel inteiro: o Chrome arredonda 1,5 px.
+
+### RF-23 Voto e compartilhar no post
+
+- **Forma:** um fio em `line` em cima e fundo `surface`, sem rótulo. Na primeira linha, o botão de voto (RF-25). 1,25rem abaixo, `Compartilhar` em mono 12 px grafite e, numa linha, `X.com`, `LinkedIn`, `E-mail` e `Copiar link`, em texto 14 px tinta, `accent` no hover e no foco, com 0,75rem entre eles. Sem "copiar markdown".
+- **Links:** X.com, LinkedIn e e-mail (`mailto:`) levam o título e a URL do post (o LinkedIn só a URL e lê o Open Graph), sem script de terceiro. `Copiar link` é um botão criado pelo script do site, que vira `Copiado` por 1,5 s, com `aria-label` `Link copiado`.
+- **De `lg` em diante:** o último elemento da lateral, abaixo do índice, sticky na borda de baixo da tela, com 3rem entre o último link e a borda e o fundo indo até ela. Com JavaScript, começa escondido e aparece (opacidade e um deslize de 8 px de baixo para cima em 0,25 s, só `opacity` e `transform`) quando o filete do cabeçalho sai da tela ou quando o fim do texto entra nela; some do mesmo jeito quando o leitor volta ao topo. Um `IntersectionObserver` decide, sem ouvir o scroll. Escondido, não recebe foco nem clique. Com `prefers-reduced-motion`, sem animação.
+- **No fim do texto**, o bloco para no fim da coluna e sobe com a página; o índice fica preso até 40 px acima desse ponto, e os dois sobem juntos, sem se sobrepor, só pelo layout em CSS (grid, flex e sticky). Em tela baixa, o fundo do bloco cobre a ponta do índice.
+- **Abaixo de `lg`:** no fim da coluna do texto, 2,5rem abaixo dela e antes do apêndice, sem sticky e sem animação.
+- **Sem JavaScript:** parado, com o aviso do voto e os três links; de `lg` em diante, logo abaixo do índice, os dois presos juntos no topo.
+- **Ordem no fim do post**, na coluna do texto: o bloco (abaixo de `lg`), o apêndice, a newsletter, os relacionados, os comentários e o footer.
+- O script conta no `check:js` (RNF-02).
+
+### RF-24 Newsletter
+
+- **Envio:** formulário HTML do próprio site para `https://app.kit.com/forms/<id>/subscriptions`, sem o script do Kit, com um único campo, `email_address`, no fim do post e na home. Com JavaScript, o script do site envia em segundo plano (`fetch`, `Accept: application/json`, `credentials: "omit"`, botão desabilitado durante o envio); com resposta 200 JSON e `status: "success"`, mostra a mensagem do site, clonada de um `<template>` do HTML (nada da resposta do Kit entra no DOM). Em qualquer outro caso, e sem JavaScript, segue o envio normal, para a página do Kit.
+- **Lugar:** no post, depois do texto e do apêndice e antes dos relacionados; na home, depois das faixas. Não entra na saudação.
+- **Card:** a paleta do tema oposto (`.palette-inverse`: os neutros do outro tema, o `accent` da página), cantos de 0,75rem e 1,5rem de respiro (1,25rem no celular). Dentro: o rótulo `/ NEWSLETTER` em mono 12 px `muted`, sem filete; o título `Toda segunda, 1-1-1.` em display 20 px; a lista `> 1 conceito de IA, sem enrolação.`, `> 1 experimento prático para tirar do papel.` e `> 1 achado da semana para ampliar o repertório.`, recuada 1rem, texto 14 px, entrelinha 1,5, com o `>` decorativo em `muted` e o `1` em display; o campo e o botão.
+- **Layout pela largura do card** (container query): de 48rem em diante, duas colunas, o texto à esquerda e o formulário numa coluna de 20rem à direita, no centro vertical; abaixo de 48rem, o formulário numa linha abaixo da lista; abaixo de 28rem, o campo e o botão empilhados, o botão na largura do card.
+- **Campo:** nome acessível `E-mail`, placeholder `Seu melhor e-mail` em `muted`, 44 px, texto 14 px de `sm` em diante e 16 px abaixo, fundo `sheet`, borda `line`, cantos de 0,375rem. **Botão** `Assinar grátis`: 44 px, fundo `ink`, texto `surface`, display 14 px. O foco segue os Elementos comuns, sobre um halo de 6 px em `ink` do card.
+- **Sucesso**, com JavaScript: a mensagem ocupa o card inteiro, que deixa a paleta invertida e fica com borda de 1 px em `success` e fundo `success` a 12% sobre o `surface`. Um círculo de 48 px em `success` com o envelope (`icone-email.svg`, 24 px, `surface`, decorativo); ao lado, `/ NEWSLETTER` em `success` e o h2 `Quase lá, falta pouco!` em display 24 px. Abaixo, em texto 16 px, até 28rem: `Acabamos de enviar um e-mail de confirmação para você.`; a lista numerada `Abra a sua caixa de entrada.`, `Clique em Confirmar inscrição.` e `Aproveite a surpresa que deixamos por lá! 🎁` (números e `Confirmar inscrição` em display; o 🎁 é decorativo); e `(Não achou? Dê uma olhada no spam ou na aba Promoções).` em 14 px `muted`. A mensagem recebe o foco, sem contorno, e o card ganha o nome do título. O card guarda a altura desde o clique: a troca não desloca a página.
+- **Inscrição confirmada:** depois do double opt-in, o Kit leva a `/inscricao-confirmada/`: estática, sem JavaScript, com `noindex`, fora do sitemap e do RSS. O h1 `Inscrição confirmada.`, um parágrafo em 18 px grafite e os links `Comece aqui` e `Artigos` numa lista; o texto mora em `src/content/inscricao-confirmada.mdx`.
+
+### RF-25 Votos anônimos
+
+- **Botão:** pílula de 36 px, borda `line`, fundo `surface`, cantos de 0,5rem: o triângulo (`icone-voto.svg`), `Votar` em texto 600 e a contagem em mono, em tinta (`▲ Votar 12`). A contagem ocupa 3 caracteres e troca de `–` para o número sem mudar de lugar (CLS < 3 px, Playwright com `page.route`). Depois do clique, `Votado 12`, desabilitado, sem desfazer. Para o leitor de tela, `voto` com 1 e `votos` nos outros casos. Sem a API, a contagem fica `–`; um POST que falha volta a `Votar` sem gravar o `localStorage`. Sem JavaScript, `O voto precisa de JavaScript.`, na mesma altura.
+- **Unicidade:** uma linha por par (hash do IP, slug), sem cookie; o hash do IPv6 é o do prefixo /64, o do IPv4, o do endereço (RNF-11). O `localStorage` só muda o botão: limpar o storage não soma de novo, e dois leitores no mesmo NAT dividem um voto por post.
+- **Escrita:** em `pedroknoll.com`, com `Origin: https://pedroknoll.com` e `Content-Type: application/json`, e no Worker de preview, com a Origin `https://` do próprio host do `workers.dev`, num D1 só dele. No `blog.p-giacometo.workers.dev`, a API só lê. Slug fora do catálogo dos posts publicados não é gravado. POST sem `Content-Length` ou com corpo acima de 1 KB responde 400 sem ler o corpo.
+- **Teto:** 20 votos novos por rede por dia UTC; a rede é o IPv4 inteiro ou o prefixo /48 do IPv6, somados os /64 dele. Cada voto escreve 3 linhas (o voto, o índice da rede e o total do post).
+- **Ranking:** o top 10 só lista post com pelo menos 1 voto, com empate pela data mais recente.
+
+### RF-26 Índice do post
+
+- De `lg` em diante, na lateral, um `nav` com nome acessível `Neste artigo`; abaixo de `lg`, e em post com menos de 2 h2, não existe.
+- **Topo:** o rótulo `/ NESTE ARTIGO` em mono 12 px tinta e, à direita, a porcentagem lida (`aria-hidden`). O filete embaixo é a barra de progresso: 2 px em `line`, preenchida em tinta.
+- **Itens:** um por h2, `01`, `02`… em mono 12 px grafite e o título em texto 15 px tinta, com link para a âncora, separados por divisórias `line`. A seção atual tem fundo `sheet`, título em 600 e `aria-current="location"`; uma cópia invisível em 600 reserva a altura. A seção atual é a do último h2 que passou de 15% da altura da tela, e a última no fim do texto.
+- **Fim:** o relógio e `N minutos de leitura`, mono 12 px grafite.
+- **Posição:** o topo na altura do começo do texto, logo abaixo do filete do cabeçalho, sticky a 3rem do topo da tela; tudo pelo layout em CSS (grid e sticky), sem JavaScript que meça ou desloque a página (RNF-01). Sem animação de layout e sem rolagem suave com `prefers-reduced-motion`.
+- Sem JavaScript, os links funcionam, sem progresso nem seção ativa. O script conta no `check:js` (RNF-02).
 
 ## 4. Requisitos não-funcionais
 
-Cada RNF tem um número verificável no CI; o que não dá para medir automaticamente vira item de checklist de revisão.
+Cada RNF tem uma verificação no CI; o que não dá para medir automaticamente vira item de revisão.
 
+| ID | Área | Requisito |
+| --- | --- | --- |
+| RNF-01 | Performance | LCP < 2,0 s, CLS < 0,05 e as quatro categorias do Lighthouse ≥ 95 |
+| RNF-02 | Performance | JS inicial ≤ 50 KB gzip por página; cada island ≤ 40 KB gzip |
+| RNF-03 | Performance | Nenhuma página carrega Pyodide nem o runtime do marimo |
+| RNF-04 | Acessibilidade | WCAG 2.2 AA |
+| RNF-05 | SEO | HTML semântico, um `h1` por página, URLs estáveis `/blog/[slug]` |
+| RNF-06 | Segurança | Headers de segurança e CSP fechada |
+| RNF-07 | Segurança | `'wasm-unsafe-eval'` em toda rota; no máximo 100 regras no `_headers` |
+| RNF-08 | Build | Build completo < 5 min com 200 posts |
+| RNF-09 | Confiabilidade | Conteúdo inválido quebra o build |
+| RNF-10 | Custo | US$ 0/mês no plano free |
+| RNF-11 | Privacidade | Sem cookie e sem IP cru |
+| RNF-12 | Manutenibilidade | TypeScript strict, ESLint, Prettier e Ruff |
+| RNF-13 | Performance | INP p75 ≤ 200 ms em campo |
+| RNF-14 | Manutenibilidade | Publicar um post não muda arquivo fora da pasta dele |
 
-| ID     | Área             | Requisito                                                                                                                                                               | Como verificar                                                                                                                                                                                                                             |
-| ------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| RNF-01 | Performance      | LCP < 2,0 s e CLS < 0,05 em 4G simulado (home e post sem notebook)                                                                                                      | Lighthouse CI no job `lighthouse`, contra o `dist/` do build servido localmente (`staticDistDir`), na home e em cada post publicado que o PR pode ter mudado, sem URL escrita à mão: o `lighthouserc.cjs` monta a lista na hora, com cada pasta de `dist/blog/` que tem `index.html`; com o diff só em pastas de post publicado, a lista é a home e esses posts (`LIGHTHOUSE_MODE=posts`, T-86). Perfil mobile padrão do Lighthouse, com throttling simulado "Slow 4G" (150 ms de RTT, 1,6 Mbps, CPU 4×), mediana de 5 execuções (T-78). As quatro categorias ≥ 95 também são asserção `error` desde a T-13. Uma segunda passada, no job `lighthouse-fixtures`, com as mesmas asserções e 5 execuções, mede cada fixture do build de teste, sem a home (`LIGHTHOUSE_SCOPE=fixtures`, T-39); no modo `posts`, ela não roda (T-86)                                                                                                                                                                                                             |
-| RNF-02 | Performance      | JS inicial ≤ 50 KB gzip **por página** sem islands; cada island D3 ≤ 40 KB gzip. O blog não carrega o runtime do marimo. Os scripts do próprio site entram no JS inicial da página, a começar pelo voto (T-122), e só chamam `/api/*` da mesma origem (`connect-src 'self'`), com uma exceção: o envio da newsletter ao Kit (`https://app.kit.com`, RF-24, T-138)                                    | `pnpm check:js` (`scripts/check-page-js.mjs` sobre a função pura `scripts/lib/page-js.ts`) soma, por página de `dist/`, o JS que o HTML referencia: `<script src>`, script inline executável, `modulepreload` e os imports estáticos transitivos; `import()` dinâmico não conta. Limite de 50.000 bytes gzip. Página com JS externo ou referência inexistente falha a verificação. O beacon do Web Analytics, injetado pela Cloudflare na borda, não está no `dist/` e fica fora dessa conta (T-27). Cada `astro-island` conta à parte: o `component-url`, o `renderer-url` e o `before-hydration-url`, quando há, com os imports estáticos de cada um, até 40.000 bytes gzip por island; os scripts inline que o island acrescenta contam no JS inicial da página (T-19). Um glob único sobre `dist/_astro/*.js` não serve: somaria chunks de páginas diferentes. A página de post soma o script do voto |
-| RNF-03 | Performance      | Nenhuma página do blog requisita Pyodide nem o runtime do marimo: o caderno abre no molab                                                                         | Teste E2E da §11: post sem caderno e post com caderno não requisitam `/pyodide\|marimo/` (T-74)                                                                                                                                             |
-| RNF-04 | Acessibilidade   | WCAG 2.2 AA; gráficos D3 com `role="img"`, `aria-label` e tabela de dados alternativa. Animações da marca respeitam `prefers-reduced-motion`. Lápis não é texto menor que 24 px sobre folha clara | axe-core no Playwright, zero violações serious/critical em cada página publicada do build de teste, que tem também as fixtures (a home, cada post, uma tag, `/comece-aqui/` e `/blog/`), no tema claro (`tests/e2e/quality.spec.ts`) e no escuro (T4 de `tests/e2e/theme.spec.ts`); E2E com `prefers-reduced-motion: reduce` nas animações da marca |
-| RNF-05 | SEO              | HTML semântico, um `h1` por página, URLs estáveis `/blog/[slug]`                                                                                                        | Teste de build + Lighthouse SEO ≥ 95                                                                                                                                                                                                       |
-| RNF-06 | Segurança        | Headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`. Na CSP das páginas, o `script-src` admite `'self'`, `'wasm-unsafe-eval'`, os hashes do build e só a origem `https://static.cloudflareinsights.com` (Web Analytics, T-27), e o `frame-src` só admite `https://giscus.app`, o iframe dos comentários (RF-19, T-28). O `form-action` só admite `https://app.kit.com`, para onde a newsletter posta e onde o Kit redireciona depois do envio (RF-24, T-116), e o `connect-src` admite `'self'` e essa mesma origem, do envio da newsletter em segundo plano (RF-24, T-138). A resposta de `/api/*` não lê o `_headers`: o Worker repete o HSTS, o nosniff, a Referrer-Policy e a Permissions-Policy do `buildHeaders()`, e acrescenta `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Robots-Tag: noindex` e `Cache-Control: no-store` (T-121)                                                                                   | `dist/_headers` gerado no build e conferido por teste de artefato; securityheaders.com em produção. Os quatro headers da API são comparados ao `buildHeaders()` no Vitest, e o Playwright da API lê a resposta do `wrangler dev`                                                                                                                                         |
-| RNF-07 | Segurança        | O `script-src` de todas as rotas inclui `'wasm-unsafe-eval'`, porque a busca roda no cliente (T-22). O blog não hospeda caderno e não admite as origens do Pyodide. O `dist/_headers` gerado tem no máximo 100 regras (limite da Cloudflare) | Teste de artefato: o `script-src` de cada rota contém `'wasm-unsafe-eval'`; o build falha acima de 100 regras                                                                                                                                                 |
-| RNF-08 | Build            | Build completo < 5 min com 200 posts                                                                                                                                   | Medido no CI                                                                                                                                                                                                                              |
-| RNF-09 | Confiabilidade   | Build falha se frontmatter for inválido, link interno quebrar, notebook falhar no `marimo check` ou dado pré-calculado não bater com o `data.lock`                                   | Zod + `astro check` + verificador de links + `marimo check` + `pnpm check:data`                                                                                                                                                            |
-| RNF-10 | Custo            | US$ 0/mês até o limite do plano free. Os assets estáticos não são cobrados. Com `run_worker_first` em `/api/*`, só essas rotas contam nos 100.000 pedidos por dia do Worker; acima do limite elas recebem 429 e as páginas continuam vindo dos assets. O D1 free tem 5 milhões de linhas lidas por dia, 100.000 linhas escritas por dia e 5 GB. Um índice soma uma linha escrita. O GET lê uma linha por post, a do total em `vote_totals`, e não a tabela dos votos (T-142). Sem `cache.enabled`: com ele ligado, o pedido de asset também conta (T-121)                                                                                                   | Revisão mensal no dashboard Cloudflare                                                                                                                                                                                                     |
-| RNF-11 | Privacidade      | Analytics sem cookies; o beacon do Web Analytics automático é injetado pela Cloudflare na borda, fora do `dist/`, do `check:js` e do Lighthouse (T-27). O voto não grava IP cru nem cookie: o hash é o HMAC-SHA-256, em hex, com o secret `VOTE_IP_SALT` como chave, do IPv4 inteiro ou do prefixo /64 do IPv6 (os 4 primeiros grupos, em hex sem zeros à esquerda) (T-121, T-142). A linha guarda também o hash da rede, com o mesmo sal, do IPv4 inteiro ou do prefixo /48 do IPv6, só para o teto diário (T-142). O Worker de preview tem um `VOTE_IP_SALT` próprio, diferente do de produção, e grava num D1 só dele (T-140). O hash do voto é guardado sem prazo e o `VOTE_IP_SALT` não é trocado: apagar a linha ou trocar o sal deixaria o mesmo IP votar de novo no mesmo post (RF-25) (T-141)                                                                                                                                                   | Cloudflare Web Analytics. O Vitest confere que a linha gravada é o hash e que o IP não aparece nela                                                                                                                                                                                                                   |
-| RNF-12 | Manutenibilidade | TypeScript strict, ESLint + Prettier, Ruff para Python                                                                                                                  | Gates no CI                                                                                                                                                                                                                                |
-| RNF-13 | Performance      | INP p75 ≤ 200 ms em campo                                                                                                                                               | Cloudflare Web Analytics (RNF-11), que reporta LCP, INP e CLS, na configuração automática, ligada no painel depois do merge da T-27. O Lighthouse não mede INP                                                                                                                          |
-| RNF-14 | Manutenibilidade | Publicar um post não exige mudar arquivo fora da pasta dele em `src/content/posts/`: nem `src/` fora dela, nem `tests/`, nem configuração | Testes de funcionalidade só na fixture (T-39); axe, links e JS por página em todo post publicado, com a lista gerada do `dist/` (T-77); Lighthouse em cada post quando ele muda e em todos quando muda qualquer arquivo fora das pastas de post (T-86); figura sem tag que feche o `svg` em cada página (`pnpm check:svg`, T-104); dados pelo script da pasta do post (T-79); um post criado pela skill `novo-post` e montado pelas skills de bloco passa no CI sem outra mudança (T-80, PR #87) |
+### RNF-01 Performance de carregamento
 
+- **Requisito:** LCP < 2,0 s e CLS < 0,05 em 4G simulado, e Performance, Accessibility, Best Practices e SEO ≥ 95, na home e em cada post.
+- **Verificação:** Lighthouse CI (asserções `error`) contra o `dist/` servido localmente (`staticDistDir`), perfil mobile com "Slow 4G" simulado (150 ms de RTT, 1,6 Mbps, CPU 4×), mediana de 5 execuções. O `lighthouserc.cjs` monta a lista de URLs a partir do `dist/`, sem URL escrita à mão. O que se mede depende do diff (§10, Pipeline): num PR só com posts, a home e esses posts; nos outros, a home, todos os posts e, num job à parte, cada fixture do build de teste.
+
+### RNF-02 JavaScript por página
+
+- **Requisito:** JS inicial ≤ 50 KB gzip por página sem island; cada island ≤ 40 KB gzip. Os scripts do site contam no JS inicial e só chamam `/api/*` da mesma origem, com uma exceção: o envio da newsletter ao Kit (RF-24).
+- **Verificação:** `pnpm check:js` soma, por página de `dist/`, o JS que o HTML referencia (`<script src>`, script inline executável, `modulepreload` e os imports estáticos transitivos; `import()` dinâmico não conta), com teto de 50.000 bytes gzip. Cada `astro-island` conta à parte (o componente, o renderer e o `before-hydration`, com os imports estáticos), até 40.000 bytes. JS externo ou referência inexistente reprova. O beacon do Web Analytics, injetado na borda, fica fora.
+
+### RNF-03 Sem runtime do caderno
+
+- **Requisito:** nenhuma página requisita Pyodide nem o runtime do marimo; o caderno abre no molab.
+- **Verificação:** os cenários "Caderno no molab" da §11.
+
+### RNF-04 Acessibilidade
+
+- **Requisito:** WCAG 2.2 AA. Figuras com `role="img"`, `aria-label` e tabela de dados. Animações respeitam `prefers-reduced-motion`. Lápis não é texto menor que 24 px sobre folha clara (BRAND §4).
+- **Verificação:** axe-core no Playwright, zero violações serious ou critical em cada página do build de teste (home, posts, uma tag, `/comece-aqui/` e `/blog/`), no tema claro e no escuro; E2E com `prefers-reduced-motion: reduce`.
+
+### RNF-05 SEO
+
+- **Requisito:** HTML semântico, um `h1` por página, URLs estáveis `/blog/[slug]`.
+- **Verificação:** testes de build e Lighthouse SEO ≥ 95.
+
+### RNF-06 Headers de segurança
+
+- **Requisito:** CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy` em toda página (§10). Na CSP, além de `'self'`, só: `'wasm-unsafe-eval'` e os hashes do build e `https://static.cloudflareinsights.com` no `script-src`; `https://giscus.app` no `frame-src` (RF-19); `https://app.kit.com` no `form-action` e no `connect-src` (RF-24). A resposta de `/api/*` não passa pelo `_headers`: o Worker repete o HSTS, o nosniff, a Referrer-Policy e a Permissions-Policy e acrescenta `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Robots-Tag: noindex` e `Cache-Control: no-store`.
+- **Verificação:** teste de artefato sobre o `dist/_headers`; os headers da API comparados ao `buildHeaders()` no Vitest e lidos do `wrangler dev` no Playwright da API; securityheaders.com em produção.
+
+### RNF-07 WebAssembly e limite de regras
+
+- **Requisito:** o `script-src` de toda rota inclui `'wasm-unsafe-eval'`, porque a busca roda no cliente. O site não admite as origens do Pyodide. O `dist/_headers` tem no máximo 100 regras.
+- **Verificação:** teste de artefato por rota; o build falha acima de 100 regras.
+
+### RNF-08 Tempo de build
+
+- **Requisito:** build completo < 5 min com 200 posts.
+- **Verificação:** medido no CI.
+
+### RNF-09 Conteúdo inválido quebra o build
+
+- **Requisito:** o build falha com frontmatter inválido, link interno quebrado, caderno reprovado no `marimo check` ou dado pré-calculado fora do `data.lock`.
+- **Verificação:** Zod, `astro check`, verificador de links, `marimo check` e `pnpm check:data`.
+
+### RNF-10 Custo zero
+
+- **Requisito:** US$ 0/mês no plano free. Os assets não são cobrados; com `run_worker_first` só em `/api/*`, só essas rotas contam nos 100.000 pedidos por dia do Worker, e acima disso recebem 429 enquanto as páginas seguem nos assets. O D1 free dá 5 milhões de linhas lidas e 100.000 escritas por dia e 5 GB; o GET lê uma linha por post (o total em `vote_totals`). Sem `cache.enabled`, que passaria a cobrar os assets.
+- **Verificação:** revisão mensal no painel da Cloudflare.
+
+### RNF-11 Privacidade
+
+- **Requisito:** analytics sem cookie (o Web Analytics automático, injetado na borda). O voto não grava IP cru nem cookie: grava o HMAC-SHA-256, em hex, com o secret `VOTE_IP_SALT` como chave, do IPv4 inteiro ou do prefixo /64 do IPv6 (os 4 primeiros grupos, em hex sem zeros à esquerda), e o hash da rede (IPv4 inteiro ou /48), só para o teto diário. O preview tem o próprio `VOTE_IP_SALT` e o próprio D1. O hash fica sem prazo e o sal não se troca: apagar a linha ou trocar o sal deixaria o mesmo IP votar de novo.
+- **Verificação:** o Vitest confere que a linha gravada é o hash e que o IP não aparece nela.
+
+### RNF-12 Qualidade de código
+
+- **Requisito:** TypeScript strict, ESLint e Prettier no JS, Ruff no Python.
+- **Verificação:** os gates do job `lint`.
+
+### RNF-13 Responsividade em campo
+
+- **Requisito:** INP p75 ≤ 200 ms.
+- **Verificação:** Cloudflare Web Analytics (LCP, INP e CLS de campo). O Lighthouse não mede INP.
+
+### RNF-14 Post autocontido
+
+- **Requisito:** publicar um post não exige mudar arquivo fora da pasta dele em `src/content/posts/`: nem `src/`, nem `tests/`, nem configuração.
+- **Verificação:** testes de funcionalidade só nas fixtures; axe, links, JS por página, figuras (`pnpm check:svg`) e Lighthouse em todo post publicado, com a lista gerada do `dist/`; dados pelo script da pasta do post; um post feito pelas skills de post passa no CI sem outra mudança.
 
 ## 5. Arquitetura e decisões de stack
 
-A arquitetura é um build estático: o Astro gera o HTML, a Cloudflare serve os arquivos e, só em `/api/*`, um Worker com D1. O caderno roda no molab, fora do blog. As páginas não rodam no servidor.
+Build estático: o Astro gera o HTML, a Cloudflare serve os arquivos e, só em `/api/*`, um Worker com D1. O caderno roda no molab, fora do blog.
 
 ```mermaid
 flowchart LR
@@ -132,290 +382,238 @@ flowchart LR
   molab["molab<br/>caderno do post"]
   br -. "botão do caderno" .-> molab
   molab -. "lê o .py no GitHub" .-> mdx
-
 ```
-
-
-
-Em produção, as páginas são arquivos do `dist/`; só `/api/*` roda no Worker. O caderno roda no molab, fora do blog, e a página do post não baixa Pyodide.
 
 ### ADRs
 
-
-| ADR    | Decisão                                                                                                                                                                                | Alternativas descartadas                                                                                          | Motivo                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ADR-01 | **Astro 7**, `output: 'static'`, content collections com loader `glob` e schemas Zod 4 (`astro/zod`). Markdown e MDX passam pelo processador `unified()` de `@astrojs/markdown-remark` | Next.js, Hugo, Docusaurus; Astro 6; processador Sätteri, padrão do Astro 7 | Islands nativos, zero JS por padrão, MDX de primeira classe. O [Astro 7](https://docs.astro.build/en/guides/upgrade-to/v7/) saiu em 22/06/2026 e a doc do Astro 6 virou snapshot sem manutenção. O `unified()` mantém `remark-math`, `rehype-katex` e o tempo de leitura sem precisar portá-los para o Sätteri. |
-| ADR-02 | **marimo no molab:** o componente `Notebook`, no MDX do post, leva ao caderno no molab, aberto a partir do arquivo no GitHub (`/wasm` no navegador; com `gpu`, a prévia estática, de onde o leitor com conta roda no servidor com GPU); o blog não exporta nem hospeda caderno | Jupyter + nbconvert estático; Thebe/Binder; mdx-marimo no meio do texto (adiado por custo de manutenção); iframe no post; página própria com `marimo export html-wasm` em `/notebooks/`; islands (prévia, com fontes e KaTeX de CDN) | O caderno é complemento do post. O molab é gratuito, roda no navegador ou no servidor com GPU (este pede ao leitor uma conta no molab) e lê o arquivo direto do GitHub ([docs](https://docs.marimo.io/guides/molab/)). O blog deixa de gerar, hospedar e proteger páginas de caderno (exportação, runtime compartilhado, CSP com `wasm-unsafe-eval`, R2), e o post continua sem Pyodide (RNF-03). Custo: dependência de um serviço de terceiros, a versão do marimo do molab e o endereço dele; se ele falhar, o export próprio volta mudando só o link do componente. |
-| ADR-03 | **Svelte 5** para islands interativos; **D3 v7** só para cálculo (escalas, eixos, layouts), com o Svelte dono do DOM                                                                   | React + D3; Observable Plot puro                                                                                  | Svelte compila para bundles pequenos; D3 manipulando DOM brigaria com a reatividade. Content collections ficam no Astro, não no Svelte. Não há segundo framework de UI. Componente Svelte sem `client:*` é renderizado no build e não envia JavaScript.                                                                                                                                                      |
-| ADR-04 | **Cloudflare Workers com Static Assets** e um Worker só para `/api/*` (`main`, `assets.binding`, `run_worker_first: ["/api/*"]`, D1 `blog-votes`). Sem `cache.enabled`. O preview dos PRs é outro Worker, `blog-preview` (`env.preview`), com o D1 `blog-votes-preview` e sal próprios | Cloudflare Pages, Vercel, Netlify; Workers Caching (`cache.enabled`), que passa a cobrar os assets | [Recomendação atual](https://docs.astro.build/en/guides/deploy/cloudflare) para projetos novos; os assets continuam de graça e só `/api/*` conta nos 100.000 pedidos por dia. O D1 entrou na T-121. O Worker de preview entrou na T-140: o token do job `preview` só alcança ele, e nada do preview usa dado ou secret de produção |
-| ADR-05 | Sem SSR. A API de votos é um Worker comum (`worker/index.ts`), com `output: 'static'` | `@astrojs/cloudflare` | O site continua estático. Os upvotes não pedem render por request; o adapter SSR ficaria de fora e a CSP, o `dist/` e o custo mudariam de lugar. Revisado na T-121 |
-| ADR-06 | **Pagefind** para busca                                                                                                                                                                | Algolia, Orama                                                                                                    | Indexa o `dist/` no pós-build, roda 100% no cliente, sem custo                                                                                                                                                                                                                                                                                                                                           |
-| ADR-07 | **Tailwind CSS v4** + plugin `typography` para a prosa                                                                                                                                 | CSS Modules, UnoCSS                                                                                               | O HF Blog usa Tailwind; tipografia de artigo pronta                                                                                                                                                                                                                                                                                                                                                      |
-
+| ADR | Decisão | Descartadas | Motivo |
+| --- | --- | --- | --- |
+| ADR-01 | **Astro 7**, `output: 'static'`, content collections com loader `glob` e Zod 4 (`astro/zod`); Markdown e MDX pelo processador `unified()` | Next.js, Hugo, Docusaurus; Astro 6; o processador Sätteri | Islands nativos, zero JS por padrão, MDX de primeira classe. A doc do Astro 6 está congelada. O `unified()` roda `remark-math`, `rehype-katex` e os plugins do projeto sem portá-los |
+| ADR-02 | **marimo no molab:** o componente `Notebook` leva ao caderno no molab, aberto do arquivo no GitHub (`/wasm` ou, com `gpu`, a prévia estática); o blog não exporta nem hospeda caderno | Jupyter com nbconvert; Thebe/Binder; mdx-marimo no texto; iframe; `marimo export html-wasm` em `/notebooks/`; islands | O caderno é complemento do post. O molab é gratuito, roda no navegador ou com GPU e lê o GitHub. O blog não gera, hospeda nem protege página de caderno, e o post fica sem Pyodide. Custo: um serviço de terceiros, com a versão do marimo dele; se falhar, o export próprio volta mudando só o link do componente |
+| ADR-03 | **Svelte 5** nos islands; **D3 v7** só para cálculo, com o Svelte dono do DOM | React com D3; Observable Plot | Bundles pequenos; D3 no DOM brigaria com a reatividade. Componente Svelte sem `client:*` renderiza no build, sem JS |
+| ADR-04 | **Cloudflare Workers com Static Assets** e um Worker só em `/api/*` (`run_worker_first`), com o D1 `blog-votes`, sem `cache.enabled`. O preview dos PRs é outro Worker, `blog-preview`, com D1 e sal próprios | Cloudflare Pages, Vercel, Netlify; Workers Caching | Recomendação do Astro para projeto novo; os assets são grátis e só `/api/*` conta no limite de pedidos. Com o preview à parte, o token do job `preview` só alcança ele |
+| ADR-05 | Sem SSR: a API de votos é um Worker comum (`worker/index.ts`) | `@astrojs/cloudflare` | O site segue estático; o adapter mudaria a CSP, o `dist/` e o custo de lugar |
+| ADR-06 | **Pagefind** para a busca | Algolia, Orama | Indexa o `dist/` no pós-build e roda no cliente, sem custo |
+| ADR-07 | **Tailwind CSS v4** com o plugin `typography` | CSS Modules, UnoCSS | Tipografia de artigo pronta |
 
 ### Riscos técnicos
 
-- **Pacotes sem wheel WebAssembly** não rodam no navegador (`/wasm`). Mitigação: o caderno que precisa de outro vai com `gpu`, que pede ao leitor uma conta no molab.
-- **Astro 7 é estrito com HTML.** O compilador Rust recusa tags não fechadas e não corrige aninhamento inválido; o padrão `compressHTML: 'jsx'` remove espaço entre elementos inline. Mitigação: `astro check` no CI e revisão visual do preview.
-- **Dependência do molab:** serviço gratuito de terceiros, com a versão do marimo dele. Mitigação: o arquivo do caderno fica no repositório, e o export próprio volta em tarefa nova, mudando só o link do componente (T-97). Na T-97, logado, o servidor do molab subiu o caderno em 1 de 3 rodadas, numa tarde só; o caminho padrão é o `/wasm`.
+- **Pacote sem wheel WebAssembly** não roda no `/wasm`. Mitigação: o caderno vai com `gpu`, que pede ao leitor uma conta no molab.
+- **Astro 7 é estrito com HTML:** recusa tag não fechada e aninhamento inválido, e o `compressHTML: 'jsx'` tira o espaço entre elementos inline. Mitigação: `astro check` no CI e revisão do preview.
+- **Dependência do molab.** Mitigação: o caderno fica no repositório, e o export próprio volta em tarefa nova. O comportamento medido está no spike, no [PR #78](https://github.com/Pedroknoll/blog_pedro-knoll/pull/78).
 
 ## 6. Modelo de conteúdo
 
-A v1 tem uma única collection, `posts`. O autor é único e vem de `src/site.config.ts`; tags são derivadas dos posts. Todo campo é validado por Zod no build, e um frontmatter inválido quebra o build (RNF-09). O schema está em `src/content.config.ts`, e o das citações, em `src/lib/citations.ts`.
+Uma collection, `posts`, com o schema em `src/content.config.ts`, validado por Zod no build: frontmatter inválido quebra o build (RNF-09). O autor é único e fica em `src/site.config.ts`, com o título, a `SITE_URL` e as URLs do GitHub e do LinkedIn; as tags vêm dos posts.
 
 ### Convenção de pastas
 
-Cada post é uma pasta: o slug é o nome da pasta, e capa, imagens, dados e notebooks moram junto do texto.
+Cada post é uma pasta, e o slug é o nome dela.
 
 ```text
-src/
-├── site.config.ts
-└── content/posts/
-    └── 2026-10-intro-a-embeddings/
-        ├── index.mdx
-        ├── cover.png
-        ├── figs/
-        ├── data/              # build.py do post, o JSON que ele grava e data.lock; raw/ com as entradas (T-73, T-79)
-        └── notebooks/
-            └── treino.py      # caderno, aberto no molab pelo componente Notebook
-
+src/content/posts/2026-10-intro-a-embeddings/
+├── index.mdx
+├── cover.png
+├── figs/          # uma figura por arquivo (§8)
+├── data/          # build.py, as saídas e o data.lock; raw/ com as entradas
+└── notebooks/
+    └── treino.py  # caderno, aberto no molab pelo componente Notebook
 ```
-
-### Autor (`src/site.config.ts`)
-
-O título, a URL (`SITE_URL`) e o autor ficam em `src/site.config.ts`. Os literais `pk.log`, `Pedro Knoll` e a descrição curta entraram na T-43. `github` e `linkedin` são as URLs completas dos perfis, usadas nos links da saudação; o `huggingface` saiu (T-69).
 
 ### Exemplo de frontmatter
 
 ```yaml
 ---
 title: "Embeddings na prática: similaridade de cosseno"
-description: "Como calcular e visualizar similaridade entre frases, com um notebook marimo que roda no seu navegador."
+description: "Como calcular e visualizar similaridade entre frases."
 pubDate: 2026-10-20
 kind: article
 tags: [nlp, embeddings]
 cover: ./cover.png
 coverAlt: "Pontos coloridos agrupados num plano 2D"
 ---
-
 ```
 
 ### Regras derivadas
 
-- `getPublishedPosts()` é o único acesso à collection nas páginas. Filtra `draft` quando `SHOW_DRAFTS` não é `true` e ordena por `pubDate` desc, com desempate por `id` crescente.
-- Fixtures de teste (T-39) são pastas `src/content/posts/fixture-<nome>/`, e pasta de post real nunca começa com `fixture-`. O loader só as carrega com `SHOW_FIXTURES=true` (sem prefixo `PUBLIC_`, como `SHOW_DRAFTS`); sem ela, o `pattern` do glob nega `fixture-*/**` (`postsGlobPattern`, em `src/lib/published.ts`), e o build nem lê essas pastas: uma entrada carregada e só filtrada poria o JS das islands dela no `dist/`. Com a variável, a fixture é um post publicado como os outros (home, listas, tags, RSS e sitemap). `scripts/check-no-fixtures.mjs` reprova o `dist/` de produção que tenha `blog/fixture-*` ou o texto `/blog/fixture-`. São quatro: `fixture-md` (`.md`, `updatedDate`, h2 a h4, código, fórmula, citações e apêndice), `fixture-mdx` (as figuras, os exploráveis, os dados da T-73, os Callouts, as citações (uma sem marcador) e, no primeiro viewport do celular, fórmulas inline e uma em bloco, com o ∑, desde a T-88, e com `\sum` inline, `\mathbf` e `\mathbb`, desde a T-136; no fim, o caderno de prova `notebooks/prova.py`, chamado duas vezes pelo componente `Notebook`, sem e com `gpu`, desde a T-74, e a sessão dele em `notebooks/__marimo__/session/`, desde a T-103), `fixture-sem-titulos` (capa e data de 2099, só parágrafos) e `fixture-formulas` (`.md`, o pior caso de fórmula: 33 fórmulas inline e 10 em bloco, com os 5 arquivos da marca e os 6 do KaTeX que a guarda de fontes admite (T-89); sem fórmula no primeiro viewport do celular, porque a prova da T-88 é a `fixture-mdx`, e com ênfase, negrito e código inline no primeiro parágrafo, a prova da T-90).
-- `kind` usa o enum inglês `article` e `prototype`, com `article` primeiro. Os rótulos pt-BR (`Artigo`, `Protótipo`) e os slugs (`artigos`, `prototipos`) ficam em `KIND_LABELS` e `KIND_SLUGS`, em `src/lib/kind.ts`, ao lado de `KINDS`, que o schema usa. Não vão no frontmatter. Os dois posts publicados são `article`. O rascunho `2026-10-rascunho-de-teste` é `prototype` e nunca será publicado. A `fixture-md` é `prototype` e as outras três fixtures são `article`. A prova de tipo só com rascunho é o Vitest: `kindCounts(selectPublished(...))` devolve só o tipo publicado quando `SHOW_DRAFTS` não é `true`.
-- O tempo do post é só o `minutesRead`. O caderno não tem campo no frontmatter: o componente `Notebook` aponta o arquivo no MDX (§7).
-- Citações e apêndices ficam no frontmatter (`citations` e `appendices`) e não contam no `minutesRead`. `citations` lista tudo o que o post cita, direta ou indiretamente; o `type` é um de `model`, `dataset`, `paper`, `article`, `course` e `video`, com os rótulos dos grupos em `CITATION_TYPE_LABELS` (`Modelos`, `Datasets`, `Papers`, `Textos`, `Cursos`, `Vídeos`; `article` é `Textos` para não colidir com o tipo de post `Artigo`), em `src/lib/citations.ts`. A citação no corpo, no `.md` e no `.mdx`, é `[@chave]`, opcional, uma chave por marcador; duas seguidas se escrevem `[@a] [@b]`.
-  - **Ordem e número:** `orderCitations` agrupa as citações na ordem de `CITATION_TYPES` e, dentro do grupo, mantém a do frontmatter. O `n` é a posição nessa ordem, a partir de 1, contínua pelos grupos; não é a posição no frontmatter nem a ordem da primeira citação.
-  - **Plugin:** `src/lib/remark-citations.mjs`, registrado nos dois `unified()` entre o `remark-math` e o do tempo de leitura, lê as citações em `file.data.astro.frontmatter.citations` (o frontmatter cru) e chama `applyCitations`, de `src/lib/citations.ts`. Cada marcador vira um link `[n]` para `#cit-<chave>`, com `aria-label` `Citação n`. O marcador não é procurado em código, fórmula, HTML cru nem expressão MDX.
-  - **Quebram o build:** chave citada que não está em `citations` (`Chave citada sem citação: @<chave> em <arquivo>`), citação dentro de link (`Citação dentro de link: @<chave> em <arquivo>`), chave repetida (`Chave de citação repetida: <chave>`, pelo schema, que falha antes do plugin) e `type` ausente ou fora da lista (pelo schema). Uma citação sem marcador no texto não quebra (citação indireta).
-  - **Área:** sai de `postAppendix` e fica fora do `article`, logo depois dele, na coluna do texto (BRAND §9.3), uma `section` com nome acessível `Apêndice` (landmark `region` dentro do `main`, não `aside`). Cada apêndice tem um h2 (`id` `apendice-a`, `apendice-b`…) com nome acessível `Apêndice A · <título>`: o rótulo `/ APÊNDICE A` e o título, seguidos de um `<p>` de texto puro por parágrafo. Depois, o h2 `Citações` (`id` `citacoes`) e um h3 `<Rótulo> · <contagem>` por grupo, só os grupos com itens, cada um com um `ol` nativo cujo `start` continua a numeração do grupo anterior. Cada item, com `id` `cit-<chave>`, traz o `[n]` (decorativo, `aria-hidden`), o título com link numa linha e, abaixo, `<autores>, <ano>. <veículo>.`; dois autores com " e ", três ou mais com vírgulas e " e " antes do último. Sem link de volta da citação para o texto e sem itálico na área.
-- A data visível é `21.out.2026`. O dia tem dois dígitos (`05.out.2026`), o mês vem de uma lista fixa em minúsculas e sem ponto, e o ano tem quatro dígitos, sempre em UTC. A função é `formatPubDate`, em `src/lib/format-date.ts`, sem `Intl`. Vale para a publicação e para o "Atualizado em". O atributo `datetime` continua ISO.
-- O slug é o `id` gerado pelo `generateId` do loader (nome da pasta). `postIdFromEntry` exige exatamente dois segmentos (`pasta/index.md` ou `pasta/index.mdx`) e pasta `^[a-z0-9-]+$`; caso contrário o build falha citando o entry. Nenhuma página recalcula slug por conta própria.
-- O tempo de leitura é calculado por um plugin remark do projeto (`src/lib/remark-reading-time.mjs`), registrado nos dois `unified()`, o do Markdown e o do MDX. Ele grava o valor em `minutesRead`, que a página lê em `remarkPluginFrontmatter`.
-  - **Conta:** o texto de nós `text` e `inlineCode`, inclusive dentro de headings, listas, links, citações e componentes MDX.
-  - **Não conta:** blocos de código, fórmulas (`math` e `inlineMath`), HTML cru, frontmatter, `import`/`export` e expressões do MDX, atributos de componentes e `alt` de imagens.
-  - **Palavra:** um trecho entre espaços com pelo menos uma letra ou um dígito.
-  - **Resultado:** `max(1, ceil(palavras / 200))`.
-- `hasCode` é calculado por um plugin remark do projeto (`src/lib/remark-has-code.mjs`), registrado nos dois `unified()`, depois do `remark-math`. Ele grava o booleano em `hasCode`, que a página lê em `remarkPluginFrontmatter`. O `PostLayout` só inclui o script de copiar quando `hasCode` é verdadeiro. O botão é criado pelo script, como melhoria progressiva; sem JavaScript não há botão.
-  - **Conta:** nós `code` do mdast, com ou sem `lang` (`lang: null` é cerca sem linguagem), inclusive dentro de `blockquote` e de `list`/`listItem`.
-  - **Não conta:** `inlineCode` nem `code` com `lang === "math"`.
-- Tags são validadas pelo schema, com `^[a-z0-9-]+$` e até 6 por post, e o build falha fora disso; não há normalização. A página de tag monta o título e a descrição só a partir do slug da tag.
-- A página `/tags/<tag>/` existe para cada tag de post publicado e lista todos os posts publicados com a tag, na ordem de `getPublishedPosts()`, sem paginação, com h1 `Tag: <tag>`. Não há página `/tags/`. As tags aparecem como links na página do post; os cards não mostram tags (T-56). As páginas de tag não têm barra.
-- `/blog/` lista os posts publicados dos dois tipos, por data. `/artigos/` e `/prototipos/` listam o tipo, com o slug em `src/lib/kind.ts`; um tipo sem post publicado não tem página, e não há `/tipos/`. `/mais-votados/` lista, no navegador, os posts com pelo menos 1 voto. As quatro são inteiras, sem paginação e sem a barra de tipos. `/page/n/` responde 404, sem `_redirects`, e não entra no sitemap.
-- Links internos usam barra final (`/blog/<slug>/`): sem ela, a Cloudflare responde 307 (T-05).
+- **Acesso:** as páginas leem os posts só por `getPublishedPosts()`, que tira os `draft` quando `SHOW_DRAFTS` não é `true` e ordena por `pubDate` decrescente, com empate pelo `id`.
+- **Slug:** o `id` do loader, o nome da pasta; o caminho tem dois segmentos (`pasta/index.md` ou `pasta/index.mdx`) e a pasta casa com `^[a-z0-9-]+$`, senão o build falha. Nenhuma página recalcula slug. Links internos levam barra final (`/blog/<slug>/`): sem ela, a Cloudflare responde 307.
+- **Tipo:** `kind` é `article` ou `prototype`; os rótulos (`Artigo`, `Protótipo`) e os slugs (`artigos`, `prototipos`) ficam em `src/lib/kind.ts`, e não no frontmatter.
+- **Tags:** `^[a-z0-9-]+$`, até 6 por post, sem normalização; fora disso, o build falha. Aparecem como links só na página do post.
+- **Caderno:** não tem campo no frontmatter; o componente `Notebook` aponta o arquivo no MDX (§7).
+- **Citações e apêndices:** `citations` e `appendices` no frontmatter, fora do tempo de leitura. `citations` lista tudo o que o post cita; o `type` é `model`, `dataset`, `paper`, `article`, `course` ou `video` (grupos `Modelos`, `Datasets`, `Papers`, `Textos`, `Cursos`, `Vídeos`; `article` vira `Textos` para não colidir com o tipo de post). Duas citações seguidas no texto se escrevem `[@a] [@b]`. A forma e as falhas estão na RF-04.
+- **Tempo de leitura:** um plugin remark grava `minutesRead` = `max(1, ceil(palavras / 200))`. Conta o texto (`text` e `inlineCode`) inclusive em títulos, listas, links, citações e componentes; não conta código em bloco, fórmula, HTML cru, frontmatter, `import`/`export`, expressões e atributos do MDX nem `alt`. Palavra é um trecho entre espaços com pelo menos uma letra ou um dígito.
+- **Código no post:** outro plugin grava `hasCode`, verdadeiro com um bloco de código, com ou sem linguagem, inclusive em citação e lista; não conta código inline nem bloco `math`.
+- **Páginas de lista:** `/tags/<tag>/` lista os posts com a tag na ordem de `getPublishedPosts()`. `/page/<n>/` responde 404, sem `_redirects`, e fica fora do sitemap.
 
 ## 7. Cadernos marimo
 
-O caderno é um arquivo marimo (`.py`) na pasta `notebooks/` do post, com as dependências no bloco PEP 723 dele, e abre no molab. O blog não exporta, não hospeda e não executa caderno, e a página do post não carrega Pyodide nem o runtime do marimo (RNF-03).
-
+O caderno é um arquivo marimo (`.py`) na pasta `notebooks/` do post, com as dependências no bloco PEP 723 dele, e abre no molab. O blog não exporta, não hospeda e não executa caderno (RNF-03).
 
 ### Processador Markdown e MDX
 
-O `astro.config.mjs` usa o processador `unified()` para Markdown e MDX, com os mesmos plugins remark e rehype, na mesma ordem, nos dois.
-
-O Shiki fica em `markdown.shikiConfig`, fora do `unified()`; o MDX herda essa opção (`extendMarkdownConfig` tem default `true`) e não repete `shikiConfig`. Temas próprios entram como objeto importado do JSON, não pelo nome. `themes` aceita o JSON importado, sem `with { type: "json" }` (confirmado na T-41). A T-41 trocou os temas embutidos por esses arquivos, porque o `github-light` ficava abaixo de 4,5 sobre `sheet`. Com `defaultColor: false`, cada token sai só com `--shiki-light` e `--shiki-dark`. `shikiConfig.transformers` tem um transformer próprio, `shikiCodeFrame()` de `src/lib/shiki-code-frame.mjs` (T-48), que envolve o `pre` numa moldura com a barra do nome do arquivo; o MDX herda o transformer sem repetir. A meta da cerca chega ao transformer em `this.options.meta.__raw`, e a regra do `title=` é a função pura `codeTitle` de `src/lib/code-title.ts`. `markdown.syntaxHighlight` permanece no padrão. O CSS do KaTeX entra por import de `katex/dist/katex.min.css` no `PostLayout`, sem CDN, e a home não o recebe.
+O `astro.config.mjs` passa Markdown e MDX pelo mesmo `unified()`, com os mesmos plugins na mesma ordem. O Shiki fica em `markdown.shikiConfig`, que o MDX herda, com os temas próprios importados do JSON: os embutidos ficam abaixo de 4,5:1 sobre `sheet`. O CSS do KaTeX entra só no `PostLayout`, do pacote, sem CDN. A configuração está em `.claude/rules/markdown.md`.
 
 ### Caderno no molab
 
-1. O autor chama `<Notebook src="./notebooks/<nome>.py" />` no MDX do post, onde quiser; com `gpu`, o link leva à prévia estática do molab, de onde o leitor com conta clica em "Run it now" e "Run on server" e escolhe a GPU no painel Compute. Um post com caderno é `.mdx`.
-2. O componente monta o link a partir do caminho do arquivo no repositório: `https://molab.marimo.io/github/Pedroknoll/blog_pedro-knoll/blob/<branch>/src/content/posts/<slug>/notebooks/<nome>.py`, com `/wasm` no fim para rodar no navegador. O plugin `src/lib/remark-notebook.mjs`, registrado nos dois `unified()`, acha cada `<Notebook>` (importado com esse nome), confere que o `src` é `./notebooks/<nome>.py`, com o nome em `a-z`, `0-9`, `_` e `-`, e que o arquivo existe, e troca o `src` pelo caminho no repositório; o link sai de `molabUrl`, em `src/lib/notebook.ts` (T-18). Quebram o build: `src` fora dessa forma (`Caderno fora de ./notebooks/<nome>.py: <src> em <arquivo>`), arquivo que não existe (`Caderno não encontrado: <src> em <arquivo>`), componente importado com outro nome (`Caderno sem o caminho do repositório: <src> (importe o componente como Notebook)`) e ref com `/` (`NOTEBOOK_REF inválido: <ref>`). O `<branch>` vem da variável `NOTEBOOK_REF`: sem ela, `main` (produção, local e o job `build`); no build do preview, o commit do PR (`github.event.pull_request.head.sha`), e não o branch, porque o molab não abre caderno de branch com `/` no nome, nem com `%2F` (T-97), e os branches de post são `post/<slug>`. Na T-18, os links com o commit `a32301b` abriram no molab, no `/wasm` e na prévia estática. Na T-97, o link de um branch apagado quebrou na hora; o link do commit depois de apagado o branch do PR não foi medido.
-3. Os dados do caderno ficam na pasta dele e são lidos com `mo.notebook_dir()` (na T-97, `mo.notebook_dir() / "public" / "pontos.csv"`) ou pelo caminho relativo à pasta do caderno: no `/wasm`, os arquivos do repositório ficam no disco do Pyodide, e o diretório de trabalho é a pasta do caderno. `mo.notebook_location()` não lê no `/wasm` (T-97).
-4. O molab não aplica o `css_file` do caderno, nem no navegador nem no servidor (T-97): o caderno fica com o estilo do molab (na T-97, os títulos em `Lora, serif`), e a marca entra pelo cabeçalho da primeira célula (BRAND §9.7).
-5. As saídas só aparecem na prévia estática do molab com o `__marimo__/session/` commitado (`marimo export session`; o `marimo export html` grava o mesmo arquivo); é opcional. A sessão é gerada pelo marimo e fica fora do Prettier (`src/content/posts/*/notebooks/__marimo__/` no `.prettierignore`, T-101) e da detecção de classes do Tailwind (`@source not "../content/posts/*/notebooks/__marimo__";` no `src/styles/global.css`, T-103): o JSON traz as classes das saídas do marimo, e a `dark:prose-invert` poria no CSS de todas as páginas uma regra dentro de `prefers-color-scheme: dark`. O comando é `uv run marimo export session --sandbox <caderno>`, que roda o caderno com as dependências do bloco PEP 723 dele; com `--no-sandbox`, um caderno que pede `numpy` saiu com código 1 e gravou a sessão com o `ModuleNotFoundError` (T-80). Com o caderno igual, ele pula o arquivo (`up-to-date`), e o `--force-overwrite` o regrava; cada export grava outro `random-id` no JSON, então a sessão só se exporta de novo quando o caderno muda.
+1. O autor chama `<Notebook src="./notebooks/<nome>.py" />` no MDX, onde quiser, uma ou mais vezes; um post com caderno é `.mdx`. Com `gpu`, o link leva à prévia estática do molab, de onde o leitor com conta escolhe a GPU no painel Compute.
+2. O link é `https://molab.marimo.io/github/Pedroknoll/blog_pedro-knoll/blob/<ref>/src/content/posts/<slug>/notebooks/<nome>.py`, com `/wasm` no fim sem `gpu`. A `<ref>` vem de `NOTEBOOK_REF`: `main` sem a variável e, no preview, o commit do PR, porque o molab não abre branch com `/` (`post/<slug>`). O build falha com `src` fora de `./notebooks/<nome>.py` (nome em `a-z`, `0-9`, `_` e `-`), com arquivo que não existe, com o componente importado com outro nome e com ref que tem `/`. O molab não guarda cópia: o link de um branch apagado quebra.
+3. Os dados do caderno ficam na pasta dele e se leem com `mo.notebook_dir()` ou pelo caminho relativo; `mo.notebook_location()` não lê no `/wasm`.
+4. O molab não aplica o `css_file` do caderno: a marca entra pelo cabeçalho da primeira célula, com a assinatura e o título, sem fólio. Parâmetros como controles do marimo (`mo.ui.slider` etc.), e não constantes soltas.
+5. As saídas só aparecem na prévia estática com a sessão (`__marimo__/session/`) commitada, o que é opcional. A sessão é gerada pelo marimo e fica fora do Prettier e da detecção do Tailwind. Como gerá-la está no `src/components/marimo/CLAUDE.md`.
 
-No navegador, o caderno roda em Pyodide e só aceita pacotes com wheel WebAssembly; o `torch` e o treino pesado vão com `gpu`, que pede ao leitor uma conta no molab. O molab é um serviço gratuito de terceiros, com a versão do marimo dele (ADR-02).
-
-### Ordem do build
-
-```bash
-pnpm build   # = astro build; o Pagefind indexa dist/blog/*/ no fim (T-22)
-
-```
+No navegador, o caderno roda em Pyodide e só aceita pacotes com wheel WebAssembly; o `torch` e o treino pesado vão com `gpu`.
 
 ## 8. Visualizações interativas (Svelte + D3)
 
-Cada figura usa o degrau mais baixo que explica o conceito. Os degraus 0 a 3 ficam no artigo; 4 e 5 ficam fora.
+Cada figura usa o degrau mais baixo que explica o conceito.
 
+| Degrau | O que é | Onde |
+| --- | --- | --- |
+| 0 | Texto e fórmula | Artigo |
+| 1 | Figura estática: SVG gerado no build, 0 JS | Artigo |
+| 2 | Figura em passos: Anterior e Próximo, no lugar de GIF | Artigo |
+| 3 | Explorável: island com `client:visible` e dados pré-calculados | Artigo |
+| 4 | Caderno no molab | Fora do artigo: botão no texto |
+| 5 | Caderno no molab com GPU | Fora do artigo: botão no texto |
 
-| Degrau | O que é                                                                 | Onde            |
-| ------ | ----------------------------------------------------------------------- | --------------- |
-| 0      | Texto e fórmula                                                         | Artigo          |
-| 1      | Figura estática: SVG gerado no build, 0 JS                             | Artigo          |
-| 2      | Figura em passos: botões Anterior/Próximo, no lugar de GIF             | Artigo          |
-| 3      | Explorável: island Svelte com `client:visible` e dados pré-calculados  | Artigo          |
-| 4      | Caderno marimo, no molab                                               | Fora do artigo: botão no texto |
-| 5      | Caderno no molab com GPU (`gpu`, pede conta no molab)                   | Fora do artigo: botão no texto |
-
-
-O mesmo componente de `src/components/viz/` sem `client:*` é figura estática (zero JS) e com `client:visible` é explorável. Nos dois, o SVG está no HTML desde o build. Cada gráfico é um componente Svelte 5 que usa módulos D3 só para cálculo e desenha o SVG no próprio template.
+O mesmo componente de `src/components/viz/` sem `client:*` é figura estática e com `client:visible` é explorável; nos dois, o SVG está no HTML desde o build. O contrato do componente está em `src/components/viz/CLAUDE.md`, e o uso num post, na skill `post-figura`.
 
 ### Regras
 
-- Importar módulos D3 avulsos (`d3-scale`, `d3-shape`, `d3-array`, `d3-format`), nunca o pacote `d3` inteiro (RNF-02).
-- Proibido `d3-selection` para criar ou mudar elementos; o DOM é do Svelte. Exceção documentada: `d3-zoom`/`d3-drag` via action do Svelte.
-- Dados vêm por props, importados no arquivo da figura (`figs/<Nome>.astro`) a partir de JSON/CSV na pasta do post; nada de `fetch` em runtime. Se o dado não cabe nas props, a figura está no degrau errado.
-- Dado que pede cálculo sai do `data/build.py` do próprio post, rodado na máquina do autor com `uv run scripts/build-data.py <pasta do post>` (sem argumento, roda todos). O `build.py` tem o próprio bloco PEP 723, lê as entradas de `data/raw/` e grava ao lado de si o JSON reduzido (floats com 3 casas, chaves ordenadas, `indent=2`, UTF-8 e LF): a serialização é dele, e o runner não toca nos bytes das saídas. O runner lista a pasta `data/` como o `pnpm check:data`, recusa arquivo gerado que não esteja no lock, apaga as saídas antigas, roda o script em processo próprio (`uv run --script`) e grava o `data/data.lock`, um JSON com `format` (2), `generator` (o `data/build.py` do post), `inputs` e `outputs` (caminho a partir da raiz → SHA-256 dos bytes; as entradas são o `build.py`, o `build.py.lock` quando existir e os arquivos de `raw/`; as saídas, o resto de `data/`) e `python`, só informativo. O runner não entra no lock: mudá-lo não invalida o dado de nenhum post. O CI não executa nenhum dos dois: o `pnpm check:data`, dentro do `pnpm lint`, refaz os hashes e falha com lock ausente ou inválido (inclusive no formato 1 ou com outro `generator`), script do post ou lock dele fora das entradas, caminho fora do lugar, lock sem saída, arquivo listado ausente, hash que não bate ou arquivo de `data/` fora do lock. Saída e lock são gerados: não se editam à mão e ficam fora do Prettier. Mudou a entrada ou o `build.py`, rode o runner de novo (T-73, T-79).
-- Datas chegam como string ISO (é o que JSON e CSV entregam); o componente converte para `Date`. O autor não converte nada no MDX.
-- Todo gráfico recebe `title` e `summary` (vira `aria-label`) e oferece "Ver dados" com a tabela (RNF-04).
-- No degrau 3, a hidratação padrão é `client:visible`; `client:load` só com justificativa no PR. O `Stepper` e o `Explorable` só existem como island, com `client:visible`; a figura estática do mesmo desenho é a primitiva dentro do `Figure` (T-20).
-- Cores pelos tokens da lista fechada, com as classes do Tailwind (`fill-ink`, `fill-highlight`…), que acompanham o tema. Os papéis de cor de toda figura estão na BRAND §9.8 (T-76): tinta nos elementos, folha nas células, `highlight` (sanguínea) no destaque único e na intensidade, e `accent` nunca dentro do `svg` da figura, só no controle; o `tests/e2e/viz.spec.ts` confere isso em todos os posts. No `Heatmap`, a intensidade é `fill-highlight` com `fill-opacity` em cinco degraus (0,2, 0,4, 0,6, 0,8 e 1), tirados de uma tabela pelo valor entre o menor e o maior peso da matriz; o destaque único é o contorno da linha escolhida, em `ink`. Sem número dentro das células: os valores ficam no "Ver dados" e no texto ao vivo. Sem `d3-scale-chromatic`, que devolve cores fora dos tokens (T-20).
-- `.svelte` sem `client:*` em `src/components/viz/` é permitido: é o modo estático.
-- Num post, cada figura fica num arquivo `figs/<Nome>.astro` da pasta dele, com o `Figure` e o desenho dentro e o `number` por prop, e o MDX só importa o arquivo e o chama (`<Nome number={n} />`). SVG escrito no MDX quebra: o Prettier põe cada `<text>` em linhas, o MDX faz de uma linha solta um `<p>`, e o `<p>` fecha o `svg` no navegador (T-80); o `pnpm check:svg`, no job `artifact-checks`, reprova a página (T-104). Um desenho que nenhuma primitiva faz pode ser um `.svelte` na mesma pasta `figs/`, com o contrato de `src/components/viz/CLAUDE.md`; o mesmo desenho num segundo post vira primitiva, em tarefa.
-- A geometria (posição de células, setas e cotas) fica em funções puras de `src/lib/viz/`, testadas no Vitest.
-- Teto de 1.000 elementos SVG por figura, contando o `svg` e os descendentes. O `svg` raiz leva `data-viz`, e a verificação é `tests/e2e/viz.spec.ts`, sobre os posts publicados (T-19). Acima do teto, os dados são reduzidos no Python.
-- O controle lê uma tabela pré-calculada e não recalcula modelo no navegador (INP, RNF-13).
-- Passo a passo com botões Anterior/Próximo. Animação ligada à rolagem só em CSS, como melhoria progressiva, com `@supports` e `prefers-reduced-motion`. Sem GIF.
-- Os controles de um explorável saem `disabled` no HTML do build e habilitam ao hidratar, sem mudar a altura da figura. A troca de cor usa `transition-colors`, e `motion-reduce:transition-none` a desliga com `prefers-reduced-motion` (T-20).
-- Toda figura dentro de um `Figure.astro`, com legenda numerada, "Ver dados" e proporção reservada (CLS). Na figura estática, o `Figure` é dono do `svg` raiz e da grade; a `<figcaption>` é o último filho da `<figure>`, e o "Ver dados" vem num `<details>` logo depois dela. A proporção vem do `viewBox` e dos atributos `width` e `height`; a figura só encolhe. No explorável, o `Figure` vai no modo island (prop `island`, com `number`, `caption` e `data`): não desenha `svg` nem grade, e o island entra direto na `<figure>`, antes da `<figcaption>`, que segue como último filho. O `svg` raiz, a grade e os controles são do `.svelte`, com a proporção pelo `viewBox` e pelos atributos `width` e `height` dele (T-20). A prova da T-19 fica sem moldura; as figuras de prova estão na `fixture-mdx` (T-39).
-- As primitivas são `.svelte` que desenham um `<g>` no sistema de coordenadas da raiz e entram autocontidas no slot do `Figure`. Um `.svelte` não recebe filhos do MDX dentro de um `svg`: o renderer os embrulha em `astro-static-slot` (T-72).
-- Rótulos em IBM Plex Mono 400 e notas em IBM Plex Sans itálico, sem face nova (orçamento de fontes da §9).
+- **Dados:** por props, importados no arquivo da figura (`figs/<Nome>.astro`) do JSON ou CSV da pasta do post; nada de `fetch`. Datas chegam como string ISO e o componente converte. O controle lê uma tabela pré-calculada e não recalcula modelo no navegador (RNF-13).
+- **Dados calculados:** saem do `data/build.py` do post, rodado na máquina do autor por `uv run scripts/build-data.py <pasta do post>`. O `build.py` tem o próprio bloco PEP 723, lê `data/raw/` e grava ao lado de si o JSON reduzido (3 casas, chaves ordenadas, `indent=2`, UTF-8, LF). O runner grava o `data/data.lock` com o SHA-256 das entradas (o `build.py`, o `build.py.lock` quando há dependência e `raw/`) e das saídas (o resto de `data/`). O CI não roda Python: o `pnpm check:data` refaz os hashes e falha com lock ausente, inválido ou desatualizado e com arquivo de `data/` fora dele. Saídas e lock são gerados: não se editam à mão.
+- **D3:** módulos avulsos (`d3-scale`, `d3-shape`, `d3-array`, `d3-format`), nunca o pacote `d3`; só para cálculo, sem `d3-selection` criando ou mudando elemento (exceção: `d3-zoom` e `d3-drag` por action do Svelte). Sem `d3-scale-chromatic`, que devolve cor fora dos tokens.
+- **Island:** no degrau 3, `client:visible`; `client:load` só com justificativa no PR. `Stepper` e `Explorable` só existem como island. Os controles saem `disabled` no HTML e habilitam ao hidratar, sem mudar a altura da figura.
+- **Moldura:** toda figura dentro de um `Figure.astro`, com a legenda numerada, o "Ver dados" e a proporção reservada pelo `viewBox` e por `width` e `height` (a figura só encolhe). Na estática, o `Figure` é dono do `svg` raiz e da grade; no explorável (prop `island`), o `.svelte` é. A `<figcaption>` é o último filho da `<figure>`, e o "Ver dados" vem num `<details>` logo depois dela.
+- **Num post:** cada figura num arquivo `figs/<Nome>.astro`, com o `Figure` e o desenho, e o MDX só o importa e chama (`<Nome number={n} />`). SVG escrito no MDX quebra (o MDX faz de uma linha solta um `<p>`, que fecha o `svg`), e o `pnpm check:svg` reprova. Um desenho que nenhuma primitiva faz pode ser um `.svelte` em `figs/`; o mesmo desenho num segundo post vira primitiva, em tarefa.
+- **Geometria** em funções puras de `src/lib/viz/`, testadas no Vitest. **Teto** de 1.000 elementos por figura, contando o `svg` e os descendentes, verificado em `tests/e2e/viz.spec.ts`; acima disso, os dados se reduzem no Python.
+- **Passos e movimento:** Anterior e Próximo; animação ligada à rolagem só em CSS, com `@supports` e `prefers-reduced-motion`. Sem GIF. A troca de cor usa `transition-colors`, desligada com `prefers-reduced-motion`.
+- **Acessibilidade:** todo gráfico recebe `title` e `summary` (o `aria-label`) e tem o "Ver dados" com a tabela (RNF-04).
 
-### Contrato do componente
+### Forma
 
-O contrato do componente está em `src/components/viz/CLAUDE.md`, e o uso num post, na skill `post-figura`.
+| Papel | Cor | Token |
+| --- | --- | --- |
+| Traço, seta, cota, rótulo, guia tracejada | tinta | `ink` |
+| Superfície de célula e forma | folha | `sheet` |
+| Destaque único (no máximo um por figura) | sanguínea | `highlight` |
+| Intensidade (mapa de calor, escala sequencial) | sanguínea em cinco degraus de opacidade: 0,2, 0,4, 0,6, 0,8 e 1 | `highlight` |
+| Seleção numa figura de intensidade | contorno de 2 em tinta | `ink` |
+| Grade milimetrada | tinta com transparência | `grid`, `grid-strong` |
+| Controle interativo | prússia, fora do `svg` | `accent` |
+
+- A prússia nunca entra no `svg` da figura: é do que se clica. O `tests/e2e/viz.spec.ts` confere isso em todo post.
+- Medidas em unidades do `viewBox`. **Célula:** quadrado de 24, vão de 4, `sheet` com traço de 1 em tinta; o destaque é a célula em `highlight`. **Tensor:** só a camada da frente tem células; as de trás são placas deslocadas (8, −8). **Seta:** haste de 1 e ponta aberta de dois traços de 8 a ±30°. **Cota:** linha de 1 afastada 12 da forma, marcas de 6 nas pontas, valor em mono 12 a 8 da linha; toda figura tem uma, com medida real. **Grade:** linhas de 1 a cada 8 (`grid`) e reforço a cada 40 (`grid-strong`) num `<pattern>`, com o reforço nas duas bordas do ladrilho.
+- **Texto:** rótulos em mono, nunca abaixo de 10 px renderizados a 360 px; no máximo duas notas em texto itálico, sem face nova (§9). Legenda: `Figura N` no estilo do rótulo de seção, seguido do texto em 16 px grafite. "Ver dados" no mesmo rótulo, em grafite, alvo de 24 px; a tabela com o cabeçalho no rótulo e as células em texto 14 px tinta, linhas em `line`.
+- **Mapa de calor:** células nos cinco degraus, do menor ao maior valor da matriz, com traço de 1 em tinta; a linha escolhida tem contorno de 2 em tinta por fora das células, sem transição. Sem número nas células: os degraus vizinhos não chegam a 3:1, e os valores vão no "Ver dados" e no texto ao vivo. Rótulos em mono 12 à esquerda das linhas e acima das colunas (girados −90°); a cota `[linhas, colunas]` embaixo.
+- **Controles:** abaixo do desenho. Botão em mono 12, tinta, borda de 1, cantos retos, pelo menos 32 px de altura, 60% de opacidade quando desabilitado. Controle deslizante em `accent`, com pelo menos 24 px de altura e rótulo visível. Texto ao vivo em mono 12 grafite.
+- Sem sombra, gradiente ou 3D; tudo por token, nos dois temas.
 
 ### Biblioteca
 
+| Componente | Uso |
+| --- | --- |
+| `Vector`, `Matrix`, `Arrow`, `Grid` | Primitivas estáticas, só desenho |
+| `Tensor` | Primitiva estática, com cota |
+| `Heatmap` | Primitiva: matriz de intensidade (atenção, confusão) |
+| `Figure` | Moldura e `svg` raiz da figura estática; no modo island, só a moldura |
+| `Explorable` | Um controle deslizante escolhe a linha de uma tabela pré-calculada e alimenta o `Heatmap` |
+| `Stepper` | Anterior e Próximo percorrem os passos de uma `Matrix` |
+
 `LineChart`, `BarChart` e `Scatter` entram quando um post pedir.
-
-
-| Componente   | Uso típico                                      | Módulos D3             |
-| ------------ | ----------------------------------------------- | ---------------------- |
-| `Vector`     | Primitiva estática, só desenho                  | geometria em `src/lib/viz/` |
-| `Matrix`     | Primitiva estática, só desenho                  | geometria em `src/lib/viz/` |
-| `Tensor`     | Primitiva estática, com cota                   | geometria em `src/lib/viz/` |
-| `Arrow`      | Primitiva estática, só desenho                  | geometria em `src/lib/viz/` |
-| `Grid`       | Primitiva estática, só desenho                  | geometria em `src/lib/viz/` |
-| `Figure`     | Moldura Astro e `svg` raiz da figura estática: legenda numerada, "Ver dados" e proporção reservada; no modo island, só a moldura | —            |
-| `Heatmap`    | Primitiva: matriz de intensidade (atenção, confusão), em tinta com opacidade por degrau | geometria em `src/lib/viz/` |
-| `Explorable` | Explorável: um controle deslizante escolhe a linha de uma tabela pré-calculada e alimenta o `Heatmap` | —                    |
-| `Stepper`    | Passo a passo: Anterior/Próximo percorrem os passos de uma `Matrix` | —                      |
-
-
-O `src/components/viz/CLAUDE.md` junta esta seção e a seção 9.8 da BRAND.
 
 ## 9. Estrutura do repositório e convenções
 
-Um único repositório com dois ambientes (Node e Python) que se encontram no `public/` e no `dist/`. A spec mora no próprio repo em `specs/`, para que mudanças de requisito e de código passem pelo mesmo PR.
-
-As convenções (commits, branches, componentes, rotas, alias) estão no `CLAUDE.md`. Esta seção fica com as versões, as dependências e a configuração.
+Um repositório com dois ambientes: Node para o site e Python para os dados dos posts e a checagem dos cadernos. A spec mora em `specs/`, e requisito e código mudam no mesmo PR. As convenções (commits, branches, componentes, rotas) estão no `CLAUDE.md`.
 
 ### Versões
 
-Node LTS fixado em `.node-version`; Python fixado em `.python-version`; marimo no grupo `dev` do `pyproject.toml`, travado no `uv.lock`, para o `marimo check` e o uso local; o caderno roda no molab, com a versão do marimo de lá (ADR-02).
+Node LTS em `.node-version`, Python em `.python-version`. O marimo fica no grupo `dev` do `pyproject.toml`, travado no `uv.lock`, para o `marimo check`; o caderno roda no molab, com a versão de lá (ADR-02).
 
 ### Dependências pré-aprovadas
 
-Um agente pode instalar, sem perguntar, as dependências abaixo, na versão estável atual. Qualquer outra exige pergunta (CLAUDE.md, "Pare e pergunte").
+As que um agente instala sem perguntar, na versão estável atual (`CLAUDE.md`, "Pare e pergunte").
 
+| Área | npm | Python (uv) |
+| --- | --- | --- |
+| Núcleo | `astro`, `@astrojs/mdx`, `@astrojs/markdown-remark`, `@astrojs/svelte`, `svelte`, `@astrojs/sitemap`, `@astrojs/rss`, `@astrojs/check`, `typescript`, `sharp` (dependência direta, por causa do pnpm) | `marimo` |
+| Estilo | `tailwindcss`, `@tailwindcss/vite`, `@tailwindcss/typography` | — |
+| Conteúdo | `remark-math`, `rehype-katex`, `katex` | — |
+| Gráficos | `d3-scale`, `d3-shape`, `d3-array`, `d3-format`, `d3-zoom`, `d3-scale-chromatic` | — |
+| Busca e deploy | `pagefind`, `wrangler` | — |
+| Qualidade | `eslint`, `prettier` (e os plugins oficiais para Astro e Svelte), `svelte-check`, `vitest`, `@testing-library/svelte`, `@playwright/test`, `@axe-core/playwright`, `@lhci/cli`, `linkinator`, `@types/node` | `ruff` |
 
-| Área           | npm                                                                                                                                                                          | Python (uv)                                                       |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Núcleo         | `astro`, `@astrojs/mdx`, `@astrojs/markdown-remark`, `@astrojs/svelte`, `svelte`, `@astrojs/sitemap`, `@astrojs/rss`, `@astrojs/check`, `typescript`, `sharp` (serviço de imagem do `astro:assets`; com pnpm, precisa ser dependência direta) | `marimo`                                                          |
-| Estilo         | `tailwindcss`, `@tailwindcss/vite`, `@tailwindcss/typography`                                                                                                                | —                                                                 |
-| Conteúdo       | `remark-math`, `rehype-katex`, `katex`                                                                                                                                       | —                                                                 |
-| Gráficos       | `d3-scale`, `d3-shape`, `d3-array`, `d3-format`, `d3-zoom`, `d3-scale-chromatic`                                                                                             | —                                                                 |
-| Busca e deploy | `pagefind`, `wrangler`                                                                                                                                                       | —                                                                 |
-| Qualidade      | `eslint`, `prettier` (e os plugins oficiais para Astro e Svelte), `svelte-check`, `vitest`, `@testing-library/svelte`, `@playwright/test`, `@axe-core/playwright`, `@lhci/cli`, `linkinator`, `@types/node` | `ruff`                                                            |
+- As dependências de um caderno e do `data/build.py` de um post ficam no bloco PEP 723 do próprio `.py`, e não no `pyproject.toml`; com dependência, o `uv lock --script` grava o `data/build.py.lock`, que se commita. O `scripts/build-data.py` usa só a stdlib; dependência nova nele é pergunta.
+- O `katex` é um só no `pnpm-lock.yaml`: um `overrides` leva o do `rehype-katex` e o do `remark-math` à versão direta, porque marcação e CSS de versões diferentes quebram as fórmulas.
 
-Dependências de notebook (numpy, torch etc.) e do `data/build.py` de cada post ficam no bloco PEP 723 do próprio `.py`, não no `pyproject.toml`. No `build.py`, com dependência, o `uv lock --script` grava o `data/build.py.lock` ao lado; ele se commita e entra nas entradas do `data.lock` (T-79). O `scripts/build-data.py` usa só a stdlib e não entra em lock nenhum; dependência nova nele é pergunta.
+### Fontes tipográficas
 
-O `katex` é um só no `pnpm-lock.yaml`. O `rehype-katex` 7.0.1 e o `micromark-extension-math`, do `remark-math`, pedem `^0.16.0`; um `overrides` no `pnpm-workspace.yaml` os leva à versão do `katex` direto, de onde saem o CSS e as fontes do `PostLayout`. Desde o 0.18.0, que prefixou as classes internas, marcação e CSS de versões diferentes quebram as fórmulas (T-68).
-
-Fontes: com `fontProviders.local()`, o build lê de `src/assets/fonts/` IBM Plex Sans Condensed (600 normal; fallbacks `Metric Sans` e `sans-serif`), IBM Plex Sans (400 e 600 normal; 400 itálico; fallbacks `Metric Plex Sans` e `sans-serif`, com `optimizedFallbacks: false`) e IBM Plex Mono (400 normal; fallbacks `Metric Mono` e `monospace`), subset `latin` e `woff2`, e o site serve os arquivos de `/_astro/fonts/`, sem fonte de outra origem. Os arquivos são os do Fontsource 5.3.0 (`…/ibm-plex-sans@5.3.0/latin-400-normal.woff2` e os outros), com a licença OFL em `src/assets/fonts/OFL.txt`, e cada variante declara o `unicode-range` do subset `latin` que a API dava (T-95). O Astro nomeia a fonte local pelo hash do conteúdo, e a remota pelo hash da URL: trocar o arquivo muda o nome, e é isso que permite o cache longo de `/_astro/fonts/` (§10). Atualizar uma fonte é trocar o arquivo; os descritores da `Metric Plex Sans` saem do arquivo de cada face e são conferidos pelo `fonts.spec.ts`. Duas entradas a mais, `--font-og-display` (IBM Plex Sans Condensed 600) e `--font-og-mono` (IBM Plex Mono 400), leem só `ttf` para a imagem OG (RF-16, T-23): nenhuma página renderiza `<Font>` delas, e o leitor não baixa os dois arquivos, que ficam em `dist/_astro/fonts/`. A rota da OG os lê pelo `fontData` e pelo `experimental_getFontFileURL`. Com o `optimizedFallbacks` no padrão, o Astro gera, para cada face de uma família, uma face de fallback ajustada sobre `local("Arial")`, ou `local("Courier New")` na Plex Mono, sempre sobre a fonte regular e com as métricas do primeiro arquivo da família; essas fontes não existem no runner do CI (T-85). Por isso a Plex Sans Condensed e a Plex Mono têm, logo depois dessa face, as famílias `Metric Sans` e `Metric Mono`, declaradas no fim do `global.css`: uma `@font-face` só com `local()` de fontes de mesmas métricas (Liberation Sans e Arimo; Liberation Mono e Cousine; pelo nome completo e pelo PostScript), com peso, estilo e descritores iguais aos da face gerada, conferidos pelo F8 de `tests/e2e/fonts.spec.ts`. Não há arquivo de fonte novo, e preload e `font-display` não mudam. A Plex Sans não usa as faces do Astro: na reserva do 600 e do itálico, a Arial regular mudava a largura do texto (no canvas a 100 px, "negrito" media 309,3 na reserva e 329,2 na Plex 600) e a linha quebrava em outro ponto quando a fonte chegava (T-90). Ela tem a família `Metric Plex Sans`, no fim do `global.css`, com três faces só com `local()`: 400 normal (Arial, Liberation Sans e Arimo, com os descritores que o Astro gerava), 600 normal (Arial Bold, Liberation Sans Bold e Arimo Bold) e 400 itálico (Arial Italic, Liberation Sans Italic e Arimo Italic), pelo nome completo e pelo PostScript, com `size-adjust`, `ascent-override` e `descent-override` pela mesma conta do Astro (Capsize) sobre o arquivo de cada face e `line-gap-override: 0%`. O teste "fallback métrico da Plex Sans por face", de `tests/e2e/fonts.spec.ts`, exige a família logo depois da Plex Sans na pilha, as três faces com essa ordem de `local()` e, no canvas a 1000 px, a largura de uma frase na reserva a no máximo 1,5% da largura na face da Plex; a 100 px, o Chromium do CI arredonda a largura de cada glifo e o erro chega a 0,8 ponto. Na guarda de fontes, a família conta como reserva por estar na pilha. Preload só de IBM Plex Sans 400 normal. No Lighthouse 12, os arquivos de fonte que a página baixava antes do LCP entravam na simulação do Lantern em HTTP/1.1, e `font-display` e preload não mudavam isso (T-52). O custo de um arquivo não era fixo: seguia os bytes e a página, e não o número de requisições; o mesmo arquivo de 24 KB subiu um post 300 ms e outro menos de 2 ms (T-54). As fontes do KaTeX também entravam no LCP dos posts com math (T-54, T-61). No Lighthouse 13.6.0 (T-94), o LCP simulado dos posts e das fixtures é igual ao FCP e não muda com os arquivos de fonte (cerca de 905 ms no CI, com as mesmas requisições e os mesmos bytes): o custo das fontes fica com os tetos e a guarda abaixo, e não com o LCP. Nas páginas de `pagesForTheme`, as faces da marca carregadas cabem nesta lista: Plex Sans 400 normal, Plex Sans 600 normal, Plex Sans 400 itálico, Plex Mono 400 normal e Plex Sans Condensed 600 normal. O teto das fontes da marca é 3 arquivos e 61.000 bytes na home, na página de tag e na página de tipo, e 5 arquivos e 110.000 bytes nos posts. A guarda é `tests/e2e/font-budget.spec.ts`, nas páginas que ela confere: a home, os posts publicados, a primeira página de tag e a primeira página de tipo. Ela conta à parte os `.woff2` do KaTeX, pedidos de `/_astro/` com nome que começa por `KaTeX_`, com teto de 6 arquivos e 107.000 bytes em todas essas páginas (T-89): admite `KaTeX_Main-Regular`, `KaTeX_Math-Italic` e `KaTeX_Size2`, o que o post B pede, e mais `KaTeX_Size1` (`\sum` inline), `KaTeX_Main-Bold` (`\mathbf`) e `KaTeX_AMS-Regular` (`\mathbb`), 106.788 bytes; o menor arquivo que gera requisição, a `KaTeX_Size4` (4.928 bytes), não cabe na folga. O teto sai do tempo até a math, que é quando chega o último `.woff2` do KaTeX: o CSS do KaTeX declara `font-display: block`, e a fórmula fica invisível até a fonte dela chegar. A medida é `node scripts/measure-katex-fonts.mjs <dist> <caminho>...`, fora do CI e sem gate: Chromium do Playwright no viewport móvel do Lighthouse, com rede e CPU limitadas pelo CDP no `mobileSlow4G` do Lighthouse 13.6.0 com o ajuste do throttling aplicado (562,5 ms de latência por requisição, 1474,56 kbps de descida, 675 kbps de subida, CPU 4×), mediana de 5. Nessa carga, toda página com fórmula mostra a math depois de 2000 ms (de 2349 a 2827 ms no `main`), porque a fonte chega no fim da cadeia HTML → CSS → `.woff2`; o custo de um arquivo a mais é lido em relação ao pior caso anterior. Na `fixture-formulas`, os 3 arquivos novos somaram 428 ms ao tempo até a math (2827 → 3255 ms), sem mudar o FCP, o LCP observado nem o último arquivo da marca. A `KaTeX_Size3`, abaixo de 4 KB, vem embutida no CSS como `data:` e não conta. As seis faces desse teto têm faces de reserva em `src/styles/katex-metric.css`, que o `PostLayout` importa logo depois do CSS do KaTeX (T-88, T-136): `KaTeX Metric Main` (normal e negrito), `KaTeX Metric Math` (itálico), `KaTeX Metric Size1` (normal), `KaTeX Metric Size2` (normal) e `KaTeX Metric AMS` (normal), só com `local()` (Liberation Serif, Times New Roman, Noto Serif e Droid Serif, no negrito as faces Bold delas), com `ascent-override` e `descent-override` iguais aos da face do KaTeX (Main 90% e 27%, Main-Bold 95% e 27%, Math 72% e 22%, Size1 85% e 35%, Size2 136% e 86%, AMS 100% e 46%, a `hhea` de cada `.woff2`, igual ao canvas a 100 px), `line-gap-override: 0%` e sem `size-adjust`. Elas entram logo depois da família do KaTeX nas 13 regras do CSS dele que declaram essas famílias (o `\mathbf` acha a face negrita pelo peso, sem regra própria) e não geram requisição; na guarda, contam como reserva do KaTeX, pelos nomes de `tests/e2e/katex-metric.ts`, e o teste "fallback métrico do KaTeX na fixture-mdx", de `tests/e2e/fonts.spec.ts`, confere a ascendente e a descendente de cada face, pelo estilo e pelo peso, contra a face do KaTeX, com 1 px de tolerância a 100 px. A largura dos glifos continua a da fonte de reserva, e um bloco centralizado ainda se move na horizontal quando a fonte chega. O Safari estável ainda não aplica os três descritores (MDN, 13/11/2026). Sem a reserva, com `\mathbb` no primeiro viewport do celular, a checagem de posição acusava o `span.mathbb` 3 px acima quando a `KaTeX_AMS` chegava (T-136). As famílias fora do teto, como `KaTeX_Caligraphic` e `KaTeX_Main-Italic`, não têm reserva; a tarefa que admitir uma delas traz a face junto. Com os 6 arquivos do KaTeX pedidos no primeiro viewport, eles disputam a banda com os da marca: na `fixture-mdx`, no Slow 4G do script, o último `.woff2` da marca chegou 500 ms depois (2604 → 3104 ms) e o tempo até a math foi de 2388 a 2898 ms, com FCP e LCP observado iguais (T-136). Qualquer outro `.woff2` fora de `/_astro/fonts/` reprova. Post que passe do teto do KaTeX pede uma tarefa que meça o custo do arquivo a mais antes de mudar o teto, com o mesmo script (T-61, T-89). O pior caso que os dois tetos admitem juntos, 5 arquivos da marca e 6 do KaTeX, tem URL na passada de fixtures do Lighthouse: a `fixture-formulas` (T-87, T-89). A math que pede outro arquivo do KaTeX, como `\mathcal` ou `\textit`, pede uma tarefa nova.
+- **Arquivos:** IBM Plex Sans Condensed (600 normal), IBM Plex Sans (400 e 600 normal, 400 itálico) e IBM Plex Mono (400 normal), subset `latin`, `woff2`, os do Fontsource 5.3.0 em `src/assets/fonts/` (licença OFL), servidos de `/_astro/fonts/` pela Fonts API (`fontProviders.local()`), sem fonte de outra origem. O nome do arquivo é o hash do conteúdo, o que permite o cache longo (§10).
+- **Reserva:** cada família tem uma família de reserva com as métricas dela (`Metric Sans`, `Metric Plex Sans`, `Metric Mono`), e as seis faces do KaTeX admitidas, as suas (`src/styles/katex-metric.css`): a troca de fonte não move o texto (`tests/e2e/quality.spec.ts`, menos de 3 px). Como estão montadas: `.claude/rules/fontes.md`.
+- **Preload** só da IBM Plex Sans 400 normal. Duas entradas a mais, só `ttf`, servem à imagem OG (RF-16), sem `<Font>` e sem download pelo leitor.
+- **Tetos das fontes da marca:** 3 arquivos e 61.000 bytes na home, na página de tag e na de tipo; 5 arquivos e 110.000 bytes nos posts. Faces admitidas: Plex Sans 400, 600 e 400 itálico, Plex Mono 400 e Plex Sans Condensed 600.
+- **Teto do KaTeX**, contado à parte: 6 arquivos e 107.000 bytes, com `KaTeX_Main-Regular`, `KaTeX_Math-Italic`, `KaTeX_Size2`, `KaTeX_Size1` (`\sum` inline), `KaTeX_Main-Bold` (`\mathbf`) e `KaTeX_AMS-Regular` (`\mathbb`). Família fora dessa lista (`\mathcal`, `\textit`) pede uma tarefa, que traz a face e a reserva dela.
+- **Guarda:** `tests/e2e/font-budget.spec.ts`, na home, nos posts, na primeira tag e no primeiro tipo; qualquer outro `.woff2` fora de `/_astro/fonts/` reprova. Mudar a lista ou os tetos é decisão de escopo: a tarefa mede antes com `node scripts/measure-katex-fonts.mjs` (o tempo até a math, porque o KaTeX usa `font-display: block`). O pior caso dos dois tetos juntos, a `fixture-formulas`, está na passada de fixtures do Lighthouse. O LCP não mede o custo das fontes: no Lighthouse 13, o LCP simulado dos posts é igual ao FCP.
 
 ## 10. Deploy, CI/CD e ambientes
 
-O deploy roda no GitHub Actions, e não no build nativo da Cloudflare, porque o build precisa de Node e de Python com uv no mesmo job. O Wrangler envia o `dist/` pronto e o script do Worker.
+O deploy roda no GitHub Actions, e não no build da Cloudflare, porque o build precisa de Node e de Python com uv no mesmo job. O Wrangler envia o `dist/` pronto e o Worker.
 
 ### `wrangler.jsonc` (Static Assets e Worker só para `/api/*`)
 
-A configuração está no `wrangler.jsonc` da raiz: os Static Assets do `dist/`, o Worker de `worker/index.ts` só em `/api/*` (`run_worker_first`), o D1 `blog-votes` e o ambiente `preview`.
-
-O `database_id` não é secret: sem token da conta, ele não abre o banco. Não há `cache`, e o nível de cima não tem `vars`: no Worker `blog`, o `VOTES_WRITE` só entra no `wrangler dev` dos testes, por `--var`. O GET e o POST de `/api/votes` respondem com `Cache-Control: no-store`. A Cache API (`caches.default`) ficou de fora: o Worker roda em todo pedido de `/api/*`, então ela não alivia os 100.000 pedidos por dia, e a contagem precisa chegar fresca ao botão (T-122) e às listas (T-123). Os headers da API estão em `worker/votes.ts`, porque o `_headers` não vale para a resposta do Worker.
-
-
-A rota `pedroknoll.com`, com `custom_domain: true`, é o Custom Domain do Worker: o `wrangler deploy` do merge cria o registro DNS e o certificado, e o `wrangler versions upload` do preview não publica rota. Com rota, o default de `workers_dev` passa a `false`; o `true` explícito mantém o `blog.p-giacometo.workers.dev` (T-27). O `preview_urls: false` desliga as Version URLs do Worker `blog`: omitir esse campo não altera a configuração que o Worker já tem na Cloudflare (T-140).
-
-O `env.preview` é o Worker `blog-preview` (T-140). O `vars` e o `d1_databases` não passam do nível de cima para o ambiente, e o `routes` passa: por isso o bloco repete o D1, com o `blog-votes-preview` e as mesmas migrações, e põe `routes: []`, para o preview não tomar o Custom Domain. O `preview_urls: true` liga as Version URLs, e o `VOTES_WRITE: "preview"` deixa o POST gravar num host do `workers.dev` com a Origin `https://` do mesmo host. O sal é o secret `VOTE_IP_SALT` do próprio `blog-preview`, gravado uma vez com `wrangler secret put VOTE_IP_SALT --env preview`, e cada versão o herda. Com um `env` no arquivo, o `wrangler deploy` sem alvo avisa: o CI passa `--env=""` para a produção.
+- Os Static Assets do `dist/`, o Worker de `worker/index.ts` só em `/api/*` (`run_worker_first`) e o D1 `blog-votes`. Sem Cache API: o Worker roda em todo pedido de `/api/*`, e a contagem precisa chegar fresca. Os headers da API estão em `worker/votes.ts`.
+- A produção atende em `pedroknoll.com` (Custom Domain) e em `blog.p-giacometo.workers.dev`, sem Version URLs.
+- O `env.preview` é o Worker `blog-preview`, com o D1 `blog-votes-preview`, as mesmas migrações, Version URLs e o próprio `VOTE_IP_SALT`, sem a rota da produção.
+- Os detalhes de cada campo, dos tokens e dos secrets estão em `.claude/rules/cloudflare.md`.
 
 ### Headers e redirecionamentos
 
-A [doc da Cloudflare](https://developers.cloudflare.com/workers/static-assets/headers/) confirma `_headers` e `_redirects` em Static Assets, lidos do diretório de assets (`dist/`). Três regras dela orientam o desenho:
+A Cloudflare lê `_headers` e `_redirects` do `dist/`. Uma requisição herda os headers de todas as regras que casam, com os valores repetidos unidos por vírgula; `! Nome` remove um header herdado; o limite é de 100 regras e 2.000 caracteres por linha. Por isso o `_headers` é gerado no build, pela integração `src/integrations/headers.ts` (hook `astro:build:done`):
 
-- Uma requisição que casa com várias regras herda os headers de todas. Header repetido tem os valores **unidos por vírgula**: duas CSPs viram uma lista, e o navegador aplica as duas (vence a mais restritiva).
-- `! Nome-Do-Header` numa regra remove um header herdado de regra mais ampla.
-- Limite de **100 regras** e 2.000 caracteres por linha.
+1. Regra `/*` com `Strict-Transport-Security: max-age=63072000; includeSubDomains` (sem `preload`; decidir depois), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` e a CSP: `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com` mais os hashes; `style-src 'self' 'unsafe-inline'; style-src-elem 'self'` mais os hashes; `style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self' data:; connect-src 'self' https://app.kit.com; frame-src https://giscus.app; base-uri 'none'; form-action https://app.kit.com; frame-ancestors 'self'`. Sem `X-Frame-Options: DENY`. Os hashes `sha256` saem do `dist/`: todo `<script>` inline executável e todo `<style>` dos `.html` e dos `.svg`; post novo com script inline entra no build seguinte, sem lista à mão (RNF-14). O motivo de cada diretiva está em `.claude/rules/csp-e2e.md`.
+2. Nenhuma regra de `/notebooks/` nem origem do Pyodide (RNF-07).
+3. A regra de cache `/_astro/:file` (abaixo) e a regra `https://:version.:subdomain.workers.dev/*` com `X-Robots-Tag: noindex`, que vale no `workers.dev` e não no domínio próprio.
+4. O build falha acima de 100 regras (RNF-07) ou com uma linha de mais de 2.000 caracteres.
 
-Por isso o `_headers` é **gerado no build** pela integração `src/integrations/headers.ts`, no hook `astro:build:done`, escrevendo em `dist/_headers`:
+Há uma CSP só, na regra `/*`. Uma CSP própria de rota, se um dia houver, usa `! Content-Security-Policy` seguido da nova no mesmo bloco. O `www` redireciona para a raiz por uma Redirect Rule da zona; o site não tem `_redirects`.
 
-1. Regra `/*` com `Strict-Transport-Security: max-age=63072000; includeSubDomains` (sem `preload`; decidir depois), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` e a CSP do site: `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com` mais os hashes; `style-src 'self' 'unsafe-inline'; style-src-elem 'self'` mais os hashes; `style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self' data:; connect-src 'self' https://app.kit.com; frame-src https://giscus.app; base-uri 'none'; form-action https://app.kit.com; frame-ancestors 'self'`. Não usar `X-Frame-Options: DENY`. O `frame-src` é o iframe dos comentários (RF-19, T-28): o script que o cria é do site, e giscus.app não entra no `script-src` nem no `style-src`. O `form-action` é o envio da newsletter (RF-24, T-116): o POST vai a `app.kit.com/forms/<id>/subscriptions`, que responde 302 para `app.kit.com/forms/success`, a mesma origem; o clique no link de confirmação do e-mail não passa pelo `form-action`. O `connect-src` tem `https://app.kit.com` pelo mesmo envio, feito por `fetch` quando há JavaScript (T-138): o Kit responde 200 JSON, sem redirect, com `access-control-allow-origin: *`, e o pedido vai sem credencial. Os hashes `sha256` saem do `dist/` no próprio hook: todo `<script>` inline de JavaScript (clássico ou `module`; o `application/ld+json` não executa e fica fora) e todo `<style>` dos `.html` e dos `.svg` (o `favicon.svg` tem um, com o modo escuro). Um post novo com island ou script inline entra no build seguinte, sem lista à mão (RNF-14). Os atributos `style` do Shiki e do KaTeX mudam a cada post e passam por `style-src-attr 'unsafe-inline'`: `'unsafe-hashes'` não cabe na linha, porque o build de teste tem 106 valores distintos. O `'unsafe-inline'` do `style-src` só vale em navegador que não conhece `style-src-elem` e `style-src-attr`. O `font-src` tem `data:` porque o Vite embute o `KaTeX_Size3` no CSS. O `Permissions-Policy` nega os recursos que o site não usa e deixa o clipboard e o fullscreen no padrão do navegador: o botão de copiar usa `navigator.clipboard.writeText`. A origem `https://static.cloudflareinsights.com` é a do beacon do Web Analytics automático, que a Cloudflare injeta como `/beacon.min.js/v<versão>`: vai a origem, sem caminho, e o `connect-src` fica `'self'`, porque o beacon automático manda os dados para o `/cdn-cgi/rum` do próprio domínio (T-27).
-2. O blog não hospeda caderno: nenhuma regra de `/notebooks/` e nenhuma origem do Pyodide. O `wasm-unsafe-eval` está no `script-src` do site todo, para a busca (T-22).
-3. A regra de cache `/_astro/:file` (abaixo, T-91) e a regra `https://:version.:subdomain.workers.dev/*` com `X-Robots-Tag: noindex` (`robotsHeaders()`, T-27), que vale para a produção e os previews no `workers.dev`, e não para o domínio próprio.
-4. O build falha se o arquivo passar de 100 regras (RNF-07) ou se uma linha passar de 2.000 caracteres.
-
-O `_headers` tem uma CSP só, na regra `/*`. Uma CSP própria de uma rota, se um dia houver, usa o detach: `! Content-Security-Policy` seguido da nova CSP no mesmo bloco entrega uma única CSP (T-05). Headers repetidos chegaram como linhas separadas, não unidos por vírgula; os testes da T-16 contam ocorrências. O plano B, por Transform Rules, não foi usado: o detach funcionou, e elas exigem zona, que só existe desde a T-27 (`pedroknoll.com`, onde o `www` redireciona para a raiz por Redirect Rule da zona). Se o detach falhar, a alternativa são regras explícitas por rota (`/`, `/blog/*`, `/artigos/`, `/prototipos/`, `/mais-votados/`, `/tags/*`, `/_astro/*`…). O site não tem `_redirects`: nenhuma rota redireciona. Se um dia precisar, o arquivo vai em `public/`.
-
-O `astro preview` e o `staticDistDir` do Lighthouse não aplicam o `_headers`; o `wrangler dev` aplica e é a medida local. O teste "toda página" de `tests/e2e/spec-11.spec.ts` lê o `dist/_headers`, confere os headers efetivos de cada página publicada e de uma fixture, aplica a CSP efetiva a cada página por `page.route` e exige zero violações (T-16).
+O `astro preview` e o Lighthouse não aplicam o `_headers`; o `wrangler dev` aplica. O teste "toda página" de `tests/e2e/spec-11.spec.ts` lê o `dist/_headers`, aplica a CSP efetiva a cada página por `page.route` e exige zero violações.
 
 ### Ambientes
 
+| Ambiente | Gatilho | URL | Rascunhos |
+| --- | --- | --- | --- |
+| Local | `pnpm dev` / `pnpm exec wrangler dev` | `localhost:4321` / `:8787` | Visíveis |
+| Preview | Cada PR | O alias `pr-<N>` do Worker `blog-preview`, comentado no PR | Visíveis |
+| Produção | Merge em `main` | `SITE_URL`: `https://pedroknoll.com` | Ocultos |
 
-| Ambiente | Gatilho                         | URL                                                         | Drafts   |
-| -------- | ------------------------------- | ----------------------------------------------------------- | -------- |
-| Local    | `pnpm dev` / `npx wrangler dev` | `localhost:4321` / `:8787`                                  | Visíveis |
-| Preview  | Cada PR                         | URL de versão do Worker `blog-preview`, comentada no PR     | Visíveis |
-| Produção | Merge em `main`                 | `SITE_URL`: `https://pedroknoll.com` (T-27)            | Ocultos  |
-
+`SHOW_DRAFTS`, `SHOW_FIXTURES` e `NOTEBOOK_REF` não têm prefixo `PUBLIC_`: só o build as lê.
 
 ### Pipeline (`.github/workflows/ci.yml`)
 
-1. **Setup:** pnpm, Node LTS, uv; cache de `~/.cache/uv` e `node_modules`.
-2. **Lint e tipos:** `pnpm lint`, que começa pela guarda de codificação (`pnpm check:utf8`: todo arquivo de texto em `src/` é UTF-8 válido e sem BOM) e segue pelo frescor dos dados pré-calculados (`pnpm check:data`: o `data.lock` de cada pasta `data/` bate com os arquivos, sem rodar Python), `astro check`, `pnpm check:svelte` (o `svelte-check`, que confere os tipos dentro dos `.svelte`; roda depois do `astro check` porque precisa do `.astro/types.d.ts` que ele gera), `uv run ruff check` (nos cadernos, sem o `B018` e o `PLR1711`: a saída da célula é a última expressão, e o marimo grava `return` no fim de cada célula), `pnpm check:worker` (`wrangler types --check` e `tsc -p worker`) e, num passo próprio, `uv run marimo check --strict src/content/posts/*/notebooks/*.py`, em que um aviso também reprova (T-74).
-3. **Testes unitários:** `vitest` em `src/lib`.
-4. **Build de produção:** `pnpm build` sem `SHOW_DRAFTS`. Em seguida, `node scripts/check-no-fixtures.mjs` reprova o `dist/` com fixture, e um segundo build, `SHOW_FIXTURES=true pnpm build --outDir dist-fixtures`, gera o build de teste (artifact `dist-fixtures`): as páginas de produção mais as fixtures (T-39).
-5. **Verificações do artefato:** três jobs sobre o `dist/` do passo 4 (artifact), em paralelo ao E2E. `artifact-checks` roda os links internos (`pnpm check:links`, linkinator com fragmentos), o JS por página (`pnpm check:js`) e as figuras (`pnpm check:svg`: nenhuma tag que tire o parser do SVG dentro de `<svg>…</svg>`, pela lista do HTML Standard, §13.2.6.5, T-104) no `dist/`, e os mesmos três no `dist-fixtures`; cada passo roda mesmo se o anterior falhar. `lighthouse` roda o Lighthouse CI com budgets na home e em cada post publicado, com a lista gerada do `dist/` pelo `lighthouserc.cjs` e 5 execuções por URL, e `lighthouse-fixtures`, em paralelo, em cada fixture do `dist-fixtures`, sem a home (`LIGHTHOUSE_SCOPE=fixtures`, T-39). O que eles medem sai do diff (T-86): o passo `Lighthouse scope` do build (`scripts/lighthouse-scope.mjs`, com a regra em `scripts/lib/lighthouse-scope.ts`) compara o commit com a base do PR (`pull_request.base.sha`) ou do push (`before`). Diff só em `src/content/posts/<slug>/`, sem `fixture-`: modo `posts`, e o `lighthouse` mede a home e esses posts (`LIGHTHOUSE_MODE=posts`, `LIGHTHOUSE_POSTS`), enquanto o `lighthouse-fixtures` roda sem medir, para o deploy não ficar `skipped`. Qualquer outro arquivo, diff vazio ou base não achada: modo `full`, tudo. Os relatórios ficam nos artifacts `lighthouse-report` e `lighthouse-report-fixtures` (14 dias). As regras do `dist/_headers` entram com a T-16; o `check:js` também conta cada island (T-19) (RNF-01/02/05/06/07).
-6. **E2E:** Playwright + axe, só no Chromium, contra `astro preview` do build de teste do passo 4 (artifact `dist-fixtures`, servido como `dist/`), sem `SHOW_DRAFTS`, o que inclui o cenário de rascunhos.
-7. **API:** o job `api` tem `needs: build`, baixa o `dist-fixtures` como `dist/` e roda `pnpm exec playwright test -c playwright.api.config.ts` contra `wrangler dev` com D1 local (`VOTES_WRITE=local`, sal `teste`). Sem `CLOUDFLARE_API_TOKEN` e sem o D1 remoto. O `playwright.config.ts` e `tests/e2e/` não entram nesse job (T-121).
-8. **Deploy:** em PR, outro `astro build` com `SHOW_DRAFTS=true` e sem `SHOW_FIXTURES`, e passa ao build o commit do PR em `NOTEBOOK_REF` (`github.event.pull_request.head.sha`), para o link do caderno (T-18), seguido de `wrangler versions upload --env preview`, que sobe uma versão do Worker `blog-preview`, com o D1 `blog-votes-preview` e o sal dele, e gera a URL de preview. Em `main`, o deploy espera o E2E, o `lighthouse`, o `lighthouse-fixtures`, o `artifact-checks` e o `api`, e roda no GitHub Environment `production`, que só a `main` alcança. Antes do `wrangler deploy --env=""`, `wrangler d1 migrations apply DB --remote`, com `--env=""` e com `--env preview` (no CI a pergunta é pulada): uma migração nova chega aos dois D1 no merge, e o preview de um PR que a traz só a vê depois dele. O `VOTE_IP_SALT` de produção fica só no Worker `blog`: o `wrangler deploy` mantém os secrets que já existem, e o passo `Deploy` confere, pelo `wrangler secret list`, que ele está lá antes de publicar. Trocar o sal é `wrangler secret put VOTE_IP_SALT --env=""`, e muda o hash de quem já votou. O preview não usa o token, o D1 nem o sal de produção (T-140).
-
-`SHOW_DRAFTS`, `SHOW_FIXTURES` e `NOTEBOOK_REF` não têm prefixo `PUBLIC_`: só o build as lê, e elas não devem ir para o cliente.
-
-Segredos do repositório: `CLOUDFLARE_PREVIEW_API_TOKEN` (Account API token com escopo Specified Workers, só o `blog-preview`, no papel Editor; sem D1 e sem zona, T-140) e `CLOUDFLARE_ACCOUNT_ID`. Segredo do Environment `production`, com a regra de branch só para `main`: `CLOUDFLARE_API_TOKEN` (Account API token com o papel Workers · Editor, D1 Edit na conta desde a T-121, e, só na zona `pedroknoll.com`, Zone · Workers Routes · Write, para o Custom Domain no `wrangler deploy`, T-27). O `VOTE_IP_SALT` não está no GitHub: é secret dos Workers `blog` e `blog-preview`, um valor em cada. O D1 Edit do token de produção também aplica as migrações do `blog-votes-preview`. Variável: `SITE_URL`.
+1. **Setup:** pnpm, Node LTS e uv, com cache do store do pnpm e do uv.
+2. **Lint e tipos** (job `lint`): `pnpm lint` (UTF-8 sem BOM em `src/`, `pnpm check:data`, ESLint e Prettier) e, em passos próprios, `astro check`, `pnpm check:svelte`, `pnpm check:worker`, `uv run ruff check` e `uv run marimo check --strict` nos cadernos, em que um aviso reprova.
+3. **Testes unitários:** `pnpm vitest run`, em `tests/unit/`.
+4. **Build:** `pnpm build` sem `SHOW_DRAFTS`, seguido de `scripts/check-no-fixtures.mjs`, que reprova fixture no `dist/`; depois, `SHOW_FIXTURES=true pnpm build --outDir dist-fixtures`, o build de teste.
+5. **Verificações do artefato**, em paralelo ao E2E:
+   - `artifact-checks`: `pnpm check:links`, `pnpm check:js` e `pnpm check:svg` no `dist/` e no `dist-fixtures`; cada passo roda mesmo se o anterior falhar.
+   - `lighthouse` e `lighthouse-fixtures` (RNF-01). O escopo sai do diff contra a base do PR ou do push (`scripts/lighthouse-scope.mjs`): diff só em pastas de post publicado é o modo `posts`, em que o `lighthouse` mede a home e esses posts e o `lighthouse-fixtures` roda sem medir, para o deploy não ficar `skipped`; qualquer outro diff, diff vazio ou base não achada é o modo `full`. Relatórios nos artifacts por 14 dias.
+6. **E2E:** Playwright e axe, só no Chromium, contra `astro preview` do build de teste.
+7. **API** (job `api`): Playwright de `tests/api/` contra `wrangler dev` com D1 local (`VOTES_WRITE=local`, sal `teste`), sem token nem D1 remoto.
+8. **Deploy:**
+   - Em PR: build com `SHOW_DRAFTS=true` e o commit do PR em `NOTEBOOK_REF`, e `wrangler versions upload --env preview`, que gera a URL de preview. O preview não usa token, D1 nem sal de produção.
+   - Em `main`: depois do E2E, dos dois Lighthouse, do `artifact-checks` e do `api`, no GitHub Environment `production`, que só a `main` alcança. As migrações do D1 rodam nos dois bancos antes do `wrangler deploy --env=""`, e o passo confere que o `VOTE_IP_SALT` está no Worker antes de publicar.
 
 ### Cache na edge
 
-- `/_astro/:file`: `Cache-Control: public, max-age=31536000, immutable`. O placeholder casa só com o primeiro nível de `/_astro/`, onde o Vite põe o hash do conteúdo no nome. A Cloudflare aceita um splat por URL; a forma com dois `*` não vale. Use um placeholder por segmento.
-- `/_astro/fonts/:file`: `Cache-Control: public, max-age=31536000, immutable` (T-95). As fontes são arquivos locais (§9), e o Astro põe no nome o hash do conteúdo. Um provedor remoto põe o hash da URL, e a fonte dele não pode entrar nessa regra: o `cache.spec.ts` exige que cada arquivo de `dist/_astro/fonts/` tenha os bytes de um arquivo de `src/assets/fonts/`.
-- O `_headers` não distingue o status: um 404 numa URL de `/_astro/` também recebe o `immutable` (medido no preview da T-91).
-- HTML: o padrão da Cloudflare já é `public, max-age=0, must-revalidate` com `ETag`; não precisa de regra.
-- `/api/votes`: `Cache-Control: no-store`, no código do Worker. Sem `cache.enabled` e sem Cache API (T-121).
+- `/_astro/:file` e `/_astro/fonts/:file`: `Cache-Control: public, max-age=31536000, immutable`. O Vite e a Fonts API põem o hash do conteúdo no nome; o placeholder casa um segmento só, e o `cache.spec.ts` exige que cada fonte de `dist/_astro/fonts/` tenha os bytes de um arquivo de `src/assets/fonts/`. Um 404 em `/_astro/` também recebe o `immutable`.
+- HTML: o padrão da Cloudflare (`public, max-age=0, must-revalidate`, com `ETag`).
+- `/api/votes`: `Cache-Control: no-store`, no Worker.
 
 ## 11. Critérios de aceite e testes
 
-Uma tarefa só fecha quando seus cenários passam no CI. Os cenários abaixo cobrem os requisitos de maior risco; os demais usam o critério da tabela da seção 3.
+Uma tarefa só fecha quando os cenários dela passam no CI. Os cenários abaixo cobrem os requisitos de maior risco; os outros usam os critérios da §3 e da §4.
 
 ### Cenários (Given/When/Then)
 
@@ -540,40 +738,46 @@ Funcionalidade: Newsletter [RF-24, RNF-06]
     Quando a página carrega
     Então ela mostra Inscrição confirmada. com noindex, sem canonical e sem script próprio
     E a página não está no sitemap nem no RSS
-
 ```
 
-Os cenários do índice são da T-129: os dois primeiros na `fixture-mdx` (4 h2) e o "post sem índice" na `fixture-sem-titulos` (só parágrafos).
+### Onde cada cenário roda
 
-O RF-23 é testado em `tests/e2e/post-actions.spec.ts` (T-130), na `fixture-mdx` e, para o post curto sem índice, na `fixture-sem-titulos`.
+| Cenário | Fixture | Teste |
+| --- | --- | --- |
+| Caderno no molab (os três primeiros) | `fixture-mdx` (com caderno, sem e com `gpu`) e `fixture-md` (sem caderno) | grupo "Caderno no molab" de `tests/e2e/spec-11.spec.ts`, com a ref `main` |
+| Caderno inexistente | — | "quebra o build com caderno inexistente", em `tests/unit/notebook.test.ts` |
+| CSP única | todas as páginas e a `fixture-mdx` | "toda página", em `tests/e2e/spec-11.spec.ts` |
+| Rascunhos | o rascunho `2026-10-rascunho-de-teste` | E2E; o tipo só com rascunho, em `tests/unit/kind.test.ts` |
+| Gráfico acessível | `fixture-mdx` | `tests/e2e/explorable.spec.ts` e `tests/e2e/viz.spec.ts` |
+| Figura estática | `fixture-mdx` | `tests/e2e/figure.spec.ts` e `tests/e2e/viz.spec.ts` |
+| Índice do post | `fixture-mdx` (4 h2) e `fixture-sem-titulos` (sem índice) | `tests/e2e/` |
+| Comentários | `fixture-mdx`, com o widget num stub (`tests/e2e/giscus.ts`) | `tests/e2e/comments.spec.ts`; a URL e a sessão em `tests/unit/giscus.test.ts` |
+| Voto e compartilhar (RF-23) | `fixture-mdx` e `fixture-sem-titulos` (post curto) | `tests/e2e/post-actions.spec.ts` |
 
-O RF-19 é testado em `tests/e2e/comments.spec.ts` (T-28), na `fixture-mdx`: a seção depois dos relacionados e sem pedido a giscus.app no carregamento, o iframe ao rolar (o `src` do widget e a altura do `resizeHeight`), o tema escuro por `setConfig`, a sessão que sai da URL e o aviso sem JavaScript. O widget é um stub (`tests/e2e/giscus.ts`), e os specs que percorrem as páginas ou rolam até o fim do post bloqueiam giscus.app (`blockGiscus`): nenhum teste depende do widget de verdade. A URL do widget, a sessão e as mensagens estão no Vitest (`tests/unit/giscus.test.ts`).
+### Fixtures
 
-A prova de tipo só com rascunho está no Vitest (`tests/unit/kind.test.ts`): o cenário Rascunhos acima continua no E2E para o post não aparecer na home, nas listas e nas tags.
+Pastas `src/content/posts/fixture-<nome>/`, que só o build de teste carrega (`SHOW_FIXTURES=true`): sem a variável, o glob do loader nem as lê, e `scripts/check-no-fixtures.mjs` reprova fixture no `dist/` de produção. Com ela, a fixture é um post publicado como os outros. Pasta de post real nunca começa com `fixture-`.
 
-Os cenários do caderno são testados na `fixture-mdx`, que chama o caderno de prova `notebooks/prova.py` duas vezes, sem e com `gpu` (T-74). Os três primeiros estão no grupo "Caderno no molab" de `tests/e2e/spec-11.spec.ts`, contra o build de teste, com a ref `main`: o post sem caderno é a `fixture-md`, e o teste conta as requisições com `page.on("request")` e exige ter visto a página e o CSS dela. O "caderno inexistente" é o teste unitário "quebra o build com caderno inexistente" de `tests/unit/notebook.test.ts`, que chama o plugin do build. O "toda página" confere também a `fixture-mdx`, que tem caderno. O botão do caderno fica fora da prosa (`not-prose`): o T2 de `tests/e2e/theme.spec.ts` exige `accent` só dos links da prosa e confere as cores dos dois botões (BRAND §9.6).
-
-Os cenários "Gráfico acessível" e "Figura estática" são testados nas figuras de prova da `fixture-mdx` (T-39): o primeiro em `tests/e2e/explorable.spec.ts` ("moldura, dados e controles no HTML") e em `tests/e2e/viz.spec.ts` ("figura nos dois modos no HTML, sem JavaScript"); o segundo em `tests/e2e/figure.spec.ts` ("moldura com legenda e dados") e no mesmo teste do `viz.spec.ts`.
+| Fixture | Tipo | Cobre |
+| --- | --- | --- |
+| `fixture-md` | `prototype`, `.md` | `updatedDate`, h2 a h4, código, fórmula, citações e apêndice |
+| `fixture-mdx` | `article` | Figuras, exploráveis, dados pré-calculados, `Callout`, citações (uma sem marcador), fórmulas inline e em bloco no primeiro viewport do celular (`\sum`, `\mathbf`, `\mathbb`) e, no fim, o caderno `notebooks/prova.py`, chamado sem e com `gpu`, com a sessão commitada |
+| `fixture-sem-titulos` | `article` | Capa, data de 2099, só parágrafos |
+| `fixture-formulas` | `article`, `.md` | O pior caso de fórmula (33 inline, 10 em bloco, os 6 arquivos do KaTeX), sem fórmula no primeiro viewport, e ênfase, negrito e código inline no primeiro parágrafo |
 
 ### Níveis de teste
 
-| Nível    | Ferramenta e lugar | O que cobre |
-| -------- | ------------------ | ----------- |
-| Unit     | Vitest, `tests/unit/` | `src/lib` (ordenação, filtros, `SHOW_DRAFTS` ligado e desligado, readingTime, SEO), as funções do `_headers` em `src/integrations/headers.ts`, helpers de escala |
-| Caderno  | `marimo check` | O caderno é um marimo válido: `uv run marimo check --strict` no job `lint` (T-74) |
-| E2E      | Playwright + axe-core, `tests/e2e/` (`playwright.config.ts`, contra o `astro preview` do build de teste) | Cenários acima, navegação, busca, tema |
-| API      | Playwright, `tests/api/` (`playwright.api.config.ts`, contra o `wrangler dev` com D1 local, no job `api`) | Os votos (RF-25) e a busca sob a CSP efetiva (RF-15, RNF-07) |
-| Artefato | Lighthouse CI, JS por página e por island, link checker, regras do `_headers`, tags que fecham o `svg` (`check:svg`) | RF-09, RNF-01, 02, 05, 06, 07 |
+| Nível | Ferramenta e lugar | O que cobre |
+| --- | --- | --- |
+| Unit | Vitest, `tests/unit/` | `src/lib` (ordenação, filtros, rascunhos, tempo de leitura, SEO), as funções do `_headers`, a geometria das figuras |
+| Caderno | `marimo check --strict`, no job `lint` | O caderno é um marimo válido |
+| E2E | Playwright e axe-core, `tests/e2e/`, contra o `astro preview` do build de teste | Os cenários acima, navegação, busca e tema |
+| API | Playwright, `tests/api/`, contra o `wrangler dev` com D1 local | Os votos (RF-25) e a busca sob a CSP efetiva (RF-15, RNF-07) |
+| Artefato | Lighthouse CI, JS por página e por island, links, `_headers`, `check:svg` | RF-09, RNF-01, 02, 05, 06 e 07 |
 
-Testes de funcionalidade rodam na fixture (T-39), nunca num post publicado: editar ou apagar um post não quebra teste. Checagens de qualidade (Lighthouse, axe, links, JS por página e as figuras pelo `check:svg`) rodam em todo post publicado e em cada fixture do build de teste, sem lista escrita à mão (RNF-14, T-77, T-39); o Lighthouse, quando o diff fica só em pastas de post publicado, mede a home e esses posts, sem as fixtures (T-86). Na mesma lista do Lighthouse, `tests/e2e/quality.spec.ts` segura os `.woff2` de `/_astro/` até a primeira pintura, no viewport móvel do Lighthouse (412 × 823, `deviceScaleFactor` 1,75), e reprova se um elemento visível muda 3 px ou mais na vertical quando as fontes chegam, o limite do Chrome na Layout Instability API (T-85). A `fixture-mdx` põe nesse viewport uma fórmula inline e outra em bloco, e um teste do mesmo arquivo exige as duas acima de 823 px, para a prova do KaTeX não sair dele (T-88). A `fixture-formulas` põe ênfase, negrito e código inline no primeiro parágrafo, e outro teste exige os três nesse parágrafo acima de 823 px (T-90). A medida é a posição, e não o `PerformanceObserver` de `layout-shift`, que não entregou entradas no Chromium do Playwright, nem no headless shell nem no canal `chromium`.
-
-### Definition of Done
-
-A Definition of Done fica no `CLAUDE.md`, por trilha: post, tarefa leve e tarefa completa.
+Teste de funcionalidade roda na fixture, nunca num post publicado: editar ou apagar um post não quebra teste. As checagens de qualidade (Lighthouse, axe, links, JS por página, `check:svg`) rodam em todo post publicado e em cada fixture, sem lista à mão (RNF-14). A troca de fonte é medida pela posição dos elementos: `tests/e2e/quality.spec.ts` segura os `.woff2` até a primeira pintura, no viewport móvel do Lighthouse (412 × 823), e reprova deslocamento vertical de 3 px ou mais; a `fixture-mdx` e a `fixture-formulas` põem nesse viewport as fórmulas e a ênfase que a prova precisa.
 
 ## Fontes
-
-Conferidas em 09/10/2026.
 
 - [Upgrade to Astro v7](https://docs.astro.build/en/guides/upgrade-to/v7/): Vite 8, compilador Rust, Sätteri como padrão, `compressHTML: 'jsx'`, `src/fetch.ts` reservado
 - [Markdown in Astro](https://docs.astro.build/en/guides/markdown-content/): `markdown.processor` com `unified()` ou `satteri()`
@@ -584,8 +788,7 @@ Conferidas em 09/10/2026.
 - [Deploy your Astro Site to Cloudflare](https://docs.astro.build/en/guides/deploy/cloudflare): Workers recomendado, `wrangler.jsonc`
 - [Cloudflare Workers: Headers](https://developers.cloudflare.com/workers/static-assets/headers/): `_headers`, união por vírgula, detach com `!`
 - [Cloudflare Workers: Limits](https://developers.cloudflare.com/workers/platform/limits/): 25 MiB por arquivo, 20.000 arquivos, 100 regras de `_headers`
-- [Workers vs. Pages (compatibility matrix)](https://developers.cloudflare.com/workers/static-assets/compatibility-matrix): Cloudflare
-- [molab](https://docs.marimo.io/guides/molab/): caderno a partir do GitHub, `/wasm`, prévia estática, servidor com GPU e painel Compute (lida em 16/11/2026, na T-97; o comportamento medido está em `specs/spikes/T-97-molab.md`)
-- [HTML Standard, §13.2.6.5](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign): as tags que tiram o parser do SVG, a lista do `check:svg` (lida em 17/11/2026, na T-104)
-- [huggingface/blog](https://github.com/huggingface/blog): referência de modelo de autoria
-
+- [Workers vs. Pages (compatibility matrix)](https://developers.cloudflare.com/workers/static-assets/compatibility-matrix)
+- [molab](https://docs.marimo.io/guides/molab/): caderno a partir do GitHub, `/wasm`, prévia estática, GPU e painel Compute (o comportamento medido está no [PR #78](https://github.com/Pedroknoll/blog_pedro-knoll/pull/78))
+- [HTML Standard, §13.2.6.5](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign): as tags que tiram o parser do SVG, a lista do `check:svg`
+- [huggingface/blog](https://github.com/huggingface/blog): o modelo de autoria

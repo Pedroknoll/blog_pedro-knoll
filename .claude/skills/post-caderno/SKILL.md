@@ -9,13 +9,13 @@ paths:
 
 Degraus 4 e 5 de um post em `src/content/posts/<pasta>/`. A escada está na SPEC §8. O caderno é complemento opcional do post: o blog não exporta nem hospeda caderno, e o molab o abre a partir do arquivo no GitHub (SPEC §7).
 
-Leia `src/components/marimo/CLAUDE.md` ("O componente" e "O caderno"), a SPEC §7 ("Caderno no molab") e a BRAND §9.7. Não copie o link do molab nem o texto da faixa.
+Leia `src/components/marimo/CLAUDE.md` ("O componente" e "O caderno"), a SPEC §7 ("Caderno no molab") e a SPEC RF-08. Não copie o link do molab nem o texto da faixa.
 
-O agente escreve o `.py`. O autor revisa. O título vem do frontmatter, e a assinatura é a da BRAND §9.7, sem fólio. O texto de apresentação da primeira célula vem do autor, nesta conversa. Sem frase provisória. Só arquivos dentro da pasta do post (RNF-14). Sem `git add`, commit ou push.
+O agente escreve o `.py`. O autor revisa. O título vem do frontmatter, e a assinatura é a da BRAND §3, sem fólio. O texto de apresentação da primeira célula vem do autor, nesta conversa. Sem frase provisória. Só arquivos dentro da pasta do post (RNF-14). Sem `git add`, commit ou push.
 
 ## Arquivo
 
-`notebooks/<nome>.py`. O nome usa `a-z`, `0-9`, `_` e `-`. Bloco PEP 723 com o `marimo` e as dependências. Primeira célula com o cabeçalho da BRAND §9.7. Parâmetros como `mo.ui.*`. Modelo: `src/content/posts/fixture-mdx/notebooks/prova.py`.
+`notebooks/<nome>.py`. O nome usa `a-z`, `0-9`, `_` e `-`. Bloco PEP 723 com o `marimo` e as dependências. Primeira célula com o cabeçalho da SPEC §7 (item 4). Parâmetros como `mo.ui.*`. Modelo: `src/content/posts/fixture-mdx/notebooks/prova.py`.
 
 O autor edita com `uv run marimo edit --sandbox <arquivo>`.
 

@@ -48,7 +48,7 @@ Arquivo em `figs/`, sempre com alt. O alt é do autor.
 
 No texto, `[@chave]` é opcional. Duas seguidas: `[@a] [@b]`. O número segue a lista agrupada por tipo, e não a ordem do frontmatter.
 
-Quebram o build: chave citada sem citação, citação dentro de link, chave repetida, `type` ausente ou fora da lista. Os nomes das falhas estão na SPEC §6, "Regras derivadas".
+Quebram o build: chave citada sem citação, citação dentro de link, chave repetida, `type` ausente ou fora da lista. A regra está na SPEC RF-04, e as mensagens, em `src/lib/citations.ts`.
 
 ## Antes de gravar
 

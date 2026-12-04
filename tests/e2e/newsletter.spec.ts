@@ -18,7 +18,7 @@ import {
   newsletterTitle,
 } from "./site-literals";
 
-// Newsletter no Kit (RF-24, RNF-06, T-116, BRAND §9.14): formulário HTML do
+// Newsletter no Kit (RF-24, RNF-06, T-116): formulário HTML do
 // próprio site, sem o script do Kit, com um só campo. Com JavaScript, o envio
 // vai em segundo plano e o card mostra a mensagem do site (T-138); sem ele,
 // ou se o pedido falhar, fica o envio normal. Nenhum teste fala com o Kit: o
