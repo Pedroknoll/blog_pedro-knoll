@@ -24,7 +24,7 @@ A trilha (leve ou completa) sai da tabela das Trilhas do `CLAUDE.md`; na dúvida
 ## Fazer
 
 1. **Tarefa completa que entrega comportamento (RF ou RNF):** testes primeiro. Tire o `test.fixme` dos cenários da tarefa, ou escreva os testes a partir dos critérios de aceite da SPEC §3, §4 e §11. Rode-os e mostre que falham antes de implementar: um teste que já passa sem o código não prova nada.
-   - Exceções: um spike prova com um doc em `specs/spikes/`; uma tarefa de infraestrutura prova com o comando ou o pipeline rodando, com a saída colada no PR. Não invente testes artificiais para elas.
+   - Exceções: um spike prova com o relatório na descrição do PR (o que foi medido, como e o veredito); uma tarefa de infraestrutura prova com o comando ou o pipeline rodando, com a saída colada no PR. Não invente testes artificiais para elas.
 2. Implemente até os testes e os gates ficarem verdes. Na tarefa leve, isso é o CI verde.
 
 ## Fechar

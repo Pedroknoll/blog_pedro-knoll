@@ -95,5 +95,5 @@ Tarefa leve, além do comum:
 
 Tarefa completa, além da leve:
 
-- [ ] Testes do nível adequado escritos, vistos falhando antes e passando depois (spikes e infra: prova pelo doc de spike ou pela saída do pipeline).
+- [ ] Testes do nível adequado escritos, vistos falhando antes e passando depois (spikes e infra: prova pelo relatório do spike no PR ou pela saída do pipeline).
 - [ ] `SPEC.md` atualizado se o comportamento mudou.

@@ -1,6 +1,6 @@
 # Agent — src/components/marimo/
 
-Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fontes: SPEC §7 (cadernos marimo), SPEC RF-08 (o botão) e o spike `specs/spikes/T-97-molab.md`. Em conflito de comportamento, vale a SPEC.
+Complementa o `CLAUDE.md` da raiz e prevalece no que for mais específico. Fontes: SPEC §7 (cadernos marimo), SPEC RF-08 (o botão) e o spike do molab, no [PR #78](https://github.com/Pedroknoll/blog_pedro-knoll/pull/78). Em conflito de comportamento, vale a SPEC.
 
 ## O componente
 

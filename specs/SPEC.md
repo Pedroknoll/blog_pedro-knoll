@@ -400,7 +400,7 @@ flowchart LR
 
 - **Pacote sem wheel WebAssembly** não roda no `/wasm`. Mitigação: o caderno vai com `gpu`, que pede ao leitor uma conta no molab.
 - **Astro 7 é estrito com HTML:** recusa tag não fechada e aninhamento inválido, e o `compressHTML: 'jsx'` tira o espaço entre elementos inline. Mitigação: `astro check` no CI e revisão do preview.
-- **Dependência do molab.** Mitigação: o caderno fica no repositório, e o export próprio volta em tarefa nova. O comportamento medido está em `specs/spikes/T-97-molab.md`.
+- **Dependência do molab.** Mitigação: o caderno fica no repositório, e o export próprio volta em tarefa nova. O comportamento medido está no spike, no [PR #78](https://github.com/Pedroknoll/blog_pedro-knoll/pull/78).
 
 ## 6. Modelo de conteúdo
 
@@ -789,6 +789,6 @@ Teste de funcionalidade roda na fixture, nunca num post publicado: editar ou apa
 - [Cloudflare Workers: Headers](https://developers.cloudflare.com/workers/static-assets/headers/): `_headers`, união por vírgula, detach com `!`
 - [Cloudflare Workers: Limits](https://developers.cloudflare.com/workers/platform/limits/): 25 MiB por arquivo, 20.000 arquivos, 100 regras de `_headers`
 - [Workers vs. Pages (compatibility matrix)](https://developers.cloudflare.com/workers/static-assets/compatibility-matrix)
-- [molab](https://docs.marimo.io/guides/molab/): caderno a partir do GitHub, `/wasm`, prévia estática, GPU e painel Compute (o comportamento medido está em `specs/spikes/T-97-molab.md`)
+- [molab](https://docs.marimo.io/guides/molab/): caderno a partir do GitHub, `/wasm`, prévia estática, GPU e painel Compute (o comportamento medido está no [PR #78](https://github.com/Pedroknoll/blog_pedro-knoll/pull/78))
 - [HTML Standard, §13.2.6.5](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign): as tags que tiram o parser do SVG, a lista do `check:svg`
 - [huggingface/blog](https://github.com/huggingface/blog): o modelo de autoria
