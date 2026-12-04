@@ -104,6 +104,7 @@ Fundo **sempre liso**, sem textura e sem vinheta.
 - **Proporção:** papel ~68%, tinta ~20%, prússia ~7%, latão, sanguínea e verdete ≤ 5% somados.
 - **Prússia só no que é interativo:** links, hover e foco. Fora isso, só o ponto da assinatura e o nó do símbolo, que são a marca. Na interface, nenhuma outra cor de destaque além da mão; contagens e metadados ficam em tinta, grafite ou lápis.
 - **Latão, sanguínea e verdete** ficam no código; a sanguínea também nas figuras, e o verdete no sucesso da newsletter, a única cor de sucesso da interface. Nunca marcam tipo, aviso, erro ou resultado, e nunca são fundo de página.
+- **Latão nas peças físicas:** fora da tela, o latão também é o nó do símbolo no caderno físico e no adesivo (§11).
 - **Ouro** só na mão da saudação, sempre com contorno em tinta.
 - **Pergaminho** (`#EADFC8`, com folha `#DFD2B6`, grafite `#5A4D3C`, lápis `#8E7E64`, latão `#765514`, sanguínea `#9E3526` e verdete `#2B6454`) só nas peças gráficas (§11), nunca no site.
 - **Temas:** o claro é o padrão; o escuro segue `prefers-color-scheme` até o leitor escolher. Na interface, os nomes são **Claro** e **Escuro**; "velino" e "cianotipia" são nomes internos.

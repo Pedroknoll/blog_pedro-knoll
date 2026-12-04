@@ -1,7 +1,7 @@
 // Classes que mais de um componente usa, escritas uma vez (SPEC §3: Elementos comuns,
 // RF-04, RF-14 e RF-23).
 
-// Itens da home (T-125) e das listas inteiras (T-131, Q24): o hover pinta a
+// Itens da home (T-125) e das listas inteiras (T-131, RF-02): o hover pinta a
 // linha de `sheet` e o título vai para `accent`; a data e o tempo passam de
 // lápis a grafite sobre o `sheet` (BRAND §4: lápis não é texto pequeno sobre
 // folha). O `ExternalItem` usa o mesmo item de Recentes.

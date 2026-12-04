@@ -162,7 +162,7 @@ test("E4 página de tag lista os posts na ordem de publicação [RF-02]", async 
     expect(hrefs).toHaveLength(expected.length);
     expect([...hrefs].sort(byName)).toEqual([...expected].sort(byName));
 
-    // Os posts ficam em listas por ano (T-131, Q24).
+    // Os posts ficam em listas por ano (T-131, RF-02).
     const cards = page.locator("[data-listing] li");
     expect(await cards.count()).toBe(hrefs.length);
 
