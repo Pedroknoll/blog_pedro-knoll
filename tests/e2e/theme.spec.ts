@@ -162,7 +162,6 @@ for (const theme of ["light", "dark"] as const) {
     const posts = pages.filter((path) => isPostPath(path));
     expect(posts).toContain(fixtureMd.href);
 
-    const passed: string[] = [];
     let linkTotal = 0;
 
     function requireToken(color: string, token: Token, where: string) {
@@ -314,7 +313,6 @@ for (const theme of ["light", "dark"] as const) {
             .evaluate((node) => getComputedStyle(node).color);
           const where = `${path} faixa a[${index}]`;
           if (requireToken(colors.accent, "accent", where)) {
-            if (colorsMatch(color, colors.accent)) passed.push(where);
             softRole(color, colors.accent, where);
           }
         }
@@ -330,11 +328,7 @@ for (const theme of ["light", "dark"] as const) {
           .nth(index)
           .evaluate((node) => getComputedStyle(node).color);
         const where = `${path} .prose a[${index}]`;
-        // O mapa links → accent existe desde a T-09. O valor de accent é o
-        // T1 que confere. Este assert passa antes da implementação de
-        // propósito; a M10 troca --tw-prose-links para ink e derruba a guarda.
         if (requireToken(colors.accent, "accent", where)) {
-          if (colorsMatch(color, colors.accent)) passed.push(where);
           softRole(color, colors.accent, where);
         }
       }
@@ -349,7 +343,6 @@ for (const theme of ["light", "dark"] as const) {
       }
     }
 
-    console.log(`T2 ${label} passou:\n${passed.join("\n") || "(nada)"}`);
     expect(linkTotal, "nenhum link na prosa dos posts").toBeGreaterThan(0);
   });
 }

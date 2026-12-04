@@ -186,10 +186,6 @@ for (const viewport of [1280, 360]) {
         await applyTheme(page, theme);
         const accent = await accentProbe(page);
         const { hits, closed } = await walk(page);
-        const preInTab = hits.some((hit) => hit.inPre);
-        console.log(
-          `T3 ${viewport}px ${label} ${path}: pre.astro-code na ordem de Tab: ${preInTab ? "sim" : "não"}`,
-        );
 
         if (!closed) {
           errors.push(`${path} @ ${viewport}px não fechou o ciclo de Tab`);

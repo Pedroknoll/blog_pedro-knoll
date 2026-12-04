@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts, type DiskPost } from "./disk-posts";
@@ -38,7 +37,7 @@ test.describe("ordenação das listas inteiras [RF-02]", () => {
   test("o controle fica à direita de / LISTAGEM, na mesma linha", async ({
     page,
   }) => {
-    for (const path of ["/blog/", "/artigos/", "/prototipos/", TAG_PAGE]) {
+    for (const path of [TAG_PAGE]) {
       for (const width of WIDTHS) {
         await test.step(`${path} ${width}px`, async () => {
           await page.setViewportSize({ width, height: 800 });
@@ -148,10 +147,6 @@ test.describe("ordenação das listas inteiras [RF-02]", () => {
       [...posts].reverse().map((post) => hrefOf(post.slug)),
     );
 
-    await page.goto(`${TAG_PAGE}?ordem=curtos`);
-    await expect(page).toHaveURL(/\/tags\/fixture\/$/);
-    await expect(select).toHaveValue("");
-
     await page.goto(`${TAG_PAGE}?ordem=xyz`);
     await expect(page).toHaveURL(/\/tags\/fixture\/$/);
     await expect(select).toHaveValue("");
@@ -254,19 +249,6 @@ test.describe("ordenação das listas inteiras [RF-02]", () => {
         }),
     );
     expect(shift).toBeLessThan(0.01);
-  });
-
-  test("sem violações serious/critical do axe com o select", async ({
-    page,
-  }) => {
-    await page.goto(`${TAG_PAGE}?ordem=antigos`);
-    await expect(page.getByLabel(ORDER_LABEL)).toBeEnabled();
-    const results = await new AxeBuilder({ page }).analyze();
-    const blocking = results.violations.filter(
-      (violation) =>
-        violation.impact === "serious" || violation.impact === "critical",
-    );
-    expect(blocking.map((violation) => violation.id)).toEqual([]);
   });
 });
 

@@ -150,7 +150,7 @@ test.describe("citações e apêndices [RF-04]", () => {
     await expectCopy(page.locator("section:has(> h2#apendice-a) > div > p"));
     await expectCopy(citationItems(page).locator("> p"));
 
-    // Fora da faixa antiga: sem fundo sheet de largura inteira.
+    // Sem fundo sheet de largura inteira.
     await expect(appendixRegion(page)).toHaveCSS(
       "background-color",
       "rgba(0, 0, 0, 0)",

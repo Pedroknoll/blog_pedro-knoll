@@ -209,20 +209,9 @@ test.describe("orçamento de fontes [RNF-01]", () => {
         const stacks = await readStacks(page);
         for (const stack of stacks) {
           expect(stack.value, `${path} ${stack.variable}`).not.toBe("");
-          console.log(`${path} ${stack.variable}=${stack.value}`);
         }
 
         const faces = await loadedFaces(page);
-        console.log(
-          `${path} faces: ${
-            faces
-              .map(
-                (face) =>
-                  `${unquote(face.family)} ${face.weight} ${face.style}`,
-              )
-              .join("; ") || "(nenhuma)"
-          }`,
-        );
 
         const sans = stacks.find(
           (stack) => stack.variable === "--font-plex-sans",
@@ -276,9 +265,6 @@ test.describe("orçamento de fontes [RNF-01]", () => {
           bytes += size ?? 0;
         }
         const ceiling = ceilingFor(path);
-        console.log(
-          `${path} arquivos: ${pathnames.length} ${bytes} bytes ${pathnames.join(" ")}`,
-        );
         expect
           .soft(
             pathnames.length <= ceiling.files,
@@ -296,9 +282,6 @@ test.describe("orçamento de fontes [RNF-01]", () => {
         for (const pathname of requested.katex) {
           katexBytes += sizes.get(pathname) ?? 0;
         }
-        console.log(
-          `${path} katex: ${requested.katex.length} arquivos ${katexBytes} bytes ${requested.katex.join(" ")}`,
-        );
         expect
           .soft(
             requested.katex.length <= ceiling.katexFiles,
