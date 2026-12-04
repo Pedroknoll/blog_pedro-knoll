@@ -12,7 +12,7 @@ A fila das tarefas abertas. O **quê** está em `SPEC.md`; aqui ficam as tarefas
 
 Status: `pendente`, `em andamento`, `bloqueada (motivo)`.
 
-Próximo ID livre: **T-178**.
+Próximo ID livre: **T-183**.
 
 ## Fila
 
@@ -25,4 +25,8 @@ Próximo ID livre: **T-178**.
 | T-174 | Reestilização do post: quebra de linha melhor nos metadados abaixo de `sm`; relacionados sem a descrição nos blocos; no compartilhar, abaixo de `sm`, os links em linhas separadas (o autor passa uma referência). Muda a forma do RF-04, do RF-18 e do RF-23 na SPEC | RF-04, RF-18, RF-23 | — | pendente |
 | T-175 | Comece aqui e Inscrição confirmada como páginas `.astro` em `src/pages/`, sem o MDX em `src/content/`. Muda o RF-14, o RF-24 e a convenção "Conteúdo" do `.claude/CLAUDE.md` ("Editar a Comece aqui é mudar só o MDX") | RF-14, RF-24 | — | pendente |
 | T-176 | Reestruturar a página `/mais-votados/`. O autor define a nova forma antes de a tarefa abrir. Muda o RF-02 e talvez o RF-25 | RF-02, RF-25 | — | pendente |
-| T-177 | Enxugar os testes: varrer `tests/` (`e2e/`, `api/` e `unit/`) e cortar ou reduzir o que é excesso. Apagar ou enfraquecer teste é Pare e pergunte: cada corte é proposto no PR, com o motivo, e espera o autor | RNF-12 | — | em andamento |
+| T-178 | Rótulo de seção abaixo de `sm`: o código e o `related.spec` ficam em 12 px com filete de 1 px, e a SPEC §3 ("Rótulo de seção") pede 15 px com filete de 2 px. O autor decide qual lado vale; a tarefa alinha o outro e o teste | RF-18, RF-19, RF-01 | — | pendente |
+| T-179 | Data de atualização no head: o `Seo.astro` emite `article:modified_time`, e o RF-04 diz `og:updated_time`. O autor decide qual vale; a tarefa alinha o código, a SPEC e o `fixtures.spec` | RF-04, RF-12 | — | pendente |
+| T-180 | Testes que quebram quando um protótipo real for publicado: o `filter.spec` ("a contagem de /artigos/ e de /prototipos/") exige um protótipo só, e o `home.spec` espera a `fixture-md` como único item da faixa de protótipos. Fere o RNF-14: o laço sobre os publicados só confere o que vale para qualquer post | RNF-14, RF-01, RF-02 | — | pendente |
+| T-181 | O `font-budget.spec` não visita o "primeiro tipo" que a SPEC §9 ("Guarda") pede: o `pagesForTheme` abre a home, os posts e a primeira tag, mas nenhuma página de tipo (`/artigos/`, `/prototipos/`) | RNF-01 | — | pendente |
+| T-182 | Ano do footer: o `Footer.astro` usa `new Date().getFullYear()`, e a SPEC §3 ("Footer") fixa `Pedro Knoll · 2026`. O autor decide qual vale | RF-15 | — | pendente |
