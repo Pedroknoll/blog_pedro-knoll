@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 // Helpers de página dos specs E2E. Helper que mais de um spec usa entra aqui,
@@ -113,4 +114,30 @@ export function dateLabel(datetime: string): string {
   const month = match ? MONTHS[Number(match[2]) - 1] : undefined;
   if (!match || !month) throw new Error(`data inválida: ${datetime}`);
   return `${match[3]}.${month}.${match[1]}`;
+}
+
+// Põe a página no tema escuro sem passar pelo controle (o claro é o padrão).
+export async function applyTheme(
+  page: Page,
+  theme: "light" | "dark",
+): Promise<void> {
+  if (theme === "light") return;
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+  });
+}
+
+// O axe na página como está, sem violação serious nem critical (RNF-04).
+export async function expectNoSeriousAxe(
+  page: Page,
+  include?: string,
+): Promise<void> {
+  const builder = new AxeBuilder({ page });
+  if (include) builder.include(include);
+  const results = await builder.analyze();
+  const blocking = results.violations.filter(
+    (violation) =>
+      violation.impact === "serious" || violation.impact === "critical",
+  );
+  expect(blocking.map((violation) => violation.id)).toEqual([]);
 }

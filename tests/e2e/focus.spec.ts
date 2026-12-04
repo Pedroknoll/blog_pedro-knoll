@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { pagesForTheme } from "./published-posts";
 import { blockGiscus } from "./giscus";
-import { open } from "./page-helpers";
+import { applyTheme, open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -51,13 +51,6 @@ function colorsMatch(actual: string, expected: string) {
   } catch {
     return false;
   }
-}
-
-async function applyTheme(page: Page, theme: "light" | "dark") {
-  if (theme === "light") return;
-  await page.evaluate(() => {
-    document.documentElement.dataset.theme = "dark";
-  });
 }
 
 async function accentProbe(page: Page) {

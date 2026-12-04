@@ -1,7 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureMd } from "./fixtures";
+import { expectNoSeriousAxe } from "./page-helpers";
 import { siteTitle } from "./site-literals";
 
 // O `isOpen` do pagefind-modal, que só vira false no evento `close` (T-132).
@@ -225,11 +225,6 @@ test.describe("busca [RF-15]", () => {
     expect(response?.status()).toBe(200);
     await searchButton(page).click();
     await expect(page.getByRole("dialog")).toBeVisible();
-    const results = await new AxeBuilder({ page }).analyze();
-    const blocking = results.violations.filter(
-      (violation) =>
-        violation.impact === "serious" || violation.impact === "critical",
-    );
-    expect(blocking.map((violation) => violation.id)).toEqual([]);
+    await expectNoSeriousAxe(page);
   });
 });

@@ -1,10 +1,9 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureMd, fixtureMdx } from "./fixtures";
-import { isPostPath, pagesForTheme } from "./published-posts";
+import { isPostPath } from "./published-posts";
 import { blockGiscus } from "./giscus";
-import { open } from "./page-helpers";
+import { applyTheme, open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -91,13 +90,6 @@ function colorsMatch(actual: string, expected: string) {
   } catch {
     return false;
   }
-}
-
-async function applyTheme(page: Page, theme: "light" | "dark") {
-  if (theme === "light") return;
-  await page.evaluate(() => {
-    document.documentElement.dataset.theme = "dark";
-  });
 }
 
 async function probeColors(page: Page): Promise<Record<Token, string>> {
@@ -359,25 +351,6 @@ async function paintOf(page: Page, name: string) {
     };
   });
 }
-
-test("T4 contraste na paleta escura", async ({ page }) => {
-  test.setTimeout(60_000);
-  const pages = await pagesForTheme(page);
-
-  for (const path of pages) {
-    await test.step(path, async () => {
-      await open(page, path);
-      await applyTheme(page, "dark");
-      // Desde a T-24, o código lê --shiki-dark no tema escuro e entra no axe.
-      const results = await new AxeBuilder({ page }).analyze();
-      const blocking = results.violations.filter(
-        (violation) =>
-          violation.impact === "serious" || violation.impact === "critical",
-      );
-      expect(blocking.map((violation) => violation.id)).toEqual([]);
-    });
-  }
-});
 
 // ---------------------------------------------------------------------------
 // RF-17, T-24: o controle de tema, a escolha gravada, o sistema e o flash.

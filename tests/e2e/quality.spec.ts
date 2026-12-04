@@ -1,12 +1,11 @@
 import { createRequire } from "node:module";
 
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureFormulas, fixtureMdx } from "./fixtures";
 import { pagesForTheme, publishedPosts } from "./published-posts";
 import { blockGiscus } from "./giscus";
-import { open } from "./page-helpers";
+import { applyTheme, expectNoSeriousAxe, open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -224,22 +223,21 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
     }
   });
 
-  test("axe sem violações serious nem critical em cada página publicada", async ({
+  // Uma abertura por página, o axe no claro e depois no escuro, que troca a
+  // paleta e o código para --shiki-dark.
+  test("axe sem violações serious nem critical em cada página publicada, nos dois temas", async ({
     page,
   }) => {
     test.setTimeout(60_000);
     const paths = await pagesForTheme(page);
-    test.setTimeout(60_000 + paths.length * 30_000);
+    test.setTimeout(60_000 + paths.length * 45_000);
 
     for (const path of paths) {
       await test.step(path, async () => {
         await open(page, path);
-        const results = await new AxeBuilder({ page }).analyze();
-        const blocking = results.violations.filter(
-          (violation) =>
-            violation.impact === "serious" || violation.impact === "critical",
-        );
-        expect(blocking.map((violation) => violation.id)).toEqual([]);
+        await expectNoSeriousAxe(page);
+        await applyTheme(page, "dark");
+        await expectNoSeriousAxe(page);
       });
     }
   });

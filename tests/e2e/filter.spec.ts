@@ -1,9 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts, tagsOf, type DiskPost } from "./disk-posts";
 import { fixtureFormulas, fixtureTag, fixtureTagMath } from "./fixtures";
-import { fulfillVotes, WIDTHS } from "./page-helpers";
+import { expectNoSeriousAxe, fulfillVotes, WIDTHS } from "./page-helpers";
 
 const PIXELS = 3;
 
@@ -29,15 +28,6 @@ async function optionValues(page: Page) {
     .evaluateAll((nodes) =>
       nodes.map((node) => (node as HTMLOptionElement).value),
     );
-}
-
-async function seriousAxe(page: Page) {
-  const results = await new AxeBuilder({ page }).analyze();
-  const blocking = results.violations.filter(
-    (violation) =>
-      violation.impact === "serious" || violation.impact === "critical",
-  );
-  expect(blocking.map((violation) => violation.id)).toEqual([]);
 }
 
 async function point(page: Page, selector: string) {
@@ -70,7 +60,7 @@ test("o filtro aparece nas quatro listas [RF-02]", async ({ page }) => {
         "Todas as tags",
         ...item.tags,
       ]);
-      await seriousAxe(page);
+      await expectNoSeriousAxe(page);
     });
   }
 
