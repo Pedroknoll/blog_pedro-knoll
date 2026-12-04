@@ -14,11 +14,11 @@ Seguir com o molab, só no navegador (`/wasm`). O `leve.py/wasm` abre sem login 
 | `torch` com GPU | `ModuleNotFoundError` (M4, 1 rodada) | `torch` 2.11.0+cu130, GPU NVIDIA RTX PRO 6000 Blackwell Server Edition, matmul 11,9 ms. A GPU foi escolhida à mão (M3, 1 rodada) |
 | Versões | marimo 0.25.2, Python 3.14.2, `emscripten` | marimo 0.25.2, Python 3.13.11, `linux` |
 
-O link sem `/wasm` abre a prévia estática. O servidor com GPU é outro passo, depois do login e da escolha no painel. A T-99 corrige a SPEC; este spike não a edita:
+O link sem `/wasm` abre a prévia estática. O servidor com GPU é outro passo, depois do login e da escolha no painel. O spike pediu três correções à SPEC, que a T-99 fez depois:
 
-- (a) O atributo `gpu`. O link sem `/wasm` abre a prévia estática, e o servidor com GPU fica atrás do login, dos dois cliques e do painel Compute (Q18, RF-08, §7 itens 1 e 2, §11 no cenário "o botão aponta para o molab", ADR-02). A T-99 decide se o atributo fica, e com que texto.
-- (b) Os dados. No `/wasm`, `mo.notebook_dir()` e o caminho relativo `public/pontos.csv` leem o arquivo; `mo.notebook_location()` não (§7 item 3 e o item marimo das Armadilhas do CLAUDE.md).
-- (c) O `css_file` não foi aplicado nos dois modos. O `pk.css` não nasce (§7 item 4, BRAND §9.7, a linha do `pk.css` no Mapa do CLAUDE.md e a linha da T-18 no ROADMAP).
+- (a) O atributo `gpu`. O link sem `/wasm` abre a prévia estática, e o servidor com GPU fica atrás do login, dos dois cliques e do painel Compute (RF-08, §7 itens 1 e 2, §11 no cenário "o botão aponta para o molab", ADR-02). A T-99 decidia se o atributo ficava, e com que texto.
+- (b) Os dados. No `/wasm`, `mo.notebook_dir()` e o caminho relativo `public/pontos.csv` leem o arquivo; `mo.notebook_location()` não (§7 item 3 e, na época, o item marimo das Armadilhas do CLAUDE.md).
+- (c) O `css_file` não foi aplicado nos dois modos. O `pk.css` não nasce (§7 item 4, BRAND §9.7 e, na época, o Mapa do CLAUDE.md e a linha da T-18 no ROADMAP).
 
 ## Pergunta
 
@@ -75,7 +75,7 @@ M2, `leve.py` sem `/wasm`, logado, cronômetro a partir de "Run on server":
 | 2 | Pronto em 9 s |
 | 3 | Não iniciou. A mensagem foi "We couldn't start your notebook.", com `reason` "EventSource connection failed", copiada em 2026-11-16T17:18:40.765Z. O tempo até o erro não foi medido |
 
-M3, `pesado.py` sem `/wasm`, logado, com a GPU escolhida à mão. Uma rodada: 11 s do clique em "Apply and restart" até o `pronto`. As rodadas 2 e 3 não foram feitas. Os 11 s contam a partir do restart, e não da abertura do link.
+M3, `pesado.py` sem `/wasm`, logado, com a GPU escolhida à mão. Uma rodada: 11 s do clique em "Apply and restart" até o `pronto`. Os 11 s contam a partir do restart, e não da abertura do link.
 
 ## P3 — Dados
 
@@ -121,7 +121,7 @@ No M4 (`pesado.py/wasm`, 1 rodada, 5921 ms) o `torch` falhou: `ModuleNotFoundErr
 
 No M3 o link sem `/wasm` abre a mesma prévia do M2, e "Run it now" / "Run on server" seguem o mesmo caminho. Sem login não se chega ao painel: "Run on server" leva ao login, como no M2. Logado, o botão de specs (ícone de chip, ao lado do menu "Server") abre o painel "Compute", com CPU "4 cores", memória "32 GiB" e GPU numa lista com "None" (marcado) e "RTX Pro 6000 (Blackwell)". O print do autor, às 14:20:09, mostra o painel com o caderno ainda em "Connecting...". O caderno abre com GPU "None". O autor escolheu "RTX Pro 6000 (Blackwell)" e clicou em "Apply and restart".
 
-A rodada 1, logado, deu 11 s desse clique até o `pronto`. Esses 11 s ficam acima do teto de 10 s, e a contagem começa no restart. Ambiente: marimo 0.25.2, Python `3.13.11 (main, Feb 3 2026, 03:08:54) [GCC 14.2.0]`, `sys.platform` `linux`. PEP 723: `humanize` 4.9.0. A célula de GPU: `torch` `2.11.0+cu130`, GPU `NVIDIA RTX PRO 6000 Blackwell Server Edition`, matmul 4096×4096 na GPU em 11,9 ms (média de 10). O `pronto` foi 1794849743149. As rodadas 2 e 3 não foram feitas.
+A rodada 1, logado, deu 11 s desse clique até o `pronto`. Esses 11 s ficam acima do teto de 10 s, e a contagem começa no restart. Ambiente: marimo 0.25.2, Python `3.13.11 (main, Feb 3 2026, 03:08:54) [GCC 14.2.0]`, `sys.platform` `linux`. PEP 723: `humanize` 4.9.0. A célula de GPU: `torch` `2.11.0+cu130`, GPU `NVIDIA RTX PRO 6000 Blackwell Server Edition`, matmul 4096×4096 na GPU em 11,9 ms (média de 10). O `pronto` foi 1794849743149.
 
 ## P7 — Versões
 
@@ -143,8 +143,6 @@ O M5 usou o branch `spike/t-97-molab`, no commit `e6b5cfd`, com `leve.py/wasm`. 
 
 Um branch apagado quebra o link na hora. O M6 usou `t-97-apagar`, sem `/`, no mesmo `e6b5cfd`. Antes de apagar (M6a), o `leve.py/wasm` abriu em 8518 ms, com as mesmas linhas do M1. O branch foi apagado às 13:40:57. Logo depois, o `/wasm` não abriu ("Something went wrong · Failed to fetch:") e o link sem `/wasm` também não ("Failed to Download File": o arquivo não pôde ser baixado do GitHub). O molab não guarda cópia. A medida de 15 min depois não foi feita.
 
-A prévia estática, sem `__marimo__/session/` commitado, fica sem as saídas das células de código. É o esperado na SPEC §7 item 5.
-
 ## Achados
 
 Os dois primeiros são da T-74. O `marimo check` da conferência, no clone, rodou nos três cadernos com `uv tool run --from marimo==0.25.2` e saiu sem aviso, com exit 0.
@@ -157,9 +155,8 @@ Os dois primeiros são da T-74. O `marimo check` da conferência, no clone, rodo
 ## Perguntas abertas
 
 - A página de login mostra "Want early access? Join waitlist". Não foi medido se um leitor novo cria conta na hora.
-- A confiabilidade do servidor foi medida numa tarde só. Das 3 rodadas logadas do M2, uma passou de 5 min e uma não iniciou.
-- As rodadas 2 e 3 do M3 não foram feitas.
-- Safari, Firefox e celular não foram medidos.
+- A confiabilidade do servidor foi medida numa tarde só (veredito).
+- O que ficou sem medir está no fim de "O que foi medido".
 
 ## Evidência
 
