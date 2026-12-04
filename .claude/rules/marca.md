@@ -11,7 +11,7 @@ paths:
 
 ## Cores
 
-- Só a lista fechada do CSS global: `surface`, `sheet`, `ink`, `muted`, `pencil`, `line`, `accent`, `highlight`, `success`, `grid`, `grid-strong`. A BRAND §4 dá o pigmento de cada um.
+- Só a lista fechada do CSS global: `surface`, `sheet`, `ink`, `muted`, `pencil`, `line`, `accent`, `highlight`, `success`, `grid`, `grid-strong`.
 - O `success` (o verdete) é só do card de sucesso da newsletter.
 - Sem nome paralelo (`--papel`, `--prussia`), sem `dark:` e sem `@custom-variant dark`.
 - A classe `.palette-inverse` do `global.css` aplica a um bloco os neutros do tema oposto (o card da newsletter), sem token novo.

@@ -9,15 +9,14 @@ Blog técnico estático no estilo do Hugging Face Blog: Astro 7 gera o HTML, a C
 
 Cada instrução fica num lugar só, o mais estreito que a alcança:
 
-| Vale para | Onde | Carrega |
-| --- | --- | --- |
-| Todo o repositório | Este arquivo | Sempre |
-| Uma pasta | `CLAUDE.md` aninhado (`src/components/viz/`, `src/components/marimo/`), que complementa este e prevalece no que for mais específico | Quando o agente lê um arquivo da pasta |
-| Uma área que cruza pastas (fontes, CSP, Cloudflare…) | Uma regra em `rules/`, com os arquivos da área no `paths:` | Quando o agente abre um arquivo do `paths:` |
-| Um procedimento com passos | Uma skill em `skills/` | Pela descrição, ou só pelo `/nome` quando tem `disable-model-invocation` |
+| Vale para | Onde |
+| --- | --- |
+| Todo o repositório | Este arquivo |
+| Uma pasta | `CLAUDE.md` aninhado (`src/components/viz/`, `src/components/marimo/`), que complementa este e prevalece no que for mais específico |
+| Uma área que cruza pastas (fontes, CSP, Cloudflare…) | Uma regra em `rules/`, com os arquivos da área no `paths:` |
+| Um procedimento com passos | Uma skill em `skills/` |
 
-- **Skills:** `/tarefa` abre e fecha uma tarefa do ROADMAP. Para um post: `/novo-post` cria a pasta; `post-prosa` (texto), `/post-figura` (figuras), `/post-dados` (números de uma figura) e `post-caderno` (caderno marimo).
-- **Regras:** uma área por arquivo, em lista curta; o porquê de uma regra fica nela quando evita um erro, e o histórico fica no PR. Uma regra não repete este arquivo nem a SPEC: aponta para a seção.
+- **Regras:** uma área por arquivo, em lista curta; o porquê de uma regra fica nela quando evita um erro, e o histórico fica no PR. Uma regra não repete este arquivo, a SPEC nem um valor que está no código (versão, medida, parâmetro): aponta para o lugar, ou o motivo vai em comentário ao lado do valor.
 - **`settings.json`:** as permissões e a atribuição de commit e PR. O `settings.local.json` é da máquina e fica fora do git.
 
 ## Trilhas

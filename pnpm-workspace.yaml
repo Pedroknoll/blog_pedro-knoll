@@ -2,8 +2,17 @@ allowBuilds:
   esbuild: false
   workerd: false
 
+# Cada override diz quando sai. Um aviso novo do `pnpm audit` num transitivo
+# sobe com `pnpm update <pacote>` quando a faixa do pai aceita a versão
+# corrigida; só quando não aceita, entra aqui.
 overrides:
+  # Alinha o rehype-katex e o remark-math à versão direta: sobe junto com o katex.
   katex: ^0.19.1
+  # Alerta do Dependabot; o @tailwindcss/typography fixa 6.0.10. Sai quando ele
+  # pedir 6.1.5 ou mais (`pnpm view @tailwindcss/typography dependencies`).
   "@tailwindcss/typography>postcss-selector-parser": ^6.1.5
+  # Sai quando o linkinator pedir o glob 14.0.6 ou mais.
   "linkinator>glob": ^14.0.6
+  # Sai quando o miniflare do wrangler pedir o ws 8.23.0 ou mais; hoje ele fixa
+  # uma versão exata.
   "miniflare>ws": ^8.23.0

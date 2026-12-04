@@ -25,4 +25,4 @@ O link só abre depois do push (SPEC §7).
 
 ## Onde parar
 
-Só arquivos dentro da pasta do post (RNF-14). Mudar o `Notebook.astro`, o plugin ou o `molabUrl` é tarefa, e o post espera. Sem `css_file`. Sem `git add`, commit ou push.
+Só arquivos dentro da pasta do post (RNF-14). Mudar o `Notebook.astro`, o plugin ou o `molabUrl` é tarefa, e o post espera. Sem `git add`, commit ou push.
