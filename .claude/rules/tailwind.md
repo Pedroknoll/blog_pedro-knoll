@@ -7,4 +7,7 @@ paths:
 
 # Tailwind
 
-- **Tailwind v4:** configuração no CSS (`@import "tailwindcss" source("..")`, `@theme`, `@plugin "@tailwindcss/typography"`), integrada pelo plugin `@tailwindcss/vite`. O `source("..")` limita a detecção de classes a `src/`: texto em `specs/`, em `tests/` e na raiz não gera CSS, e classe escrita só fora de `src/` não é gerada. Dentro de `src/`, o `@source not "../content/posts/*/notebooks/__marimo__";` (caminho relativo ao `global.css`) tira da detecção a sessão dos cadernos; o resto de `src/` continua lido, inclusive um `__marimo__/` fora de `notebooks/` e o texto dos docs, que também vira CSS. Código que só os scripts de verificação usam fica em `scripts/lib/`, fora da detecção: uma lista de tags ou de nomes em `src/` vira classe no CSS de todas as páginas. Não existe `tailwind.config.js` e não se usa `@astrojs/tailwind`.
+- **Tailwind v4:** a configuração fica no CSS (`@import "tailwindcss" source("..")`, `@theme`, `@plugin "@tailwindcss/typography"`), pelo plugin `@tailwindcss/vite`. Não existe `tailwind.config.js` e não se usa `@astrojs/tailwind`.
+- **Detecção de classes:** o `source("..")` a limita a `src/`. Classe escrita só fora de `src/` (em `specs/`, `tests/`, na raiz) não é gerada; dentro de `src/`, todo texto vira CSS, até o dos docs.
+- **Cadernos:** o `@source not "../content/posts/*/notebooks/__marimo__";` (caminho relativo ao `global.css`) tira da detecção a sessão dos cadernos. Um `__marimo__/` fora de `notebooks/` continua lido.
+- **Código só de verificação** fica em `scripts/lib/`, fora da detecção: uma lista de tags ou de nomes em `src/` vira classe no CSS de todas as páginas.

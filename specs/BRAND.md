@@ -5,7 +5,7 @@ Fonte de verdade da identidade visual e verbal do pk.log, dentro e fora do site:
 ## 0. Como usar este arquivo
 
 - **Decisão** é regra fechada. **Sugestão** é ponto de partida, que se ajusta ao código e à SPEC.
-- Os tokens de cor do CSS são a lista fechada de `.claude/rules/cores.md`; a §4 dá o pigmento de cada um.
+- Os tokens de cor do CSS são a lista fechada de `.claude/rules/marca.md`; a §4 dá o pigmento de cada um.
 
 ## 1. Marca
 

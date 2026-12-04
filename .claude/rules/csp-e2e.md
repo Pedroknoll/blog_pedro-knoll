@@ -10,5 +10,28 @@ paths:
 
 # CSP e testes E2E
 
-- **CSP e** `_headers`**:** a CSP, as origens e as regras do `_headers` estão na SPEC §10 ("Headers e redirecionamentos" e "Cache na edge") e no RNF-06. O arquivo é gerado no build (`src/integrations/headers.ts`); não edite `dist/_headers` nem crie `public/_headers`. Origem nova no `script-src`, no `form-action`, no `connect-src` ou no `frame-src`, ou credencial no envio ao Kit, é "Pare e pergunte". Os testes de headers usam GET, e não HEAD. O `effectiveHeaders` dos testes só casa caminho e não vê a regra do `workers.dev`. Nenhum teste fala com o Kit: o `newsletter.spec.ts` atende o envio por `page.route`, separando o `fetch` do `document`. Spec que percorre as páginas ou rola até o fim do post chama `blockGiscus` (`tests/e2e/giscus.ts`), de novo depois de cada `page.unrouteAll()`, que o desfaz: nenhum teste do Playwright fala com giscus.app. O giscus lê o `giscus.json` do `main`: origem recusada faz o iframe ir ao `github.com`, e a CSP o barra; o Lighthouse das fixtures carrega o widget de verdade no post curto, numa porta aleatória do `localhost`, e uma mudança nas origens só vale, também para o CI do PR, depois do merge.
-- **Por que cada diretiva da CSP:** o `frame-src https://giscus.app` é o iframe dos comentários, criado pelo script do site; giscus.app não entra no `script-src` nem no `style-src`. O `form-action https://app.kit.com` é o envio da newsletter: o POST vai a `app.kit.com/forms/<id>/subscriptions`, que responde 302 para `app.kit.com/forms/success`, a mesma origem; o link de confirmação do e-mail não passa pelo `form-action`. O `connect-src https://app.kit.com` é o mesmo envio por `fetch`: o Kit responde 200 JSON, sem redirect, com `access-control-allow-origin: *`, e o pedido vai sem credencial. O `https://static.cloudflareinsights.com` do `script-src` é o beacon do Web Analytics automático (`/beacon.min.js/v<versão>`, por isso a origem sem caminho); o beacon manda os dados para o `/cdn-cgi/rum` do próprio domínio, e o `connect-src` fica `'self'`. Os atributos `style` do Shiki e do KaTeX mudam a cada post e passam por `style-src-attr 'unsafe-inline'`: o `'unsafe-hashes'`, com um hash por valor, não cabe na linha de 2.000 caracteres. O `'unsafe-inline'` do `style-src` só vale em navegador que não conhece `style-src-elem` e `style-src-attr`. O `font-src data:` é o `KaTeX_Size3`, que o Vite embute no CSS. O `application/ld+json` não executa e fica fora dos hashes; o `favicon.svg` tem um `<style>` (o modo escuro) e entra. O `Permissions-Policy` nega o que o site não usa e deixa o clipboard (o Copiar usa `navigator.clipboard.writeText`) e o fullscreen no padrão. Na resposta, headers repetidos chegam em linhas separadas, e não unidos por vírgula: os testes contam ocorrências.
+A CSP, as origens e as regras do `_headers` estão na SPEC §10 ("Headers e redirecionamentos" e "Cache na edge") e no RNF-06.
+
+## `_headers`
+
+- É gerado no build (`src/integrations/headers.ts`). Não edite `dist/_headers` nem crie `public/_headers`.
+- Origem nova no `script-src`, no `form-action`, no `connect-src` ou no `frame-src`, ou credencial no envio ao Kit, é "Pare e pergunte".
+
+## Por que cada diretiva
+
+- **`frame-src https://giscus.app`:** o iframe dos comentários, criado pelo script do site. O giscus.app não entra no `script-src` nem no `style-src`.
+- **`form-action https://app.kit.com`:** o envio da newsletter. O POST vai a `app.kit.com/forms/<id>/subscriptions`, que responde 302 para `app.kit.com/forms/success`, a mesma origem. O link de confirmação do e-mail não passa pelo `form-action`.
+- **`connect-src https://app.kit.com`:** o mesmo envio por `fetch`. O Kit responde 200 JSON, sem redirect, com `access-control-allow-origin: *`, e o pedido vai sem credencial.
+- **`https://static.cloudflareinsights.com` no `script-src`:** o beacon do Web Analytics automático (`/beacon.min.js/v<versão>`, por isso a origem sem caminho). O beacon manda os dados para o `/cdn-cgi/rum` do próprio domínio, e o `connect-src` fica `'self'`.
+- **`style-src-attr 'unsafe-inline'`:** os atributos `style` do Shiki e do KaTeX mudam a cada post; o `'unsafe-hashes'`, com um hash por valor, não cabe na linha de 2.000 caracteres. O `'unsafe-inline'` do `style-src` só vale em navegador que não conhece `style-src-elem` e `style-src-attr`.
+- **`font-src data:`:** a `KaTeX_Size3`, que o Vite embute no CSS.
+- **Hashes:** o `application/ld+json` não executa e fica fora. O `favicon.svg` tem um `<style>` (o modo escuro) e entra.
+- **`Permissions-Policy`:** nega o que o site não usa e deixa no padrão o clipboard (o Copiar usa `navigator.clipboard.writeText`) e o fullscreen.
+
+## Testes
+
+- Os testes de headers usam GET, e não HEAD. Headers repetidos chegam em linhas separadas, e não unidos por vírgula: os testes contam ocorrências.
+- O `effectiveHeaders` dos testes só casa caminho e não vê a regra do `workers.dev`.
+- Nenhum teste fala com o Kit: o `newsletter.spec.ts` atende o envio por `page.route`, separando o `fetch` do `document`.
+- Nenhum teste do Playwright fala com giscus.app: spec que percorre as páginas ou rola até o fim do post chama `blockGiscus` (`tests/e2e/giscus.ts`), e de novo depois de cada `page.unrouteAll()`, que o desfaz.
+- O giscus lê o `giscus.json` do `main`: origem recusada faz o iframe ir ao `github.com`, e a CSP o barra. O Lighthouse das fixtures carrega o widget de verdade no post curto, numa porta aleatória do `localhost`. Por isso uma mudança nas origens só vale depois do merge, também para o CI do PR.
