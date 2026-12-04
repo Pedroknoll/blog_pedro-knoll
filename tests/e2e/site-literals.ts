@@ -30,7 +30,6 @@ export const vizExplorableSummary =
 export const vizPrevious = "Anterior";
 export const vizNext = "Próximo";
 export const vizCellIdle = "Célula 1 de 25";
-export const vizCellNext = "Célula 2 de 25";
 
 export const vizDataLabel = "Ver dados";
 export const figureWidth = 280;
@@ -98,13 +97,6 @@ export const heatFigure = {
   ],
   liveFirst: "Consulta: o · maior peso: o (0,251)",
   liveSecond: "Consulta: gato · maior peso: gato (0,252)",
-  opacities: [
-    ["0.8", "0.4", "0.2", "0.8", "0.4"],
-    ["0.2", "0.8", "0.8", "0.2", "0.6"],
-    ["0.2", "0.8", "1", "0.2", "0.6"],
-    ["0.8", "0.4", "0.4", "0.8", "0.4"],
-    ["0.2", "0.6", "0.6", "0.2", "1"],
-  ].flat(),
   width: 216,
   height: 248,
 };

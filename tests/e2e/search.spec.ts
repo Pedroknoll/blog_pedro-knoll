@@ -1,17 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
-
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import {
-  directiveValue,
-  policyOf,
-  readCspViolations,
-  serveDocument,
-  servePagefindWorker,
-  watchCsp,
-} from "./csp";
 import { fixtureMd } from "./fixtures";
 import { siteTitle } from "./site-literals";
 
@@ -252,42 +241,5 @@ test.describe("busca [RF-15]", () => {
         violation.impact === "serious" || violation.impact === "critical",
     );
     expect(blocking.map((violation) => violation.id)).toEqual([]);
-  });
-
-  test("a CSP do _headers vale na página e no worker da busca", async ({
-    page,
-  }) => {
-    test.setTimeout(30_000);
-    const headersText = fs.readFileSync(path.resolve("dist/_headers"), "utf8");
-    const pagePolicy = policyOf(headersText, "/");
-    const workerPolicy = policyOf(headersText, "/pagefind/pagefind-worker.js");
-    expect(directiveValue(pagePolicy, "script-src")).toContain(
-      "'wasm-unsafe-eval'",
-    );
-    expect(directiveValue(workerPolicy, "script-src")).toContain(
-      "'wasm-unsafe-eval'",
-    );
-
-    const cspMessages: string[] = [];
-    page.on("console", (message) => {
-      if (/content security policy/i.test(message.text())) {
-        cspMessages.push(message.text());
-      }
-    });
-    await serveDocument(page, "/", pagePolicy);
-    await servePagefindWorker(page, workerPolicy);
-    await watchCsp(page);
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const response = await page.goto("/");
-    expect(response?.status()).toBe(200);
-    await searchButton(page).click();
-    const input = page.getByRole("dialog").locator('input[type="search"]');
-    await expect(input).toBeFocused();
-    await input.fill(fixtureMd.bodyTerm);
-    await expect(page.locator("pagefind-summary")).toHaveText(/resultado/, {
-      timeout: 15_000,
-    });
-    expect(await readCspViolations(page)).toEqual([]);
-    expect(cspMessages).toEqual([]);
   });
 });

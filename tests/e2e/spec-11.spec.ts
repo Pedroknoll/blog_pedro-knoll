@@ -92,6 +92,13 @@ test.describe("CSP única, regra /* [RNF-06, RNF-07]", () => {
     for (const pathname of artifactPaths) {
       assertArtifact(headersText, pathname);
     }
+    // O worker da busca recebe a mesma CSP, com o WebAssembly (RNF-07).
+    expect(
+      directiveValue(
+        policyOf(headersText, "/pagefind/pagefind-worker.js"),
+        "script-src",
+      ),
+    ).toContain("'wasm-unsafe-eval'");
 
     const svg = fs.readFileSync(path.resolve("dist/favicon.svg"), "utf8");
     const faviconHashes = faviconStyleHashes(svg);

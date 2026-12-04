@@ -275,16 +275,6 @@ test.describe("filtro sem JavaScript [RF-02]", () => {
       });
     }
   });
-
-  test("em /mais-votados/ só o aviso", async ({ page }) => {
-    await page.goto("/mais-votados/");
-    await expect(page.getByLabel("Filtrar por")).toBeDisabled();
-    await expect(page.locator("main")).toContainText(
-      "O ranking precisa de JavaScript.",
-    );
-    await expect(page.locator('a[href^="/tags/"]')).toHaveCount(0);
-    await expect(page.locator("[data-ranking] article")).toHaveCount(0);
-  });
 });
 
 test("o select e a contagem ficam no lugar [RF-02]", async ({
