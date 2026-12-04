@@ -5,6 +5,7 @@ import {
   authorGithub,
   authorLinkedin,
   authorName,
+  authorYoutube,
   siteTitle,
 } from "./site-literals";
 import { firstFamily, open, tokenColor, variableFamily } from "./page-helpers";
@@ -233,10 +234,11 @@ test.describe("header e footer", () => {
     expect(nameColor).toBe(muted);
 
     const links = footer.getByRole("list").getByRole("link");
-    await expect(links).toHaveText(["RSS", "GitHub", "LinkedIn"]);
+    await expect(links).toHaveText(["RSS", "GitHub", "LinkedIn", "YouTube"]);
     await expect(links.nth(0)).toHaveAttribute("href", "/rss.xml");
     await expect(links.nth(1)).toHaveAttribute("href", authorGithub);
     await expect(links.nth(2)).toHaveAttribute("href", authorLinkedin);
+    await expect(links.nth(3)).toHaveAttribute("href", authorYoutube);
     const count = await links.count();
     for (let index = 0; index < count; index += 1) {
       await expectLinkStyle(links.nth(index), mono, muted);

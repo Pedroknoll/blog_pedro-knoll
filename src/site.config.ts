@@ -9,6 +9,7 @@ export const site = {
     bio: "Aprendizados e experimentos em IA",
     github: "https://github.com/Pedroknoll",
     linkedin: "https://www.linkedin.com/in/pedro-henrique-knoll-giacometo/",
+    youtube: "https://www.youtube.com/@pklog",
   },
   // Comentários pelo Giscus (RF-19, T-28). Os ids são públicos: a
   // API do GitHub os devolve a qualquer um. A categoria é do tipo

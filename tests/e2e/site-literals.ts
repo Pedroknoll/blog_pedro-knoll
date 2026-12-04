@@ -3,6 +3,7 @@ export const authorName = "Pedro Knoll";
 export const authorGithub = "https://github.com/Pedroknoll";
 export const authorLinkedin =
   "https://www.linkedin.com/in/pedro-henrique-knoll-giacometo/";
+export const authorYoutube = "https://www.youtube.com/@pklog";
 const separator = " · ";
 
 export const homeTitle = `${siteTitle}${separator}${authorName}`;
