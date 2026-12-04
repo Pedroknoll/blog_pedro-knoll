@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts, type DiskPost } from "./disk-posts";
 import { fixtureTag } from "./fixtures";
-import { fulfillVotes, tokenColor, WIDTHS } from "./page-helpers";
+import { fulfillVotes, hrefOf, tokenColor, WIDTHS } from "./page-helpers";
 
 // Ordenação das listas inteiras (T-133, RF-02): um select nativo
 // `Ordenar por` à direita do rótulo `/ LISTAGEM`, com `Mais recentes` (o
@@ -14,10 +14,6 @@ const TAG_PAGE = `/tags/${fixtureTag}/`;
 
 function tagged(): DiskPost[] {
   return diskPosts().filter((post) => post.tags.includes(fixtureTag));
-}
-
-function hrefOf(slug: string) {
-  return `/blog/${slug}/`;
 }
 
 async function visibleHrefs(page: Page) {

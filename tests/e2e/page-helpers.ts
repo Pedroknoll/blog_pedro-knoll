@@ -178,3 +178,62 @@ export async function expectLabelScale(img: Locator): Promise<void> {
   expect(scales.length).toBeGreaterThan(0);
   for (const scale of scales) expect(scale).toBeGreaterThanOrEqual(10);
 }
+
+export type Channels = { r: number; g: number; b: number; a: number };
+
+// Os canais de uma cor calculada (`rgb()` ou `rgba()`).
+export function channels(color: string): Channels {
+  const match = color.match(
+    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/,
+  );
+  if (!match) throw new Error(`cor não reconhecida: ${color}`);
+  return {
+    r: Math.round(Number(match[1])),
+    g: Math.round(Number(match[2])),
+    b: Math.round(Number(match[3])),
+    a: match[4] === undefined ? 1 : Number(match[4]),
+  };
+}
+
+export function colorsMatch(actual: string, expected: string): boolean {
+  try {
+    const got = channels(actual);
+    const want = channels(expected);
+    return (
+      got.r === want.r &&
+      got.g === want.g &&
+      got.b === want.b &&
+      Math.abs(got.a - want.a) <= 0.001
+    );
+  } catch {
+    return false;
+  }
+}
+
+// O nome da família sem as aspas que o CSS põe.
+export function unquote(name: string): string {
+  const trimmed = name.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
+export function hrefOf(slug: string): string {
+  return `/blog/${slug}/`;
+}
+
+// Espera dois quadros: o layout e a pintura do que o script acabou de mudar.
+export async function nextFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => resolve());
+        });
+      }),
+  );
+}

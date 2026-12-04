@@ -2,14 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { pagesForTheme } from "./published-posts";
 import { blockGiscus } from "./giscus";
-import { applyTheme, open } from "./page-helpers";
+import { applyTheme, colorsMatch, open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
   await blockGiscus(page);
 });
-
-type Channels = { r: number; g: number; b: number; a: number };
 
 type FocusHit = {
   key: string;
@@ -24,34 +22,6 @@ type FocusHit = {
   copyButton: boolean;
   authorLink: boolean;
 };
-
-function channels(color: string): Channels {
-  const match = color.match(
-    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/,
-  );
-  if (!match) throw new Error(`cor não reconhecida: ${color}`);
-  return {
-    r: Math.round(Number(match[1])),
-    g: Math.round(Number(match[2])),
-    b: Math.round(Number(match[3])),
-    a: match[4] === undefined ? 1 : Number(match[4]),
-  };
-}
-
-function colorsMatch(actual: string, expected: string) {
-  try {
-    const got = channels(actual);
-    const want = channels(expected);
-    return (
-      got.r === want.r &&
-      got.g === want.g &&
-      got.b === want.b &&
-      Math.abs(got.a - want.a) <= 0.001
-    );
-  } catch {
-    return false;
-  }
-}
 
 async function accentProbe(page: Page) {
   await page.evaluate(() => {

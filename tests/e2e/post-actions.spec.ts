@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureMdx, fixtureSemTitulos } from "./fixtures";
 import { blockGiscus } from "./giscus";
-import { open } from "./page-helpers";
+import { nextFrames, open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -35,17 +35,6 @@ async function scrollPage(page: Page, top: number) {
     top,
   );
   await nextFrames(page);
-}
-
-async function nextFrames(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => resolve());
-        });
-      }),
-  );
 }
 
 /** Rola até o filete do cabeçalho sair da tela por 200 px. */

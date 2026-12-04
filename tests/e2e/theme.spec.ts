@@ -3,7 +3,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { fixtureMd, fixtureMdx } from "./fixtures";
 import { isPostPath } from "./published-posts";
 import { blockGiscus } from "./giscus";
-import { applyTheme, open } from "./page-helpers";
+import {
+  applyTheme,
+  channels,
+  colorsMatch,
+  open,
+  type Channels,
+} from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -25,8 +31,6 @@ const tokens = [
 ] as const;
 
 type Token = (typeof tokens)[number];
-type Channels = { r: number; g: number; b: number; a: number };
-
 const light: Record<Token, Channels> = {
   surface: { r: 250, g: 249, b: 245, a: 1 },
   sheet: { r: 240, g: 238, b: 230, a: 1 },
@@ -55,38 +59,10 @@ const dark: Record<Token, Channels> = {
   "grid-strong": { r: 232, g: 238, b: 243, a: 0.055 },
 };
 
-function channels(color: string): Channels {
-  const match = color.match(
-    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/,
-  );
-  if (!match) throw new Error(`cor não reconhecida: ${color}`);
-  return {
-    r: Math.round(Number(match[1])),
-    g: Math.round(Number(match[2])),
-    b: Math.round(Number(match[3])),
-    a: match[4] === undefined ? 1 : Number(match[4]),
-  };
-}
-
 function isMissing(color: string) {
   try {
     const got = channels(color);
     return got.r === 1 && got.g === 2 && got.b === 3 && got.a === 1;
-  } catch {
-    return false;
-  }
-}
-
-function colorsMatch(actual: string, expected: string) {
-  try {
-    const got = channels(actual);
-    const want = channels(expected);
-    return (
-      got.r === want.r &&
-      got.g === want.g &&
-      got.b === want.b &&
-      Math.abs(got.a - want.a) <= 0.001
-    );
   } catch {
     return false;
   }

@@ -2,17 +2,18 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts, tagsOf, type DiskPost } from "./disk-posts";
 import { fixtureFormulas, fixtureTag, fixtureTagMath } from "./fixtures";
-import { expectNoSeriousAxe, fulfillVotes, WIDTHS } from "./page-helpers";
+import {
+  expectNoSeriousAxe,
+  fulfillVotes,
+  hrefOf,
+  WIDTHS,
+} from "./page-helpers";
 
 const PIXELS = 3;
 
 function countText(shown: number, total: number, one: string, many: string) {
   const word = total === 1 ? one : many;
   return shown === total ? `${total} ${word}` : `${shown} de ${total} ${word}`;
-}
-
-function hrefOf(slug: string) {
-  return `/blog/${slug}/`;
 }
 
 async function visibleHrefs(page: Page, list: string) {

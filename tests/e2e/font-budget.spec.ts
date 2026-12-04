@@ -7,7 +7,7 @@ import { fixtureFormulas } from "./fixtures";
 import { katexMetricFaces } from "./katex-metric";
 import { isPostPath, pagesForTheme } from "./published-posts";
 import { blockGiscus } from "./giscus";
-import { familyNames } from "./page-helpers";
+import { familyNames, unquote } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -73,17 +73,6 @@ type RequestedFonts = {
   katex: string[];
   other: string[];
 };
-
-function unquote(name: string): string {
-  const trimmed = name.trim();
-  if (
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-  ) {
-    return trimmed.slice(1, -1);
-  }
-  return trimmed;
-}
 
 function distWoff2Bytes(): Map<string, number> {
   const sizes = new Map<string, number>();

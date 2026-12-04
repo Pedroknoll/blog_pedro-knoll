@@ -3,7 +3,7 @@ import { expect, test, type Page, type Response } from "@playwright/test";
 import { fixtureMd, fixtureMdx } from "./fixtures";
 import { katexMetricFaces } from "./katex-metric";
 import { blockGiscus } from "./giscus";
-import { familyNames, open } from "./page-helpers";
+import { familyNames, open, unquote } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -81,17 +81,6 @@ type FontHit = {
 function originOf(baseURL: string | undefined): string {
   if (!baseURL) throw new Error("baseURL ausente");
   return new URL(baseURL).origin;
-}
-
-function unquote(name: string): string {
-  const trimmed = name.trim();
-  if (
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-  ) {
-    return trimmed.slice(1, -1);
-  }
-  return trimmed;
 }
 
 function weightMatches(actual: string, expected: number): boolean {

@@ -1,8 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
 import { fixtureMd, fixtureSemTitulos } from "./fixtures";
-import { fulfillVotes, WIDTHS } from "./page-helpers";
+import { fulfillVotes, nextFrames, WIDTHS } from "./page-helpers";
 
 const PIXELS_TO_SIGNIFICANCE = 3;
 
@@ -17,17 +17,6 @@ const votes: Record<string, number> = Object.fromEntries(
         : 1,
   ]),
 );
-
-async function settle(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => resolve());
-        });
-      }),
-  );
-}
 
 test.describe("mais votados [RF-01, RF-02]", () => {
   test("h1 com o fogo", async ({ page }) => {
@@ -88,7 +77,7 @@ test.describe("mais votados [RF-01, RF-02]", () => {
         open = true;
         release();
         await expect(page.locator("[data-ranking] article")).not.toHaveCount(0);
-        await settle(page);
+        await nextFrames(page);
         const after = await h1.evaluate(
           (element) => element.getBoundingClientRect().top,
         );
@@ -118,7 +107,7 @@ test.describe("mais votados [RF-01, RF-02]", () => {
     open = true;
     release();
     await expect(page.locator("[data-ranking] article")).not.toHaveCount(0);
-    await settle(page);
+    await nextFrames(page);
     const after = await footer.evaluate(
       (element) => element.getBoundingClientRect().top,
     );

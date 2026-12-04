@@ -2,11 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
 import { homeGreeting } from "./site-literals";
-import { open } from "./page-helpers";
-
-function hrefOf(slug: string) {
-  return `/blog/${slug}/`;
-}
+import { hrefOf, open } from "./page-helpers";
 
 async function listedHrefs(page: Page) {
   return page
