@@ -44,15 +44,6 @@ test.describe("comentários [RF-19]", () => {
     await expect(
       section.getByRole("heading", { level: 2, name: "/ COMENTÁRIOS" }),
     ).toBeAttached();
-    const after = await page.evaluate(() => {
-      const related = document.querySelector("[data-post-related]");
-      const own = document.querySelector("[data-post-comments]");
-      if (!related || !own) return false;
-      return Boolean(
-        related.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-    });
-    expect(after).toBe(true);
 
     await page.waitForLoadState("networkidle");
     await expect(frame(page)).toHaveCount(0);

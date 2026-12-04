@@ -313,31 +313,6 @@ for (const pathname of PAGES) {
   });
 }
 
-test("no post, depois do texto e antes dos relacionados e dos comentários [RF-24]", async ({
-  page,
-}) => {
-  await page.goto(fixtureMdx.href);
-  const order = await page.evaluate(() => {
-    const post = document.querySelector("article:has([data-post-header])");
-    const own = document.querySelector("[data-newsletter]");
-    const related = document.querySelector("[data-post-related]");
-    const comments = document.querySelector("[data-post-comments]");
-    if (!post || !own || !related || !comments) return null;
-    const follows = (a: Element, b: Element) =>
-      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    return {
-      afterPost: follows(post, own),
-      beforeRelated: follows(own, related),
-      beforeComments: follows(own, comments),
-    };
-  });
-  expect(order).toEqual({
-    afterPost: true,
-    beforeRelated: true,
-    beforeComments: true,
-  });
-});
-
 test("na home, depois das faixas, na coluna das listas [RF-24]", async ({
   page,
 }) => {

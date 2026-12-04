@@ -419,25 +419,45 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     ]);
     await expect(block.locator("[data-share-copy]")).toHaveCount(1);
 
-    const placed = await block.evaluate((element) => {
+    const gap = await block.evaluate((element) => {
       const prose = document.querySelector("article > .prose");
-      const appendix = document.querySelector("section[aria-label='Apêndice']");
-      if (!prose || !appendix) return null;
-      return {
-        afterProse: Boolean(
-          prose.compareDocumentPosition(element) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-        ),
-        beforeAppendix: Boolean(
-          element.compareDocumentPosition(appendix) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-        ),
-        gap:
-          element.getBoundingClientRect().top -
-          prose.getBoundingClientRect().bottom,
-      };
+      if (!prose) return null;
+      return (
+        element.getBoundingClientRect().top -
+        prose.getBoundingClientRect().bottom
+      );
     });
-    expect(placed).toEqual({ afterProse: true, beforeAppendix: true, gap: 40 });
+    expect(gap).toBe(40);
+  });
+
+  // RF-23: depois do texto, o bloco (abaixo de lg), o apêndice, a newsletter,
+  // os relacionados, os comentários e o footer.
+  test("abaixo de lg: a ordem do fim do post", async ({ page }) => {
+    await openPost(page, fixtureMdx.href, 360);
+    const sequence = [
+      "article > .prose",
+      '[data-post-actions="end"]',
+      "[data-appendix-body]",
+      "[data-newsletter]",
+      "[data-post-related]",
+      "[data-post-comments]",
+      "footer",
+    ];
+    const order = await page.evaluate((selectors) => {
+      const nodes = selectors.map((selector) =>
+        document.querySelector(selector),
+      );
+      return selectors.slice(1).map((selector, index) => {
+        const before = nodes[index];
+        const after = nodes[index + 1];
+        if (!before || !after) return `${selector}: ausente`;
+        const follows =
+          before.compareDocumentPosition(after) &
+          Node.DOCUMENT_POSITION_FOLLOWING;
+        return follows ? "ok" : `${selector}: fora de ordem`;
+      });
+    }, sequence);
+    expect(order).toEqual(sequence.slice(1).map(() => "ok"));
   });
 
   test.describe("sem JavaScript", () => {
@@ -475,15 +495,6 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
       );
       expect(tocAfter.top).toBeGreaterThan(0);
       expect(boxAfter.bottom).toBeLessThan(800);
-    });
-
-    test("a 360, no fim do texto", async ({ page }) => {
-      await openPost(page, fixtureMdx.href, 360);
-      const block = end(page);
-      await expect(block).toBeVisible();
-      await expect(block).toContainText("O voto precisa de JavaScript.");
-      await expect(block.locator("[data-share-links] a")).toHaveCount(3);
-      await expect(block.getByText("Copiar link")).toHaveCount(0);
     });
   });
 });
