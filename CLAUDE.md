@@ -12,12 +12,10 @@ Toda mudança entra por uma de três trilhas. Na dúvida, a completa.
 | Trilha | Quando | Branch | Prova | ROADMAP |
 | --- | --- | --- | --- | --- |
 | **Post** | Só arquivos dentro de `src/content/posts/<slug>/` | `post/<slug>` | CI verde e preview olhado a 360 px e no desktop | Não entra: sem ID |
-| **Tarefa leve** | Docs, dependência da lista da SPEC §9, correção sem mudança de comportamento | `t-XX-descricao-curta` | CI verde; plano de uma linha e a saída que prova, no PR | A linha da tarefa sai; o que a próxima precisa saber entra no CLAUDE.md, numa regra de `.claude/rules/`, numa skill ou na SPEC |
-| **Tarefa completa** | Comportamento novo (RF ou RNF), infraestrutura, budget, CSP, schema | `t-XX-descricao-curta` | Os passos da skill `/tarefa` | A linha da tarefa sai; o que a próxima precisa saber entra no CLAUDE.md, numa regra de `.claude/rules/`, numa skill ou na SPEC |
+| **Tarefa leve** | Docs, dependência da lista da SPEC §9, correção sem mudança de comportamento | `t-XX-descricao-curta` | CI verde; plano de uma linha e a saída que prova, no PR | A linha da tarefa sai |
+| **Tarefa completa** | Comportamento novo (RF ou RNF), infraestrutura, budget, CSP, schema | `t-XX-descricao-curta` | Os passos da skill `/tarefa` | A linha da tarefa sai |
 
-Um post que precisa mudar algo fora da pasta dele não é post: a mudança vira tarefa, e o post espera (RNF-14). As pastas `fixture-*` de `src/content/posts/` são fixtures de teste, não posts: mudar uma é tarefa. O detalhe de uma tarefa (o que foi medido, tentado e descartado) fica na descrição do PR; o que a próxima tarefa precisa saber e não está óbvio no código vai para o CLAUDE.md, para uma regra de `.claude/rules/`, para uma skill ou para a SPEC.
-
-Para abrir, planejar e fechar uma tarefa do ROADMAP, a skill `/tarefa` traz os passos.
+Um post que precisa mudar algo fora da pasta dele não é post: a mudança vira tarefa, e o post espera (RNF-14). As pastas `fixture-*` de `src/content/posts/` são fixtures de teste, não posts: mudar uma é tarefa. O detalhe de uma tarefa (o que foi medido, tentado e descartado) fica na descrição do PR; o que a próxima tarefa precisa saber e não está óbvio no código vai para o CLAUDE.md, para uma regra de `.claude/rules/`, para uma skill ou para a SPEC. Para abrir, planejar e fechar uma tarefa do ROADMAP, a skill `/tarefa` traz os passos.
 
 ## Comandos
 
@@ -61,7 +59,7 @@ A stack é recente e a sintaxe antiga ainda domina o que os modelos viram. Antes
   - A Fonts API é `fonts` no topo do `defineConfig` e `<Font>` de `astro:assets`. `experimental.fonts` é do Astro 5.
   - O content layer guarda o HTML renderizado dos `.md` e só renderiza de novo quando o arquivo muda; o `.mdx` passa pelo Vite e é recompilado. Depois de mudar uma dependência do pipeline de Markdown (`remark-*`, `rehype-*`, `katex`), rode `pnpm build --force` antes de testar ou medir. O CI não guarda cache.
 - **Zod 4:** `z.url()`, não `z.string().url()`; `{ error: '...' }`, não `{ message: '...' }`; `z.strictObject()` em vez de `.strict()`.
-- **TypeScript:** fica em 6.x. O 7 ainda quebra `astro check` e `typescript-eslint` (peers `^5 || ^6`). Só subir quando os dois suportarem; confira os peers antes. O `tsconfig.json` não tem `baseUrl` (depreciado no 6, sem efeito no 7): o `paths` começa com `./` e resolve a partir do arquivo.
+- **TypeScript:** fica em 6.x. O 7 ainda quebra `astro check` e `typescript-eslint` (peers até o 6: `^5 || ^6` e `<6.1.0`). Só subir quando os dois suportarem; confira os peers antes. O `tsconfig.json` não tem `baseUrl` (depreciado no 6, sem efeito no 7): o `paths` começa com `./` e resolve a partir do arquivo.
 - **Svelte 5:** runes (`$props()`, `$state`, `$derived`, `$effect`). Eventos como atributo (`onclick`), não `on:click`. Nada de `export let`, `createEventDispatcher` ou stores para estado local. `lang="ts"` só com recursos de tipo, sem `enum`; o projeto não tem `svelte.config.js`. O `astro check` não confere tipos dentro do `.svelte`; quem confere é o `pnpm check:svelte`, que roda depois do `astro check` porque precisa do `.astro/types.d.ts`. O `astro-island` tem `display: contents` e não tem caixa: em teste, role até a figura ou meça a figura, nunca o island.
 - **marimo:** o do grupo `dev` (`uv.lock`) é o 0.25.2, a versão do molab em 16/11/2026: o `marimo check` local confere o que o leitor roda.
 
@@ -93,7 +91,7 @@ Post, além disso:
 Tarefa leve, além do comum:
 
 - [ ] Requisitos citados no PR e na mensagem de commit.
-- [ ] `ROADMAP.md`: a linha da tarefa apagada, e o que a próxima precisa saber no CLAUDE.md, numa regra de `.claude/rules/`, numa skill ou na SPEC.
+- [ ] `ROADMAP.md`: a linha da tarefa apagada, e o que a próxima precisa saber no lugar que as Trilhas indicam.
 
 Tarefa completa, além da leve:
 
