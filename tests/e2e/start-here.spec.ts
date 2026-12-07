@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { box, open } from "./page-helpers";
+
 test("página Comece aqui [RF-14]", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const response = await page.goto("/comece-aqui/");
@@ -50,4 +52,21 @@ test("página Comece aqui [RF-14]", async ({ page }) => {
       document.documentElement.clientWidth,
   );
   expect(overflows).toBe(false);
+});
+
+// No desktop, sem a lateral da home: o h1, a prosa e a lista ocupam a
+// largura do container do site (72rem, menos 1rem de cada lado) [RF-14].
+test("Comece aqui na largura total do container [RF-14]", async ({ page }) => {
+  await open(page, "/comece-aqui/", 1280);
+  const full = 72 * 16 - 2 * 16;
+  const main = page.locator("main");
+  for (const locator of [
+    main.locator("h1"),
+    main.locator(".prose p").first(),
+    main.locator("[data-reading-list]").first(),
+  ]) {
+    const { x, width } = await box(locator);
+    expect(width).toBeCloseTo(full, 0);
+    expect(x).toBeCloseTo((1280 - full) / 2, 0);
+  }
 });

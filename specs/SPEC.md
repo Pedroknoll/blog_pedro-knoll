@@ -183,7 +183,7 @@ Post com `draft: true` fica fora das páginas, do feed e do sitemap no build de 
 
 ### RF-14 Comece aqui
 
-- Página em `/comece-aqui/`, o primeiro link do header. O h1 `Comece aqui` (escala do h1 de página, sem ícone) e a prosa, na coluna de texto do post, vêm do MDX `src/content/comece-aqui.mdx`: editar a página é mudar só esse arquivo, com seções livres e listas pelo `ReadingList`.
+- Página em `/comece-aqui/`, o primeiro link do header. O h1 `Comece aqui` (escala do h1 de página, sem ícone), a prosa e as listas ocupam a largura do container do site (72rem), sem a lateral da home e sem o limite de 65ch da prosa. O texto mora em `src/pages/comece-aqui.astro`: editar a página é mudar só esse arquivo, com seções livres e listas pelo `ReadingList`.
 - Item de post: o item curto, com data, `NOVO`, título (h3) e tempo, sem votos nem descrição. Post não publicado sai da lista sem quebrar o build; lista sem item some.
 - Item externo: a mesma grade e o mesmo hover; no lugar da data, a fonte em mono 12 px lápis (sem fonte, o domínio sem `www.`); no lugar do tempo, `↗` decorativo em lápis. Nome acessível: o título mais "(site externo)". Abre na mesma aba. Link que não é `https:` quebra o build.
 - Sem foto e sem link para o GitHub.
@@ -249,7 +249,7 @@ Bordas em pixel inteiro: o Chrome arredonda 1,5 px.
 - **Layout pela largura do card** (container query): de 48rem em diante, duas colunas, o texto à esquerda e o formulário numa coluna de 20rem à direita, no centro vertical; abaixo de 48rem, o formulário numa linha abaixo da lista; abaixo de 28rem, o campo e o botão empilhados, o botão na largura do card.
 - **Campo:** nome acessível `E-mail`, placeholder `Seu melhor e-mail` em `muted`, 44 px, texto 14 px de `sm` em diante e 16 px abaixo, fundo `sheet`, borda `line`, cantos de 0,375rem. **Botão** `Assinar grátis`: 44 px, fundo `ink`, texto `surface`, display 14 px. O foco segue os Elementos comuns, sobre um halo de 6 px em `ink` do card.
 - **Sucesso**, com JavaScript: a mensagem ocupa o card inteiro, que deixa a paleta invertida e fica com borda de 1 px em `success` e fundo `success` a 12% sobre o `surface`. Um círculo de 48 px em `success` com o envelope (`icone-email.svg`, 24 px, `surface`, decorativo); ao lado, `/ NEWSLETTER` em `success` e o h2 `Quase lá, falta pouco!` em display 24 px. Abaixo, em texto 16 px, até 28rem: `Acabamos de enviar um e-mail de confirmação para você.`; a lista numerada `Abra a sua caixa de entrada.`, `Clique em Confirmar inscrição.` e `Aproveite a surpresa que deixamos por lá! 🎁` (números e `Confirmar inscrição` em display; o 🎁 é decorativo); e `(Não achou? Dê uma olhada no spam ou na aba Promoções).` em 14 px `muted`. A mensagem recebe o foco, sem contorno, e o card ganha o nome do título. O card guarda a altura desde o clique: a troca não desloca a página.
-- **Inscrição confirmada:** depois do double opt-in, o Kit leva a `/inscricao-confirmada/`: estática, sem JavaScript, com `noindex`, fora do sitemap e do RSS. O h1 `Inscrição confirmada.`, um parágrafo em 18 px grafite e os links `Comece aqui` e `Artigos` numa lista; o texto mora em `src/content/inscricao-confirmada.mdx`.
+- **Inscrição confirmada:** depois do double opt-in, o Kit leva a `/inscricao-confirmada/`: estática, sem JavaScript, com `noindex`, fora do sitemap e do RSS. O h1 `Inscrição confirmada.`, um parágrafo em 18 px grafite e os links `Comece aqui` e `Artigos` numa lista; o texto mora em `src/pages/inscricao-confirmada.astro`.
 
 ### RF-25 Votos anônimos
 
