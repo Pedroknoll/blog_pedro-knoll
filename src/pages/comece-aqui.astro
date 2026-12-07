@@ -1,25 +1,51 @@
 ---
-import { Content, frontmatter } from "~/content/comece-aqui.mdx";
+import ReadingList from "~/components/ui/ReadingList.astro";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import { absoluteUrl, pageTitle } from "~/lib/seo";
 import { site } from "~/site.config";
 
+// Comece aqui (RF-14). O texto e as leituras moram nesta página. O corpo
+// ocupa o container do site inteiro, sem a lateral da home: o `max-w-none`
+// tira o limite de 65ch da prosa.
+
 const heading = "Comece aqui";
+const description =
+  "Quem escreve o pk.log, a diferença entre Artigo e Protótipo, e dois posts para começar.";
 ---
 
 <BaseLayout
   title={pageTitle({ page: heading }, site)}
-  description={frontmatter.description}
+  description={description}
   canonical={absoluteUrl(Astro.url.pathname, Astro.site)}
   ogTitle={heading}
   ogType="website"
 >
-  <div class="mx-auto w-full max-w-[52rem] px-4 pt-10 pb-10">
+  <div class="mx-auto w-full max-w-site px-4 pt-10 pb-10">
     <h1 class="font-display text-4xl font-semibold leading-tight text-balance text-ink sm:text-[2.75rem]">
       {heading}
     </h1>
-    <div class="prose prose-site mt-10 min-w-0">
-      <Content />
+    <div class="prose prose-site mt-10 max-w-none min-w-0">
+      <p>
+        Eu sou o Pedro e escrevo o pk.log como um caderno de estudos em público.
+        O que entra aqui é o que eu testei: a conta, o erro e o que medi.
+      </p>
+      <p>
+        Artigo explica uma ideia ou conta um aprendizado, do problema ao
+        resultado. Protótipo mostra algo que eu construí e que funciona,
+        inclusive onde quebra.
+      </p>
+      <p>
+        Os dois ficam em <a href="/blog/">/blog/</a>. Só os artigos estão em{" "}
+        <a href="/artigos/">/artigos/</a>. Os posts com voto estão em{" "}
+        <a href="/mais-votados/">/mais-votados/</a>.
+      </p>
+      <h2>Por onde começar</h2>
+      <ReadingList
+        items={[
+          { slug: "2026-10-por-que-este-blog" },
+          { slug: "2026-10-como-o-blog-e-feito" },
+        ]}
+      />
     </div>
   </div>
 </BaseLayout>
