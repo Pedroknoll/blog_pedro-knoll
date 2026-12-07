@@ -60,7 +60,7 @@ async function measureSymbol(
   page: Page,
   path: string,
   tema: "claro" | "escuro",
-  lightAccent?: string,
+  lightBrand?: string,
 ): Promise<string> {
   const where = `${path} ${tema}`;
   const link = page
@@ -111,19 +111,22 @@ async function measureSymbol(
       span.style.color = `var(${token})`;
       return getComputedStyle(span).color;
     };
+    const brand = read("--color-brand");
     const accent = read("--color-accent");
     const surface = read("--color-surface");
     const ink = read("--color-ink");
     span.remove();
-    return { accent, surface, ink };
+    return { brand, accent, surface, ink };
   });
 
   const node = svg.locator('circle[cx="37"][cy="50"]:not([fill="none"])');
   await expect.soft(node, `${where} nó`).toHaveCount(1);
   if ((await node.count()) === 1) {
     const fill = await node.evaluate((el) => getComputedStyle(el).fill);
-    expect.soft(fill, `${where} nó`).toBe(probes.accent);
+    expect.soft(fill, `${where} nó`).toBe(probes.brand);
   }
+  // A prússia é do que se clica; a marca tem cor própria (BRAND §4).
+  expect.soft(probes.brand, `${where} brand × accent`).not.toBe(probes.accent);
 
   const halo = svg.locator('circle[cx="37"][cy="50"][fill="none"]');
   await expect.soft(halo, `${where} halo`).toHaveCount(1);
@@ -146,10 +149,10 @@ async function measureSymbol(
   }
 
   if (tema === "escuro") {
-    expect.soft(probes.accent, `${where} accent`).not.toBe(lightAccent);
+    expect.soft(probes.brand, `${where} brand`).not.toBe(lightBrand);
   }
 
-  return probes.accent;
+  return probes.brand;
 }
 
 test.describe("assinatura [RF-12, RNF-04]", () => {
@@ -200,7 +203,7 @@ test.describe("assinatura [RF-12, RNF-04]", () => {
 
         const colors = await ponto.evaluate((el) => {
           const current = getComputedStyle(el).color;
-          el.style.color = "var(--color-accent)";
+          el.style.color = "var(--color-brand)";
           const probe = getComputedStyle(el).color;
           el.style.removeProperty("color");
           return { current, probe };
@@ -287,11 +290,11 @@ test.describe("assinatura [RF-12, RNF-04]", () => {
     for (const path of pages) {
       await test.step(path, async () => {
         await open(page, path);
-        const lightAccent = await measureSymbol(page, path, "claro");
+        const lightBrand = await measureSymbol(page, path, "claro");
         await page.evaluate(() => {
           document.documentElement.dataset.theme = "dark";
         });
-        await measureSymbol(page, path, "escuro", lightAccent);
+        await measureSymbol(page, path, "escuro", lightBrand);
       });
     }
   });
