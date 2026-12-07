@@ -20,7 +20,7 @@ Fonte de verdade da identidade visual e verbal do pk.log, dentro e fora do site:
 
 **Grafias.** Certo: `pk.log`. Errado: `PK.LOG`, `PK Log`, `PK'log`, `Pk.Log`.
 
-**Significado.** "pk" são as iniciais de Pedro Knoll. "log" é o log de treino de um modelo, o diário de bordo dos aviadores e o blog. Na assinatura, "pk" vem na fonte de display e "log" em mono. O ponto é sempre azul-da-prússia e é o nó central do símbolo.
+**Significado.** "pk" são as iniciais de Pedro Knoll. "log" é o log de treino de um modelo, o diário de bordo dos aviadores e o blog. Na assinatura, "pk" vem na fonte de display e "log" em mono. O ponto é sempre terracota e é o nó central do símbolo.
 
 **Vocabulário editorial.** Cada texto é um **post**, sem fólio. Datas no formato `21.out.2026`.
 
@@ -48,7 +48,7 @@ A marca **não é** pastiche renascentista, nem futurismo de neon, cérebros bri
 **Desenho.** Um K formado por um grafo de cinco nós e quatro arestas, como um pedaço de rede neural, dentro de um círculo. Em viewBox 100×100:
 
 - Haste de (37,22) a (37,78); pernas do nó central (37,50) até (67,22) e (67,78), raios de um mesmo arco (r = 41).
-- Círculo r = 44, traço 3. Arestas com traço 6 e pontas redondas. Nós das pontas r = 4,5; nó central r = 8, em prússia, com halo da cor do fundo. É o ponto de pk**.**log.
+- Círculo r = 44, traço 3. Arestas com traço 6 e pontas redondas. Nós das pontas r = 4,5; nó central r = 8, em terracota, com halo da cor do fundo. É o ponto de pk**.**log.
 
 **Versões** (`src/assets/brand/`):
 
@@ -56,12 +56,12 @@ A marca **não é** pastiche renascentista, nem futurismo de neon, cérebros bri
 | --- | --- |
 | `pklog-simbolo.svg` | Padrão, fundo claro. |
 | `pklog-simbolo-escuro.svg` | Fundo escuro (cianotipia). |
-| `pklog-simbolo-currentcolor.svg` | Inline: traço e nós das pontas em `currentColor`, nó central em `accent`, halo em `surface`. Sem `<title>`, `role`, tamanho nem hex; decorativo, com `aria-hidden` no uso. |
+| `pklog-simbolo-currentcolor.svg` | Inline: traço e nós das pontas em `currentColor`, nó central em `brand`, halo em `surface`. Sem `<title>`, `role`, tamanho nem hex; decorativo, com `aria-hidden` no uso. |
 | `pklog-simbolo-construcao.svg` | Peças grandes (capa, sobre, abertura de slides), com as linhas de construção. Nunca pequeno. |
 | `pklog-simbolo-pixel.svg` e os favicons | Abaixo de 24 px: pixel 16×16, sem os nós das pontas. |
 | `pklog-simbolo-404.svg` | Só a página 404 (abaixo). |
 
-**Assinatura.** Símbolo e nome em HTML e CSS, nunca em imagem, para usar as fontes da marca: o símbolo a 1,55em e a 0,42em do nome, decorativo, em tinta; o "pk" em display 600 a 1,08em; o ponto em prússia; o "log" em mono 400 a 0,8em, com letter-spacing de −0,02em (`src/components/ui/Header.astro` e `Wordmark.astro`). Versão vertical: o símbolo em cima, o nome e a descrição curta em mono maiúsculo pequeno (letter-spacing 0,16em).
+**Assinatura.** Símbolo e nome em HTML e CSS, nunca em imagem, para usar as fontes da marca: o símbolo a 1,55em e a 0,42em do nome, decorativo, em tinta; o "pk" em display 600 a 1,08em; o ponto em terracota; o "log" em mono 400 a 0,8em, com letter-spacing de −0,02em (`src/components/ui/Header.astro` e `Wordmark.astro`). Versão vertical: o símbolo em cima, o nome e a descrição curta em mono maiúsculo pequeno (letter-spacing 0,16em).
 
 **Área de proteção:** ¼ do diâmetro do círculo em volta. **Tamanhos mínimos:** símbolo 24 px; pixel 16 px; assinatura horizontal 100 px de largura.
 
@@ -70,7 +70,7 @@ A marca **não é** pastiche renascentista, nem futurismo de neon, cérebros bri
 - O círculo fica tracejado (5 cheio, 4 vazio), em prússia.
 - A haste, a perna de cima e os nós (37,22), (37,78) e (67,22) não mudam, em tinta.
 - A perna de baixo vira uma aresta pontilhada em tinta (traço 3, pontos redondos a cada 6), até o nó (67,78), vazio: r = 6, contorno de 2 em tinta, miolo da cor do fundo.
-- O nó central continua em prússia, sobre um halo de r = 9,5.
+- O nó central continua em terracota, sobre um halo de r = 9,5.
 
 Ele entra numa folha arrancada de caderno, em proporção A5 (cotas `148 mm` e `210 mm`), com escala uniforme de 1,2: da esquerda para a direita, uma linha em tinta, a faixa da espiral com os furos, a borda em zigue-zague e a folha com contorno tracejado em lápis. Duas notas à margem, "estava aqui" e "nó não encontrado", com uma seta curva até o nó vazio. Cores por `currentColor`, nos dois temas; decorativa.
 
@@ -90,7 +90,8 @@ Fundo **sempre liso**, sem textura e sem vinheta.
 | grafite | `muted` | `#5E5345` | `#A9BACB` | Texto secundário. |
 | lápis | `pencil` | `#7B6F5A` | `#869EB6` | Metadados (limite abaixo). |
 | linha | `line` | `rgba(60,40,20,.16)` | `rgba(232,238,243,.18)` | Bordas e divisórias. |
-| prússia | `accent` | `#1F4B7A` | `#8DB8E8` | **Cor principal.** Links, hover, foco, nó do símbolo, ponto do nome. |
+| prússia | `accent` | `#1F4B7A` | `#8DB8E8` | **Cor principal.** Links, hover e foco. |
+| terracota | `brand` | `#C2571C` | `#F09A5C` | **Marca.** Só o nó central do símbolo e o ponto do nome. |
 | latão | — (só no Shiki) | `#84601A` | `#D9B85C` | Número no código. |
 | sanguínea | `highlight` | `#A3392A` | `#EE8A74` | Função no código; destaque e intensidade das figuras. |
 | verdete | `success` | `#2E6B5A` | `#7CC7AE` | String no código; sucesso da newsletter. |
@@ -102,7 +103,8 @@ Fundo **sempre liso**, sem textura e sem vinheta.
 ### Regras de cor (decisões)
 
 - **Proporção:** papel ~68%, tinta ~20%, prússia ~7%, latão, sanguínea e verdete ≤ 5% somados.
-- **Prússia só no que é interativo:** links, hover e foco. Fora isso, só o ponto da assinatura e o nó do símbolo, que são a marca. Na interface, nenhuma outra cor de destaque além da mão; contagens e metadados ficam em tinta, grafite ou lápis.
+- **Prússia só no que é interativo:** links, hover e foco, e nada mais.
+- **Terracota só na marca:** o nó central do símbolo e o ponto da assinatura, em todas as versões do site (símbolo, favicon, 404, OG); nunca link, foco, figura nem destaque. Na interface, nenhuma outra cor de destaque além da mão; contagens e metadados ficam em tinta, grafite ou lápis.
 - **Latão, sanguínea e verdete** ficam no código; a sanguínea também nas figuras, e o verdete no sucesso da newsletter, a única cor de sucesso da interface. Nunca marcam tipo, aviso, erro ou resultado, e nunca são fundo de página.
 - **Latão nas peças físicas:** fora da tela, o latão também é o nó do símbolo no caderno físico e no adesivo (§11).
 - **Ouro** só na mão da saudação, sempre com contorno em tinta.
@@ -120,9 +122,11 @@ Fundo **sempre liso**, sem textura e sem vinheta.
 | latão | 5,4 | 4,9 | 8,4 | 6,8 |
 | sanguínea | 6,3 | 5,7 | 6,6 | 5,3 |
 | verdete | 5,9 | 5,4 | 8,2 | 6,6 |
+| terracota | 4,3 | 3,9 | 7,3 | 5,9 |
 
 - **Lápis sobre folha clara** (4,2) fica abaixo de 4,5: lápis não é texto menor que 24 px sobre folha clara; aí vai grafite. O comentário de código não usa lápis: é grafite (`#5E5345`) no claro e `#869EB6` no escuro.
 - **Figuras** (sanguínea como `highlight`): destaque × folha 5,7 / 5,3; destaque × papel 6,3 / 6,6; tinta × papel 15,0 / 13,8; mapa de calor, degrau 1 a 5 × papel, de 1,4 a 6,3 / 6,6; degraus vizinhos entre si, 1,4 a 1,5 (claro / escuro).
+- **Terracota** não é texto corrido: o nó é elemento gráfico (mínimo 3:1) e o ponto faz parte do logotipo. Nó × traço em tinta: 3,5 no claro e 1,9 no escuro; o halo da cor do fundo separa os dois (na versão pixel, o nó não encosta no traço).
 - **Sucesso da newsletter**, sobre o verdete a 12% do papel: rótulo em verdete 5,0 / 6,4; tinta 12,7 / 10,8; grafite 6,0 / 6,4; papel sobre o círculo em verdete 5,9 / 8,2.
 
 ## 5. Tipografia

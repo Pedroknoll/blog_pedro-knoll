@@ -206,7 +206,7 @@ export async function renderOgImage(
     )),
     await textLine(
       `${span(DISPLAY, WORDMARK_SIZE, ` foreground="${OG_COLORS.ink}"`)}pk</span>` +
-        `${span(MONO, WORDMARK_SMALL, ` foreground="${OG_COLORS.accent}"`)}.</span>` +
+        `${span(MONO, WORDMARK_SMALL, ` foreground="${OG_COLORS.brand}"`)}.</span>` +
         `${span(MONO, WORDMARK_SMALL, ` foreground="${OG_COLORS.ink}" letter_spacing="${Math.round(WORDMARK_SMALL * -0.02 * 1024)}"`)}log</span>`,
       wordmark,
       FOOTER_BASELINE,
