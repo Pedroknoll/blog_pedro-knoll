@@ -59,6 +59,21 @@ async function gapBetween(links: Locator): Promise<number> {
   return boxes[1].left - boxes[0].right;
 }
 
+function searchButton(page: Page) {
+  return page.getByRole("banner").getByRole("button", { name: /^Buscar/ });
+}
+
+// O filete entre a busca e o tema é decorativo (aria-hidden): não tem papel.
+function divider(page: Page) {
+  return page.getByRole("banner").locator("[data-header-divider]");
+}
+
+async function box(node: Locator, label: string) {
+  const found = await node.boundingBox();
+  if (!found) throw new Error(`sem caixa: ${label}`);
+  return found;
+}
+
 async function contentRight(node: Locator): Promise<number> {
   return node.evaluate((element) => {
     const container = element.parentElement;
@@ -128,7 +143,7 @@ test.describe("header e footer", () => {
     for (let index = 0; index < count; index += 1) {
       await expectLinkStyle(links.nth(index), mono, muted);
     }
-    expect(await gapBetween(links)).toBeCloseTo(20, 0);
+    expect(await gapBetween(links)).toBeCloseTo(24, 0);
   });
 
   test("HF4 uma linha a partir de md", async ({ page }) => {
@@ -192,6 +207,42 @@ test.describe("header e footer", () => {
         (node) => getComputedStyle(node).borderTopColor,
       );
       expect(border, String(width)).toBe(line);
+    }
+  });
+
+  test("HF7 busca separada dos links e do tema", async ({ page }) => {
+    await open(page, "/", 1280);
+    const lastLink = await box(
+      principal(page).getByRole("link").last(),
+      "link",
+    );
+    const lens = await box(searchButton(page).locator("svg"), "lupa");
+    expect(lens.x - (lastLink.x + lastLink.width)).toBeCloseTo(24, 0);
+    for (const width of [1280, 360]) {
+      await open(page, "/", width);
+      const rule = divider(page);
+      await expect(rule, String(width)).toBeVisible();
+      await expect(rule, String(width)).toHaveAttribute("aria-hidden", "true");
+      const line = await tokenColor(page, "--color-line");
+      const color = await rule.evaluate(
+        (node) => getComputedStyle(node).backgroundColor,
+      );
+      expect(color, String(width)).toBe(line);
+      const ruleBox = await box(rule, "filete");
+      expect(ruleBox.width, String(width)).toBeCloseTo(1, 0);
+      expect(ruleBox.height, String(width)).toBeCloseTo(16, 0);
+      const shortcut = await box(
+        searchButton(page).locator("[data-search-shortcut]"),
+        "atalho",
+      );
+      const theme = await box(themeGroup(page), "tema");
+      const before = ruleBox.x - (shortcut.x + shortcut.width);
+      const after = theme.x - (ruleBox.x + ruleBox.width);
+      expect(before, String(width)).toBeCloseTo(12, 0);
+      expect(after, String(width)).toBeCloseTo(12, 0);
+      const ruleCenter = ruleBox.y + ruleBox.height / 2;
+      const themeCenter = theme.y + theme.height / 2;
+      expect(Math.abs(ruleCenter - themeCenter), String(width)).toBeLessThan(1);
     }
   });
 
@@ -264,5 +315,15 @@ test.describe("header e footer", () => {
     expect(narrowList.y).toBeGreaterThanOrEqual(
       narrowName.y + narrowName.height - 1,
     );
+  });
+});
+
+test.describe("header sem JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("HF8 o filete some com a busca e o tema", async ({ page }) => {
+    await open(page, "/", 1280);
+    await expect(searchButton(page)).toBeHidden();
+    await expect(divider(page)).toHaveCSS("visibility", "hidden");
   });
 });
