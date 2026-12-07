@@ -4,11 +4,12 @@ Fonte de verdade do site: cada requisito tem um ID (`RF-xx`, `RNF-xx`, `ADR-xx`,
 
 ## 1. Visão geral
 
-Blog técnico estático, em pt-BR, de um autor. Cada post pode trazer figuras, visualizações interativas e cadernos marimo, que abrem no molab. A Cloudflare serve os arquivos, com custo de hospedagem perto de zero.
+Blog técnico estático, de um autor, em pt-BR e com cada post também em inglês. Cada post pode trazer figuras, visualizações interativas e cadernos marimo, que abrem no molab. A Cloudflare serve os arquivos, com custo de hospedagem perto de zero.
 
 ### Objetivos
 
 - Posts em Markdown e MDX, com listas, tags, data e tempo de leitura.
+- Cada post em pt-BR e em inglês, com a interface nos dois idiomas (P5, ADR-08).
 - Cadernos marimo executáveis, abertos no molab, sem servidor Python do blog.
 - Figuras em Svelte: sem `client:*`, SVG no HTML e 0 JS; com `client:visible`, explorável.
 - Deploy a cada push, com preview por pull request.
@@ -25,13 +26,13 @@ Blog técnico estático, em pt-BR, de um autor. Cada post pode trazer figuras, v
 
 | Persona | Precisa de | Sucesso |
 | --- | --- | --- |
-| Leitor | Ler no celular, achar posts por tag, rodar o exemplo | Página em < 2 s em 4G; caderno roda sem instalar nada |
-| Autor | Escrever em Markdown e caderno, ver o preview antes de publicar | Do `git push` ao preview em < 5 min |
+| Leitor | Ler no celular, em português ou em inglês, achar posts por tag, rodar o exemplo | Página em < 2 s em 4G; caderno roda sem instalar nada |
+| Autor | Escrever em Markdown e caderno, revisar a tradução que a skill entrega, ver o preview antes de publicar | Do `git push` ao preview em < 5 min |
 | Mantenedor | Pouca manutenção, custo previsível | Build verde, US$ 0 de hospedagem |
 
 ### Métricas de sucesso
 
-- Lighthouse ≥ 95 nas quatro categorias, na home e em cada post publicado (RNF-01).
+- Lighthouse ≥ 95 nas quatro categorias, na home e em cada post publicado, nos dois idiomas (RNF-01).
 - JavaScript inicial ≤ 50 KB gzip em página sem island (RNF-02).
 - Caderno interativo em ≤ 10 s no molab, em desktop com banda larga.
 
@@ -43,7 +44,7 @@ Blog técnico estático, em pt-BR, de um autor. Cada post pode trazer figuras, v
 | P2 | Cloudflare Workers com Static Assets, não Pages | Recomendação do Astro e da Cloudflare para projeto novo | Trocar só o passo de deploy |
 | P3 | Svelte é só a UI interativa; as content collections são do Astro | Collections são recurso do Astro | — (ADR-03) |
 | P4 | Autoria pelo Git: Markdown, MDX e cadernos `.py` no repositório | O modelo do [huggingface/blog](https://github.com/huggingface/blog) | CMS headless com live collections |
-| P5 | Só pt-BR na v1, estrutura pronta para i18n | Reduz escopo | Ativar i18n (T-30) |
+| P5 | Cada post em pt-BR, o idioma principal, na raiz, e em inglês sob `/en/`; a interface nos dois (ADR-08) | Alcance global desde o lançamento; o site ainda não saiu, e as URLs mudam sem custo | Tirar o `/en/` do build e levar `/en/*` ao original por uma Redirect Rule da zona |
 | P6 | pnpm para JS e uv para Python | O uv roda o `data/build.py` dos posts e o `marimo check` | — |
 | P7 | Um autor, bem abaixo de 1.000 posts | Listas inteiras, sem paginação, e busca num arquivo estático | Paginar e indexar de outro jeito |
 
@@ -79,17 +80,19 @@ Medidas em px são CSS; `sm`, `md` e `lg` são os breakpoints do Tailwind (640, 
 
 ### Elementos comuns
 
+- **Idioma:** toda página existe em pt-BR e em inglês (P5, ADR-08), com a mesma forma, e o `<html>` leva `lang="pt-BR"` ou `lang="en"`. O texto da interface citado nesta seção é o do pt-BR; o do inglês fica num dicionário por idioma em `src/i18n/`, na voz em inglês da BRAND §10. Cada RF diz o que muda de estrutura no inglês (rotas, títulos, formato). Um trecho que fica em outro idioma na página leva o `lang` dele (WCAG 3.1.2). Os parâmetros `?tag=` e `?ordem=` são os mesmos nos dois idiomas.
 - **Largura:** o conteúdo fica em 72rem (`max-w-site`); header, footer e laterais alinham a ela.
 - **Links e foco:** o foco visível é um contorno de 2 px em `accent`, afastado 3 px. Link da prosa em `accent`, com sublinhado de 1 px afastado 3 px.
 - **Rótulo de seção:** `/ NOME`, mono 12 px, maiúsculas, letter-spacing 0,1em, tinta, sobre um filete de 1 px em tinta, 8 px abaixo do texto; abaixo de `sm`, 15 px e filete de 2 px. Abre as faixas da home, a `/ LISTAGEM`, o `/ RANKING`, os relacionados e os comentários.
-- **Header:** fundo `surface`, filete `line` embaixo e 0,75rem de respiro. A assinatura (BRAND §3) à esquerda; depois, nesta ordem, `Comece aqui`, `Artigos`, `Protótipos`, o botão de busca (RF-15), com a lupa a 1,5rem do último link, e o controle de tema (RF-17), separado da busca por um filete vertical `line` de 1 × 16 px, decorativo, a 0,75rem do texto da busca e do controle; sem JavaScript, o filete some com a busca e o tema. Links sem ícone, em mono 12 px, maiúsculas, letter-spacing 0,12em, grafite, `accent` no hover e no foco, alvo de 44 px e 1,5rem entre eles; o da página atual fica em tinta, com sublinhado de 2 px e `aria-current="page"`. `Protótipos` só aparece com protótipo publicado. De `md` em diante, uma linha; abaixo, duas, sem menu e sem JavaScript: em cima a assinatura, a busca e o tema; embaixo, depois de um filete `line`, os links, com rolagem horizontal.
-- **Footer:** filete `line` em cima e 1,5rem de respiro. `Pedro Knoll · 2026`, com o ano do build, em mono 12 px, maiúsculas, grafite, à esquerda; `RSS`, `GitHub`, `LinkedIn` e `YouTube` à direita, como os links do header, mas a 1,25rem um do outro. Abaixo de `sm`, empilhados.
+- **Header:** fundo `surface`, filete `line` embaixo e 0,75rem de respiro. A assinatura (BRAND §3) à esquerda; depois, nesta ordem, `Comece aqui`, `Artigos`, `Protótipos`, o botão de busca (RF-15), com a lupa a 1,5rem do último link, o controle de tema (RF-17), separado da busca por um filete vertical `line` de 1 × 16 px, decorativo, a 0,75rem do texto da busca e do controle, e o seletor de idioma, separado do tema por um filete igual; sem JavaScript, o filete entre a busca e o tema some com os dois, e o do idioma fica. Links sem ícone, em mono 12 px, maiúsculas, letter-spacing 0,12em, grafite, `accent` no hover e no foco, alvo de 44 px e 1,5rem entre eles; o da página atual fica em tinta, com sublinhado de 2 px e `aria-current="page"`. `Protótipos` só aparece com protótipo publicado. De `md` em diante, uma linha; abaixo, duas, sem menu e sem JavaScript: em cima a assinatura, a busca, o tema e o idioma; embaixo, depois de um filete `line`, os links, com rolagem horizontal.
+- **Seletor de idioma:** um link para a mesma página no outro idioma, `EN` nas páginas em pt-BR e `PT` nas em inglês, na forma dos links do header (mono 12 px, maiúsculas, letter-spacing 0,12em, grafite, `accent` no hover e no foco, alvo de 44 px). O nome acessível começa pelo texto visível (`EN, English` e `PT, Português`, WCAG 2.5.3), com o `lang` e o `hreflang` do destino. Sem bandeira, sem JavaScript e sem redirecionar pelo idioma do navegador. Na 404, leva à home do outro idioma.
+- **Footer:** filete `line` em cima e 1,5rem de respiro. `Pedro Knoll · 2026`, com o ano do build, em mono 12 px, maiúsculas, grafite, à esquerda; `RSS`, `GitHub`, `LinkedIn` e `YouTube` à direita, como os links do header, mas a 1,25rem um do outro; o `RSS` leva ao feed do idioma da página (RF-10). Abaixo de `sm`, empilhados.
 - **Link com cara de botão:** um `<a>` com fundo tinta, texto papel, mono 14 px, 44 px de altura, 20 px de respiro lateral, cantos retos, sem sombra; sublinhado afastado 3 px só no hover e no foco.
-- **Página 404:** a ilustração da folha arrancada (BRAND §3, decorativa), o h1 `Esta página foi arrancada do caderno.`, o texto `O endereço pode ter mudado, ou esta página ainda não foi escrita. O resto do caderno continua aqui.` e o link com cara de botão `Voltar ao início`, para `/`.
+- **Página 404:** a ilustração da folha arrancada (BRAND §3, decorativa), o h1 `Esta página foi arrancada do caderno.`, o texto `O endereço pode ter mudado, ou esta página ainda não foi escrita. O resto do caderno continua aqui.` e o link com cara de botão `Voltar ao início`, para `/`. A 404 em inglês é o `/en/404.html`, com o botão para `/en/`: a Cloudflare serve o `404.html` mais próximo do caminho pedido (`not_found_handling: "404-page"`).
 - **Item curto** (Recentes da home e Comece aqui): um `article` em grade. De `sm` em diante, três colunas no centro vertical: a data (6,5rem), o título e o tempo; abaixo de `sm`, empilhados. Nos relacionados, só a data e o título, sem o `NOVO` e sem o tempo.
 - **Item completo** (listas inteiras): de `sm` em diante, a data (6,5rem), a miniatura em `/prototipos/` (6rem), o título com a `description` embaixo e uma coluna fixa de 7,5rem com o tempo e, embaixo, os votos, para os votos não mudarem a largura do título; vão de 1,5rem. Abaixo de `sm`: a data com o `NOVO` ao lado, o título, a descrição e uma linha com o tempo, `·` e os votos; em `/prototipos/`, a miniatura à esquerda. O título é h3.
 - **Partes do item:**
-  - Data `21.out.2026` (RF-04), mono 12 px, lápis.
+  - Data `21.out.2026` (`21.oct.2026` em inglês, RF-04), mono 12 px, lápis.
   - `NOVO` no post publicado hoje ou nos 6 dias anteriores, pela data UTC, calculado no navegador num lugar reservado no HTML, sem deslocar a lista; sem JavaScript, sem rótulo. Mono 12 px, maiúsculas, grafite, abaixo da data de `sm` em diante (pendurado, sem mudar o centro do item) e ao lado dela abaixo de `sm`.
   - Título em display, entrelinha 1,2, `text-wrap: balance`: 20 px abaixo de `sm` e 26 px de `sm` em diante.
   - Descrição: a `description`, até 2 linhas, texto 16 px, entrelinha 1,5, grafite.
@@ -115,6 +118,7 @@ Medidas em px são CSS; `sm`, `md` e `lg` são os breakpoints do Tailwind (640, 
   - Título dos itens: 20 px abaixo de `sm` e 26 px de `sm` em diante; em Mais votados e Protótipos, 22 px entre `sm` e `lg` e 20 px de `lg` em diante, com a `description` em 14 px.
 - **Link de cada faixa:** na linha de base do rótulo, à direita, em `accent`: `Todos os N posts →` (`/blog/`), `Todos os N protótipos →` (`/prototipos/`), com o número no HTML, e `Ver ranking →` (`/mais-votados/`), sem número. Com 1 item, `O único post →` e `O único protótipo →`. O nome acessível é o texto sem a seta.
 - A newsletter (RF-24) fica depois das faixas, na largura da coluna da direita, com 4rem de respiro entre as duas.
+- **Em inglês:** a home é `/en/`, com a mesma forma e os posts em inglês; os links das faixas levam a `/en/blog/`, `/en/prototypes/` e `/en/most-voted/`.
 
 ### RF-02 Listas por tipo e páginas de tag
 
@@ -130,6 +134,7 @@ Medidas em px são CSS; `sm`, `md` e `lg` são os breakpoints do Tailwind (640, 
   - O hover e o foco são os do item das listas.
 - **Ordenação** (as listas menos `/mais-votados/`): à direita do rótulo `/ LISTAGEM`, na linha de base dele, o rótulo `Ordenar por` (mono 12 px, tinta; abaixo de `sm`, só para leitor de tela) e um `select` nativo sem caixa, borda, fundo nem seta do sistema: valor em mono `accent`, 12 px de `sm` em diante e 16 px abaixo, uma seta fina em `accent` no CSS, sublinhado no hover e alvo de 44 px. Opções: `Mais recentes` (padrão, a ordem do HTML, sem parâmetro), `Mais antigos` (data crescente) e `Mais votados` (votos do GET `/api/votes`, 0 incluído, empate pela data mais recente; desabilitado até os votos chegarem e com a API falhando), gravadas em `?ordem=antigos|votados`. O filtro e a ordem mantêm o parâmetro um do outro; valor inválido sai da URL. Sem JavaScript, a ordem fica desabilitada e a lista vem por data.
 - Sem JavaScript, a lista inteira e os links de tag funcionam.
+- **Em inglês:** `/en/blog/`, `/en/articles/`, `/en/prototypes/`, `/en/most-voted/` e `/en/tags/<tag>/`, com as mesmas regras de existência e de forma. As tags são as mesmas nos dois idiomas, sem tradução (§6).
 
 ### RF-04 Página do post
 
@@ -141,7 +146,8 @@ Medidas em px são CSS; `sm`, `md` e `lg` são os breakpoints do Tailwind (640, 
   - As tags em etiquetas com contorno `line`, mono 12 px tinta, cantos de 0,25rem, cada uma com link para `/tags/<tag>/`.
   - Um filete de 1 px em tinta fecha o cabeçalho, com 2,5rem até o texto; ele é a sentinela do bloco de voto (RF-23).
   - Sem fólio, nível, rótulo `/ ARTIGO`, tabela de chave e valor nem "Atualizado em": o `updatedDate` vai só para o JSON-LD (`dateModified`) e o `article:modified_time`. Sem JavaScript, o mesmo cabeçalho.
-- **Data:** `21.out.2026`: dia com dois dígitos, mês de uma lista fixa em minúsculas sem ponto, ano com quatro dígitos, sempre em UTC (`formatPubDate`, sem `Intl`); o `datetime` fica em ISO.
+- **Data:** `21.out.2026`: dia com dois dígitos, mês de uma lista fixa em minúsculas sem ponto, ano com quatro dígitos, sempre em UTC (`formatPubDate`, sem `Intl`); o `datetime` fica em ISO. Em inglês, a mesma forma com os meses `jan`…`dec` (`21.oct.2026`).
+- **Em inglês:** `/en/blog/<slug>/`, com o mesmo slug do pt-BR (§6), a mesma forma e o tipo `Article` ou `Prototype`. Os `id` do apêndice e das citações passam a `appendix-a`, `appendix-b`… e `citations`; o `cit-<chave>` não muda.
 - **Texto:** 18 px, entrelinha 1,65, coluna de ~65 caracteres; h2 30 px em display e h3 22 px em texto 600.
 - **Apêndice e citações**, quando o post tem `citations` ou `appendices`: logo depois do `article`, na coluna do texto, uma `section` com nome acessível `Apêndice` (landmark `region` dentro do `main`), sem fundo `sheet`.
   - Cada apêndice: um h2 (`id` `apendice-a`, `apendice-b`…) com nome acessível `Apêndice A · <título>`; o rótulo `/ APÊNDICE A` em mono 12 px grafite sobre o filete de tinta, o título em texto 600 de 20 px e os parágrafos em 15 px, entrelinha 1,6.
@@ -165,18 +171,20 @@ Medidas em px são CSS; `sm`, `md` e `lg` são os breakpoints do Tailwind (640, 
 - O componente `Notebook`, no MDX, leva ao molab pelo caminho do arquivo no repositório e pela ref do build (`main` em produção, o commit do PR no preview): `/wasm` (no navegador) por padrão e, com `gpu`, a prévia estática, de onde o leitor com conta no molab roda no servidor com GPU. Regras na §7.
 - Forma: uma faixa com filete `line` em cima e embaixo e fundo `sheet`, o texto à esquerda e o botão à direita (numa tela estreita, embaixo do texto). Sem `gpu`: `Este caderno roda no navegador. Mude os parâmetros e anote o que acontecer.` e o botão `Abrir no marimo`, fundo tinta e texto papel. Com `gpu`: `Este caderno roda num servidor com GPU. Para rodar, é preciso uma conta no molab; a GPU se escolhe no painel Compute.` e o botão `Abrir com GPU`, com borda tinta. Botões em mono 12,5 px, cantos retos, 44 px de altura, sublinhado no hover e no foco, fora da prosa.
 - O build falha se o arquivo não existir. A página não carrega Pyodide nem o runtime do marimo (RNF-03).
+- **Em inglês:** o caderno fica em pt-BR na v1; a faixa, em inglês, avisa que ele está em português, e o link do molab é o mesmo.
 
 ### RF-09 Figuras e visualizações
 
-Sem `client:*`, a figura sai como SVG no HTML, sem JavaScript; com `client:visible`, vira explorável. Nos dois, o SVG está no HTML desde o build. Regras e forma na §8.
+Sem `client:*`, a figura sai como SVG no HTML, sem JavaScript; com `client:visible`, vira explorável. Nos dois, o SVG está no HTML desde o build. Na página em inglês, o texto da figura está em inglês. Regras e forma na §8.
 
 ### RF-10 RSS e sitemap
 
-`/rss.xml` válido no W3C Validator e `sitemap-index.xml` gerado.
+- `/rss.xml` (pt-BR, `<language>pt-br</language>`) e `/en/rss.xml` (`<language>en</language>`), cada um com os posts do seu idioma, válidos no W3C Validator.
+- `sitemap-index.xml` gerado com as páginas dos dois idiomas, e cada URL com par traz os alternativos (`xhtml:link`) pela opção `i18n` do `@astrojs/sitemap`.
 
 ### RF-11 Rascunhos só no preview
 
-Post com `draft: true` fica fora das páginas, do feed e do sitemap no build de produção (sem `SHOW_DRAFTS=true`).
+Post com `draft: true` fica fora das páginas, do feed e do sitemap no build de produção (sem `SHOW_DRAFTS=true`), nos dois idiomas. O arquivo em inglês segue o `draft` do original e não tem `draft` próprio (§6).
 
 ### RF-12 SEO por página
 
@@ -184,7 +192,8 @@ Post com `draft: true` fica fora das páginas, do feed e do sitemap no build de 
 - Description, canonical, Open Graph e JSON-LD `BlogPosting` no post, com URLs absolutas a partir de `SITE_URL`, validado no Rich Results Test.
 - Todo post tem `og:image`, com `og:image:alt`, largura e altura, e o mesmo URL no `image` do JSON-LD: a capa ou a imagem gerada (RF-16).
 - Toda página tem `twitter:card`: `summary_large_image` com `og:image`, `summary` sem; com imagem, `twitter:image:alt` igual ao `og:image:alt`. Título, descrição e imagem do cartão vêm do `og:`, sem `twitter:` repetido.
-- A 404 não tem canonical nem `og:url` e leva `noindex`, porque a Cloudflare serve `/404` com status 200.
+- A 404 não tem canonical nem `og:url` e leva `noindex`, porque a Cloudflare serve `/404` com status 200; a `/en/404` também.
+- **Idioma:** em inglês, os `<title>` com `Blog`, `Articles`, `Prototypes`, `Most voted`, `Start here`, `Tag: <tag>` e `Page not found`. Toda página com par tem um `link rel="alternate"` para cada idioma (`hreflang` `pt-BR` e `en`) e o `x-default` para o pt-BR; a canonical de cada uma aponta para ela mesma. O `og:locale` é `pt_BR` ou `en_US`, com o outro em `og:locale:alternate`, e o `inLanguage` do JSON-LD é o da página.
 
 ### RF-14 Comece aqui
 
@@ -192,10 +201,12 @@ Post com `draft: true` fica fora das páginas, do feed e do sitemap no build de 
 - Item de post: o item curto, com data, `NOVO`, título (h3) e tempo, sem votos nem descrição. Post não publicado sai da lista sem quebrar o build; lista sem item some.
 - Item externo: a mesma grade e o mesmo hover; no lugar da data, a fonte em mono 12 px lápis (sem fonte, o domínio sem `www.`); no lugar do tempo, `↗` decorativo em lápis. Nome acessível: o título mais "(site externo)". Abre na mesma aba. Link que não é `https:` quebra o build.
 - Sem foto e sem link para o GitHub.
+- **Em inglês:** `/en/start-here/`, com a mesma forma e o texto em `src/pages/en/start-here.astro`; o item de post leva ao post em inglês.
 
 ### RF-15 Busca estática
 
 - O Pagefind (Component UI) indexa só o corpo dos posts, sem backend; o script carrega ao abrir a busca. O `script-src` do site inclui `'wasm-unsafe-eval'` (RNF-07).
+- Um índice por idioma: o Pagefind separa as páginas pelo `<html lang>`, sem `force_language`, e carrega o índice do idioma da página. A busca numa página em inglês só acha posts em inglês, com o diálogo em inglês.
 - O botão fica no header: a lupa de 12 px, alvo de 44 px, nome acessível `Buscar ⌘K` (`Buscar Ctrl K` no Windows e no Linux). Abre o diálogo pelo clique ou por Cmd/Ctrl+K, em todas as páginas. Sem JavaScript, o lugar fica reservado e invisível.
 - Forma do diálogo do Pagefind, sem modal paralelo: campo `type="search"` de 44 px, mono 16 px, borda `line`, cantos de 0,375rem, fundo `surface`, placeholder `Buscar` em grafite. Cada resultado traz título (600) e trecho em texto 16 px grafite, sem data; o termo fica em 600, sublinhado, sem fundo; cartão com borda `line`, fundo transparente e cantos de 0,375rem.
 
@@ -204,6 +215,7 @@ Post com `draft: true` fica fora das páginas, do feed e do sitemap no build de 
 - Com capa, a capa é a imagem, e `/blog/<slug>/og.png` não existe. Sem capa, o build grava `/blog/<slug>/og.png`, PNG 1200×630, com o título como `og:image:alt`.
 - Forma: fundo papel com a grade milimetrada e margem de 72 px. No alto, o tipo (ícone e `ARTIGO` ou `PROTÓTIPO`) em mono 22 px tinta sobre um filete de 2 px em tinta. O título em display 72 px, até 3 linhas, quebradas entre palavras, com reticências no fim da 3ª se passar. No pé, um filete `line`, a assinatura à esquerda e `pedroknoll.com` à direita, em mono 22 px grafite. Só as faces da marca, sem itálico; sem fólio, tema e nível.
 - O gerador é o `sharp`, com as TTF da display e da mono pela Fonts API, em entradas só da OG. Se a display não carregar, o build falha.
+- **Em inglês:** `/en/blog/<slug>/og.png`, com `ARTICLE` ou `PROTOTYPE` e o título em inglês. Com capa, a imagem é a mesma, e o `og:image:alt` é o `coverAlt` em inglês.
 
 ### RF-17 Tema claro e escuro
 
@@ -218,7 +230,8 @@ Até 2 posts com tags em comum, nunca o próprio, pelo número de tags em comum 
 
 - Em todo post, a seção `/ COMENTÁRIOS`, na coluna do texto, depois dos relacionados. A 1,5rem do rótulo, o iframe de `https://giscus.app/pt/widget`, de largura inteira, sem borda, com 12rem de altura reservada até o widget mandar a dele (`resizeHeight`, aceito só da origem `https://giscus.app`).
 - O script do próprio site cria o iframe, sem o `client.js` do giscus, quando a seção chega a 600 px da tela (`IntersectionObserver`); antes disso, nada vai para giscus.app. O script conta no `check:js` (~1,6 KB gzip).
-- A discussão fica no repositório do blog, na categoria `Comentários` (Announcement), pelo mapeamento `specific` com o slug como termo e `strict`; o preview cai na mesma discussão. Sem as reações do post, com a caixa de texto antes dos comentários.
+- A discussão fica no repositório do blog, na categoria `Comentários` (Announcement), pelo mapeamento `specific` com o slug como termo e `strict`; o preview e os dois idiomas caem na mesma discussão. Sem as reações do post, com a caixa de texto antes dos comentários.
+- Nas páginas em inglês, o iframe vem de `https://giscus.app/en/widget`; a CSP não muda.
 - Tema `noborder_light` ou `noborder_dark`, pelo `data-theme`, trocado por `setConfig` quando o leitor troca o tema. As cores são as do giscus, não as da marca.
 - O login é do leitor, por OAuth do GitHub no giscus: a sessão volta na URL como `?giscus=`, o script a grava no `localStorage` (`giscus-session`) e a tira da URL; o `signOut` e os erros de credencial a apagam. Com o foco dentro do iframe, o contorno da marca vem do `data-focused`.
 - O `giscus.json` da raiz limita as origens que embutem as discussões. Sem JavaScript, `Os comentários precisam de JavaScript. Você também pode comentar no GitHub Discussions.`, em texto 16 px grafite, com o link da categoria.
@@ -255,6 +268,7 @@ Bordas em pixel inteiro: o Chrome arredonda 1,5 px.
 - **Campo:** nome acessível `E-mail`, placeholder `Seu melhor e-mail` em `muted`, 44 px, texto 14 px de `sm` em diante e 16 px abaixo, fundo `sheet`, borda `line`, cantos de 0,375rem. **Botão** `Assinar grátis`: 44 px, fundo `ink`, texto `surface`, display 14 px. O foco segue os Elementos comuns, sobre um halo de 6 px em `ink` do card.
 - **Sucesso**, com JavaScript: a mensagem ocupa o card inteiro, que deixa a paleta invertida e fica com borda de 1 px em `success` e fundo `success` a 12% sobre o `surface`. Um círculo de 48 px em `success` com o envelope (`icone-email.svg`, 24 px, `surface`, decorativo); ao lado, `/ NEWSLETTER` em `success` e o h2 `Quase lá, falta pouco!` em display 24 px. Abaixo, em texto 16 px, até 28rem: `Acabamos de enviar um e-mail de confirmação para você.`; a lista numerada `Abra a sua caixa de entrada.`, `Clique em Confirmar inscrição.` e `Aproveite a surpresa que deixamos por lá! 🎁` (números e `Confirmar inscrição` em display; o 🎁 é decorativo); e `(Não achou? Dê uma olhada no spam ou na aba Promoções).` em 14 px `muted`. A mensagem recebe o foco, sem contorno, e o card ganha o nome do título. O card guarda a altura desde o clique: a troca não desloca a página.
 - **Inscrição confirmada:** depois do double opt-in, o Kit leva a `/inscricao-confirmada/`: estática, sem JavaScript, com `noindex`, fora do sitemap e do RSS. O h1 `Inscrição confirmada.`, um parágrafo em 18 px grafite e os links `Comece aqui` e `Artigos` numa lista; o texto mora em `src/pages/inscricao-confirmada.astro`.
+- **Em inglês:** um formulário do Kit por idioma, cada um com a sua lista, a confirmação e a newsletter no idioma dele; os dois ids ficam em `src/site.config.ts`, e a página em inglês posta no formulário em inglês. O formulário em inglês leva a `/en/subscription-confirmed/`, com as regras da `/inscricao-confirmada/`, os links para `/en/start-here/` e `/en/articles/` e o texto em `src/pages/en/subscription-confirmed.astro`.
 
 ### RF-25 Votos anônimos
 
@@ -263,6 +277,7 @@ Bordas em pixel inteiro: o Chrome arredonda 1,5 px.
 - **Escrita:** em `pedroknoll.com`, com `Origin: https://pedroknoll.com` e `Content-Type: application/json`, e no Worker de preview, com a Origin `https://` do próprio host do `workers.dev`, num D1 só dele. No `blog.p-giacometo.workers.dev`, a API só lê. Slug fora do catálogo dos posts publicados não é gravado. POST sem `Content-Length` ou com corpo acima de 1 KB responde 400 sem ler o corpo.
 - **Teto:** 20 votos novos por rede por dia UTC; a rede é o IPv4 inteiro ou o prefixo /48 do IPv6, somados os /64 dele. Cada voto escreve 3 linhas (o voto, o índice da rede e o total do post).
 - **Ranking:** só lista post com pelo menos 1 voto, com empate pela data mais recente; a home mostra o top 10 e `/mais-votados/` a lista inteira. Nas duas, o empate divide a posição, e a seguinte pula (RF-01, RF-02); na home, a posição conta só os 10 mostrados.
+- **Idiomas:** o voto é do post, e não do idioma: votar em `/en/blog/<slug>/` soma no mesmo total de `/blog/<slug>/`, pelo slug, sem mudar o D1 nem o Worker. O ranking em inglês mostra os títulos em inglês.
 
 ### RF-26 Índice do post
 
@@ -283,10 +298,10 @@ Cada RNF tem uma verificação no CI; o que não dá para medir automaticamente 
 | RNF-02 | Performance | JS inicial ≤ 50 KB gzip por página; cada island ≤ 40 KB gzip |
 | RNF-03 | Performance | Nenhuma página carrega Pyodide nem o runtime do marimo |
 | RNF-04 | Acessibilidade | WCAG 2.2 AA |
-| RNF-05 | SEO | HTML semântico, um `h1` por página, URLs estáveis `/blog/[slug]` |
+| RNF-05 | SEO | HTML semântico, um `h1` por página, URLs estáveis `/blog/[slug]` e `/en/blog/[slug]` |
 | RNF-06 | Segurança | Headers de segurança e CSP fechada |
 | RNF-07 | Segurança | `'wasm-unsafe-eval'` em toda rota; no máximo 100 regras no `_headers` |
-| RNF-08 | Build | Build completo < 5 min com 200 posts |
+| RNF-08 | Build | Build completo < 5 min com 200 posts nos dois idiomas |
 | RNF-09 | Confiabilidade | Conteúdo inválido quebra o build |
 | RNF-10 | Custo | US$ 0/mês no plano free |
 | RNF-11 | Privacidade | Sem cookie e sem IP cru |
@@ -296,8 +311,8 @@ Cada RNF tem uma verificação no CI; o que não dá para medir automaticamente 
 
 ### RNF-01 Performance de carregamento
 
-- **Requisito:** LCP < 2,0 s e CLS < 0,05 em 4G simulado, e Performance, Accessibility, Best Practices e SEO ≥ 95, na home e em cada post.
-- **Verificação:** Lighthouse CI (asserções `error`) contra o `dist/` servido localmente (`staticDistDir`), perfil mobile com "Slow 4G" simulado (150 ms de RTT, 1,6 Mbps, CPU 4×), mediana de 5 execuções. O `lighthouserc.cjs` monta a lista de URLs a partir do `dist/`, sem URL escrita à mão. O que se mede depende do diff (§10, Pipeline): num PR só com posts, a home e esses posts; nos outros, a home, todos os posts e, num job à parte, cada fixture do build de teste.
+- **Requisito:** LCP < 2,0 s e CLS < 0,05 em 4G simulado, e Performance, Accessibility, Best Practices e SEO ≥ 95, na home e em cada post, nos dois idiomas.
+- **Verificação:** Lighthouse CI (asserções `error`) contra o `dist/` servido localmente (`staticDistDir`), perfil mobile com "Slow 4G" simulado (150 ms de RTT, 1,6 Mbps, CPU 4×), mediana de 5 execuções. O `lighthouserc.cjs` monta a lista de URLs a partir do `dist/`, sem URL escrita à mão, com as páginas em inglês (`/en/`). O que se mede depende do diff (§10, Pipeline): num PR só com posts, a home e esses posts; nos outros, a home, todos os posts e, num job à parte, cada fixture do build de teste.
 
 ### RNF-02 JavaScript por página
 
@@ -312,11 +327,11 @@ Cada RNF tem uma verificação no CI; o que não dá para medir automaticamente 
 ### RNF-04 Acessibilidade
 
 - **Requisito:** WCAG 2.2 AA. Figuras com `role="img"`, `aria-label` e tabela de dados. Animações respeitam `prefers-reduced-motion`. Lápis não é texto menor que 24 px sobre folha clara (BRAND §4).
-- **Verificação:** axe-core no Playwright, zero violações serious ou critical em cada página do build de teste (home, posts, uma tag, `/comece-aqui/` e `/blog/`), no tema claro e no escuro; E2E com `prefers-reduced-motion: reduce`.
+- **Verificação:** axe-core no Playwright, zero violações serious ou critical em cada página do build de teste (home, posts, uma tag, `/comece-aqui/` e `/blog/`), nos dois idiomas, no tema claro e no escuro; E2E com `prefers-reduced-motion: reduce`.
 
 ### RNF-05 SEO
 
-- **Requisito:** HTML semântico, um `h1` por página, URLs estáveis `/blog/[slug]`.
+- **Requisito:** HTML semântico, um `h1` por página, URLs estáveis `/blog/[slug]` e `/en/blog/[slug]`, com o mesmo slug.
 - **Verificação:** testes de build e Lighthouse SEO ≥ 95.
 
 ### RNF-06 Headers de segurança
@@ -331,13 +346,13 @@ Cada RNF tem uma verificação no CI; o que não dá para medir automaticamente 
 
 ### RNF-08 Tempo de build
 
-- **Requisito:** build completo < 5 min com 200 posts.
+- **Requisito:** build completo < 5 min com 200 posts, cada um nos dois idiomas.
 - **Verificação:** medido no CI.
 
 ### RNF-09 Conteúdo inválido quebra o build
 
-- **Requisito:** o build falha com frontmatter inválido, link interno quebrado, caderno reprovado no `marimo check` ou dado pré-calculado fora do `data.lock`.
-- **Verificação:** Zod, `astro check`, verificador de links, `marimo check` e `pnpm check:data`.
+- **Requisito:** o build falha com frontmatter inválido, link interno quebrado, caderno reprovado no `marimo check`, dado pré-calculado fora do `data.lock` ou tradução inválida: tradução sem original, com extensão diferente da do original ou com `sourceHash` ausente ou mal formado, e post com `draft: false` sem tradução (§6). A tradução desatualizada só avisa.
+- **Verificação:** Zod e o par montado no build, `astro check`, verificador de links, `marimo check` e `pnpm check:data`; a tradução desatualizada, pelo `pnpm check:translations` (§10).
 
 ### RNF-10 Custo zero
 
@@ -361,8 +376,8 @@ Cada RNF tem uma verificação no CI; o que não dá para medir automaticamente 
 
 ### RNF-14 Post autocontido
 
-- **Requisito:** publicar um post não exige mudar arquivo fora da pasta dele em `src/content/posts/`: nem `src/`, nem `tests/`, nem configuração.
-- **Verificação:** testes de funcionalidade só nas fixtures; axe, links, JS por página, figuras (`pnpm check:svg`) e Lighthouse em todo post publicado, com a lista gerada do `dist/`; dados pelo script da pasta do post; um post feito pelas skills de post passa no CI sem outra mudança.
+- **Requisito:** publicar um post não exige mudar arquivo fora da pasta dele em `src/content/posts/`: nem `src/`, nem `tests/`, nem configuração. A tradução mora na mesma pasta, e traduzir é trilha Post.
+- **Verificação:** testes de funcionalidade só nas fixtures; axe, links, JS por página, figuras (`pnpm check:svg`) e Lighthouse em todo post publicado, nos dois idiomas, com a lista gerada do `dist/`; dados pelo script da pasta do post; um post feito pelas skills de post, a de tradução incluída, passa no CI sem outra mudança.
 
 ## 5. Arquitetura e decisões de stack
 
@@ -371,7 +386,7 @@ Build estático: o Astro gera o HTML, a Cloudflare serve os arquivos e, só em `
 ```mermaid
 flowchart LR
   subgraph repo["Repositório"]
-    mdx["posts: index.mdx"]
+    mdx["posts: index.mdx<br/>e index.en.mdx"]
   end
   subgraph ci["GitHub Actions"]
     ab["astro build<br/>gera dist/_headers"]
@@ -399,6 +414,7 @@ flowchart LR
 | ADR-05 | Sem SSR: a API de votos é um Worker comum (`worker/index.ts`) | `@astrojs/cloudflare` | O site segue estático; o adapter mudaria a CSP, o `dist/` e o custo de lugar |
 | ADR-06 | **Pagefind** para a busca | Algolia, Orama | Indexa o `dist/` no pós-build e roda no cliente, sem custo |
 | ADR-07 | **Tailwind CSS v4** com o plugin `typography` | CSS Modules, UnoCSS | Tipografia de artigo pronta |
+| ADR-08 | **i18n do Astro:** `pt-br` na raiz (`defaultLocale`, `routing.prefixDefaultLocale: false`) e `en` sob `/en/`. A tradução de cada post fica na pasta dele (`index.en.md(x)`), feita por uma skill do projeto e revisada pelo autor; o texto da interface, num dicionário por idioma, sem biblioteca | Traduzir só a interface; cada post num idioma só; o blog só em inglês; `/pt/` também com prefixo; subdomínio ou domínio por idioma; uma pasta de posts por idioma; tradução automática no build ou no navegador; Paraglide ou i18next; redirecionar pelo idioma do navegador | Alcance global desde o lançamento, com o pt-BR como idioma principal e as URLs de hoje intactas. A tradução na pasta do post mantém a trilha Post (RNF-14). O roteamento nativo dá o `Astro.currentLocale` e o `getRelativeLocaleUrl` sem dependência nova; o Astro não traduz segmentos de rota, e o mapa `/artigos/` ↔ `/en/articles/` é nosso. Custo: cada página existe duas vezes no build, no Lighthouse e nos testes |
 
 ### Riscos técnicos
 
@@ -408,15 +424,16 @@ flowchart LR
 
 ## 6. Modelo de conteúdo
 
-Uma collection, `posts`, com o schema em `src/content.config.ts`, validado por Zod no build: frontmatter inválido quebra o build (RNF-09). O autor é único e fica em `src/site.config.ts`, com o título, a `SITE_URL` e as URLs do GitHub e do LinkedIn; as tags vêm dos posts.
+Duas collections com o mesmo `id`, em `src/content.config.ts`, validadas por Zod no build: `posts`, o original em pt-BR, e `translations`, o inglês. Frontmatter inválido quebra o build (RNF-09). O autor é único e fica em `src/site.config.ts`, com o título, a `SITE_URL` e as URLs do GitHub e do LinkedIn; as tags vêm dos posts.
 
 ### Convenção de pastas
 
-Cada post é uma pasta, e o slug é o nome dela.
+Cada post é uma pasta, e o slug é o nome dela, o mesmo nos dois idiomas.
 
 ```text
 src/content/posts/2026-10-intro-a-embeddings/
 ├── index.mdx
+├── index.en.mdx   # a tradução, com a extensão do original
 ├── cover.png
 ├── figs/          # uma figura por arquivo (§8)
 ├── data/          # build.py, as saídas e o data.lock; raw/ com as entradas
@@ -438,17 +455,29 @@ coverAlt: "Pontos coloridos agrupados num plano 2D"
 ---
 ```
 
+E o `index.en.mdx` da mesma pasta:
+
+```yaml
+---
+title: "Embeddings in practice: cosine similarity"
+description: "How to compute and visualize similarity between sentences."
+coverAlt: "Colored points clustered on a 2D plane"
+sourceHash: "<SHA-256, em hex, dos bytes do index.mdx de que saiu>"
+---
+```
+
 ### Regras derivadas
 
-- **Acesso:** as páginas leem os posts só por `getPublishedPosts()`, que tira os `draft` quando `SHOW_DRAFTS` não é `true` e ordena por `pubDate` decrescente, com empate pelo `id`.
-- **Slug:** o `id` do loader, o nome da pasta; o caminho tem dois segmentos (`pasta/index.md` ou `pasta/index.mdx`) e a pasta casa com `^[a-z0-9-]+$`, senão o build falha. Nenhuma página recalcula slug. Links internos levam barra final (`/blog/<slug>/`): sem ela, a Cloudflare responde 307.
+- **Acesso:** as páginas leem os posts só por `getPublishedPosts()`, que recebe o idioma, tira os `draft` quando `SHOW_DRAFTS` não é `true` e ordena por `pubDate` decrescente, com empate pelo `id`. Em inglês, devolve o original com os campos e o corpo da tradução, pelo slug.
+- **Slug:** o `id` do loader, o nome da pasta; o caminho tem dois segmentos (`pasta/index.md`, `pasta/index.mdx` ou, na tradução, `pasta/index.en.md` e `pasta/index.en.mdx`) e a pasta casa com `^[a-z0-9-]+$`, senão o build falha.
+- **Tradução:** o arquivo em inglês tem só o que se traduz: `title`, `description`, `coverAlt` (obrigatório quando o original tem `cover`), `appendices` traduzidos e `citations` copiadas do original sem tradução, porque o título de uma obra não se traduz; mais o `sourceHash`, o SHA-256 em hex dos bytes do original de que saiu. `pubDate`, `updatedDate`, `kind`, `tags`, `cover`, `draft` e `canonical` vêm do original, e um deles no arquivo em inglês quebra o build (`z.strictObject`). Também quebram o build: tradução sem original, extensão diferente da do original, `sourceHash` ausente ou fora de 64 caracteres hex e post com `draft: false` sem tradução. Com o `sourceHash` diferente do hash do original, a tradução está desatualizada: o `pnpm check:translations` avisa sem reprovar (§10), e a skill de tradução grava o hash novo ao atualizá-la. Nenhuma página recalcula slug. Links internos levam barra final (`/blog/<slug>/`): sem ela, a Cloudflare responde 307.
 - **Tipo:** `kind` é `article` ou `prototype`; os rótulos (`Artigo`, `Protótipo`) e os slugs (`artigos`, `prototipos`) ficam em `src/lib/kind.ts`, e não no frontmatter.
-- **Tags:** `^[a-z0-9-]+$`, até 6 por post, sem normalização; fora disso, o build falha. Aparecem como links só na página do post.
+- **Tags:** `^[a-z0-9-]+$`, até 6 por post, sem normalização; fora disso, o build falha. São as mesmas nos dois idiomas, sem tradução. Aparecem como links só na página do post.
 - **Caderno:** não tem campo no frontmatter; o componente `Notebook` aponta o arquivo no MDX (§7).
 - **Citações e apêndices:** `citations` e `appendices` no frontmatter, fora do tempo de leitura. `citations` lista tudo o que o post cita; o `type` é `model`, `dataset`, `paper`, `article`, `course` ou `video` (grupos `Modelos`, `Datasets`, `Papers`, `Textos`, `Cursos`, `Vídeos`; `article` vira `Textos` para não colidir com o tipo de post). Duas citações seguidas no texto se escrevem `[@a] [@b]`. A forma e as falhas estão na RF-04.
 - **Tempo de leitura:** um plugin remark grava `minutesRead` = `max(1, ceil(palavras / 200))`. Conta o texto (`text` e `inlineCode`) inclusive em títulos, listas, links, citações e componentes; não conta código em bloco, fórmula, HTML cru, frontmatter, `import`/`export`, expressões e atributos do MDX nem `alt`. Palavra é um trecho entre espaços com pelo menos uma letra ou um dígito.
 - **Código no post:** outro plugin grava `hasCode`, verdadeiro com um bloco de código, com ou sem linguagem, inclusive em citação e lista; não conta código inline nem bloco `math`.
-- **Páginas de lista:** `/tags/<tag>/` lista os posts com a tag na ordem de `getPublishedPosts()`. `/page/<n>/` responde 404, sem `_redirects`, e fica fora do sitemap.
+- **Páginas de lista:** `/tags/<tag>/` (e `/en/tags/<tag>/`) lista os posts com a tag na ordem de `getPublishedPosts()`. `/page/<n>/` responde 404, sem `_redirects`, e fica fora do sitemap.
 
 ## 7. Cadernos marimo
 
@@ -491,6 +520,7 @@ O mesmo componente de `src/components/viz/` sem `client:*` é figura estática e
 - **Island:** no degrau 3, `client:visible`; `client:load` só com justificativa no PR. `Stepper` e `Explorable` só existem como island. Os controles saem `disabled` no HTML e habilitam ao hidratar, sem mudar a altura da figura.
 - **Moldura:** toda figura dentro de um `Figure.astro`, com a legenda numerada, o "Ver dados" e a proporção reservada pelo `viewBox` e por `width` e `height` (a figura só encolhe). Na estática, o `Figure` é dono do `svg` raiz e da grade; no explorável (prop `island`), o `.svelte` é. A `<figcaption>` é o último filho da `<figure>`, e o "Ver dados" vem num `<details>` logo depois dela.
 - **Num post:** cada figura num arquivo `figs/<Nome>.astro`, com o `Figure` e o desenho, e o MDX só o importa e chama (`<Nome number={n} />`). SVG escrito no MDX quebra (o MDX faz de uma linha solta um `<p>`, que fecha o `svg`), e o `pnpm check:svg` reprova. Um desenho que nenhuma primitiva faz pode ser um `.svelte` em `figs/`; o mesmo desenho num segundo post vira primitiva, em tarefa.
+- **Idioma:** o texto da figura (legenda, `title`, `summary`, as colunas do "Ver dados" e os rótulos que não vêm dos dados) fica nos dois idiomas no mesmo `figs/<Nome>.astro`, escolhido pelo idioma da página; um `.svelte` o recebe por props. O desenho e os dados são um só para os dois idiomas. Um rótulo que vem dos dados fica como está, e a skill de tradução o aponta na lista de revisão.
 - **Geometria** em funções puras de `src/lib/viz/`, testadas no Vitest. **Teto** de 1.000 elementos por figura, contando o `svg` e os descendentes, verificado em `tests/e2e/viz.spec.ts`; acima disso, os dados se reduzem no Python.
 - **Passos e movimento:** Anterior e Próximo; animação ligada à rolagem só em CSS, com `@supports` e `prefers-reduced-motion`. Sem GIF. A troca de cor usa `transition-colors`, desligada com `prefers-reduced-motion`.
 - **Acessibilidade:** todo gráfico recebe `title` e `summary` (o `aria-label`) e tem o "Ver dados" com a tabela (RNF-04).
@@ -597,7 +627,7 @@ O `astro preview` e o Lighthouse não aplicam o `_headers`; o `wrangler dev` apl
 ### Pipeline (`.github/workflows/ci.yml`)
 
 1. **Setup:** pnpm, Node LTS e uv, com cache do store do pnpm e do uv.
-2. **Lint e tipos** (job `lint`): `pnpm lint` (UTF-8 sem BOM em `src/`, `pnpm check:data`, ESLint e Prettier) e, em passos próprios, `astro check`, `pnpm check:svelte`, `pnpm check:worker`, `uv run ruff check` e `uv run marimo check --strict` nos cadernos, em que um aviso reprova.
+2. **Lint e tipos** (job `lint`): `pnpm lint` (UTF-8 sem BOM em `src/`, `pnpm check:data`, ESLint e Prettier) e, em passos próprios, `astro check`, `pnpm check:svelte`, `pnpm check:worker`, `uv run ruff check`, `uv run marimo check --strict` nos cadernos, em que um aviso reprova, e `pnpm check:translations`, que compara o `sourceHash` de cada tradução com o SHA-256 do original e, com hash diferente, deixa um `::warning` no arquivo em inglês e sai com 0 (§6).
 3. **Testes unitários:** `pnpm vitest run`, em `tests/unit/`.
 4. **Build:** `pnpm build` sem `SHOW_DRAFTS`, seguido de `scripts/check-no-fixtures.mjs`, que reprova fixture no `dist/`; depois, `SHOW_FIXTURES=true pnpm build --outDir dist-fixtures`, o build de teste.
 5. **Verificações do artefato**, em paralelo ao E2E:
@@ -742,6 +772,36 @@ Funcionalidade: Newsletter [RF-24, RNF-06]
     Quando a página carrega
     Então ela mostra Inscrição confirmada. com noindex, sem canonical e sem script próprio
     E a página não está no sitemap nem no RSS
+
+Funcionalidade: Dois idiomas [P5, RF-12, RNF-09]
+  Cenário: post nos dois idiomas
+    Dado um post com index.mdx e index.en.mdx
+    Quando o build roda
+    Então /blog/<slug>/ tem lang="pt-BR" e /en/blog/<slug>/ tem lang="en"
+    E cada uma tem hreflang pt-BR, en e x-default, com o x-default no pt-BR
+    E o seletor de idioma de cada uma leva à outra
+
+  Cenário: tradução obrigatória
+    Dado um post com draft: false sem index.en.md nem index.en.mdx
+    Quando o build roda
+    Então o build falha citando a pasta
+
+  Cenário: tradução desatualizada
+    Dado um index.en.mdx cujo sourceHash não é o SHA-256 do index.mdx da pasta
+    Quando o pnpm check:translations roda
+    Então ele sai com 0 e deixa um ::warning no arquivo em inglês
+
+Funcionalidade: Busca por idioma [RF-15]
+  Cenário: a busca do /en/ só acha inglês
+    Dado o índice do build de teste
+    Quando o leitor busca em /en/ um termo que está nos dois idiomas de um post
+    Então os resultados levam só a /en/blog/
+
+Funcionalidade: Votos nos dois idiomas [RF-25]
+  Cenário: o voto é do post
+    Dado um post nos dois idiomas
+    Quando o leitor vota em /en/blog/<slug>/
+    Então o total de /blog/<slug>/ sobe junto
 ```
 
 ### Onde cada cenário roda
@@ -757,10 +817,14 @@ Funcionalidade: Newsletter [RF-24, RNF-06]
 | Índice do post | `fixture-mdx` (4 h2) e `fixture-sem-titulos` (sem índice) | `tests/e2e/` |
 | Comentários | `fixture-mdx`, com o widget num stub (`tests/e2e/giscus.ts`) | `tests/e2e/comments.spec.ts`; a URL e a sessão em `tests/unit/giscus.test.ts` |
 | Voto e compartilhar (RF-23) | `fixture-mdx` e `fixture-sem-titulos` (post curto) | `tests/e2e/post-actions.spec.ts` |
+| Post nos dois idiomas | `fixture-mdx` e o `index.en.mdx` dela | E2E, escrito na T-189 (`lang` e seletor) e na T-190 (`hreflang`) |
+| Tradução obrigatória e desatualizada | — | Vitest: a obrigatória na T-195, a desatualizada na T-186 |
+| Busca por idioma | `fixture-mdx` e o `index.en.mdx` dela | API, sob a CSP efetiva, escrito na T-191 |
+| Votos nos dois idiomas | `fixture-mdx` | API, escrito na T-192 |
 
 ### Fixtures
 
-Pastas `src/content/posts/fixture-<nome>/`, que só o build de teste carrega (`SHOW_FIXTURES=true`): sem a variável, o glob do loader nem as lê, e `scripts/check-no-fixtures.mjs` reprova fixture no `dist/` de produção. Com ela, a fixture é um post publicado como os outros. Pasta de post real nunca começa com `fixture-`.
+Pastas `src/content/posts/fixture-<nome>/`, que só o build de teste carrega (`SHOW_FIXTURES=true`): sem a variável, o glob do loader nem as lê, e `scripts/check-no-fixtures.mjs` reprova fixture no `dist/` de produção. Com ela, a fixture é um post publicado como os outros, e, como eles, nos dois idiomas: a `fixture-md` e a `fixture-mdx` ganham o inglês na T-186, e as outras na T-195. Pasta de post real nunca começa com `fixture-`.
 
 | Fixture | Tipo | Cobre |
 | --- | --- | --- |
@@ -788,6 +852,10 @@ Teste de funcionalidade roda na fixture, nunca num post publicado: editar ou apa
 - [Content Loader API](https://docs.astro.build/en/reference/content-loader-reference/): opções do `glob()`, incluindo `generateId`
 - [astro/zod](https://docs.astro.build/en/reference/modules/astro-zod/): re-export do Zod 4
 - [Syntax Highlighting](https://docs.astro.build/en/guides/syntax-highlighting/): `markdown.shikiConfig` com `themes`
+- [Internationalization (i18n) Routing](https://docs.astro.build/en/guides/internationalization/) e [astro:i18n](https://docs.astro.build/en/reference/modules/astro-i18n/): `routing.prefixDefaultLocale: false`, `Astro.currentLocale`, `getRelativeLocaleUrl`; o Astro não traduz segmentos de rota
+- [@astrojs/sitemap](https://docs.astro.build/en/guides/integrations-guide/sitemap/): a opção `i18n`, com os `xhtml:link` alternativos
+- [Pagefind: Multilingual search](https://pagefind.app/docs/multilingual/): um índice por `<html lang>`, sem configuração
+- [Cloudflare Workers: Static Site Generation](https://developers.cloudflare.com/workers/static-assets/routing/static-site-generation/): com `404-page`, o `404.html` mais próximo do caminho
 - [Zod 4: migration guide](https://zod.dev/v4/changelog): `z.url()`, parâmetro `error`, `z.strictObject()`
 - [Deploy your Astro Site to Cloudflare](https://docs.astro.build/en/guides/deploy/cloudflare): Workers recomendado, `wrangler.jsonc`
 - [Cloudflare Workers: Headers](https://developers.cloudflare.com/workers/static-assets/headers/): `_headers`, união por vírgula, detach com `!`
