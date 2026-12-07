@@ -5,7 +5,7 @@ export const OG_COLORS = {
   surface: "#FAF9F5",
   ink: "#2A2118",
   muted: "#5E5345",
-  accent: "#1F4B7A",
+  brand: "#C2571C",
   line: "rgba(60,40,20,0.16)",
   grid: "rgba(42,33,24,0.03)",
   gridStrong: "rgba(42,33,24,0.065)",

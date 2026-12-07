@@ -2,6 +2,6 @@
   <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="3"/>
   <path d="M37 22V78M37 50L67 22M37 50L67 78" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
   <g fill="currentColor"><circle cx="37" cy="22" r="4.5"/><circle cx="37" cy="78" r="4.5"/><circle cx="67" cy="22" r="4.5"/><circle cx="67" cy="78" r="4.5"/></g>
-  <circle class="text-accent" cx="37" cy="50" r="8" fill="currentColor"/>
+  <circle class="text-brand" cx="37" cy="50" r="8" fill="currentColor"/>
   <circle class="text-surface" cx="37" cy="50" r="8" fill="none" stroke="currentColor" stroke-width="3"/>
 </svg>

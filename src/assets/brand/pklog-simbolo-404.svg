@@ -44,7 +44,7 @@
     <g class="text-surface" fill="currentColor">
       <circle cx="37" cy="50" r="9.5"/>
     </g>
-    <g class="text-accent" fill="currentColor">
+    <g class="text-brand" fill="currentColor">
       <circle cx="37" cy="50" r="8"/>
     </g>
     <g class="text-ink" fill="currentColor">
