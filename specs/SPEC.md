@@ -135,7 +135,7 @@ Medidas em px são CSS; `sm`, `md` e `lg` são os breakpoints do Tailwind (640, 
   - Numa linha: a foto do autor (28 px, redonda, contorno `line`, decorativa, com largura e altura no HTML, sem deslocar o cabeçalho ao carregar), `Pedro Knoll` em texto tinta e, em mono 14 px grafite, a data, o relógio e `N minutos` (`1 minuto`; "de leitura" só para leitor de tela e no `title`) e o tipo, `Artigo` ou `Protótipo`; os `·` são decorativos. Abaixo de `sm`, duas linhas: a foto e o nome; embaixo, a partir da borda da foto, a data, os minutos e o tipo, sem o `·` antes da data.
   - As tags em etiquetas com contorno `line`, mono 12 px tinta, cantos de 0,25rem, cada uma com link para `/tags/<tag>/`.
   - Um filete de 1 px em tinta fecha o cabeçalho, com 2,5rem até o texto; ele é a sentinela do bloco de voto (RF-23).
-  - Sem fólio, nível, rótulo `/ ARTIGO`, tabela de chave e valor nem "Atualizado em": o `updatedDate` vai só para o JSON-LD (`dateModified`) e o `og:updated_time`. Sem JavaScript, o mesmo cabeçalho.
+  - Sem fólio, nível, rótulo `/ ARTIGO`, tabela de chave e valor nem "Atualizado em": o `updatedDate` vai só para o JSON-LD (`dateModified`) e o `article:modified_time`. Sem JavaScript, o mesmo cabeçalho.
 - **Data:** `21.out.2026`: dia com dois dígitos, mês de uma lista fixa em minúsculas sem ponto, ano com quatro dígitos, sempre em UTC (`formatPubDate`, sem `Intl`); o `datetime` fica em ISO.
 - **Texto:** 18 px, entrelinha 1,65, coluna de ~65 caracteres; h2 30 px em display e h3 22 px em texto 600.
 - **Apêndice e citações**, quando o post tem `citations` ou `appendices`: logo depois do `article`, na coluna do texto, uma `section` com nome acessível `Apêndice` (landmark `region` dentro do `main`), sem fundo `sheet`.
