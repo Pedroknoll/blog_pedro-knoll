@@ -36,6 +36,18 @@ export async function publishedPosts(page: Page): Promise<PublishedPost[]> {
   return posts;
 }
 
+// Cada página de tipo só existe com post publicado do tipo (SPEC §3): a
+// primeira que responde 200, na ordem do menu.
+const typePaths = ["/artigos/", "/prototipos/"] as const;
+
+export async function firstTypePage(page: Page): Promise<string> {
+  for (const path of typePaths) {
+    const response = await page.goto(path);
+    if (response?.status() === 200) return path;
+  }
+  throw new Error("nenhuma página de tipo responde 200");
+}
+
 export async function pagesForTheme(page: Page): Promise<string[]> {
   const posts = await publishedPosts(page);
 
