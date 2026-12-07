@@ -75,14 +75,19 @@ test.describe("posts relacionados [RF-18]", () => {
     }
   });
 
-  test("o rótulo em tinta sobre filete de 1 px em tinta", async ({ page }) => {
-    for (const width of WIDTHS) {
+  test("o rótulo em tinta sobre filete em tinta, maior abaixo de sm", async ({
+    page,
+  }) => {
+    for (const [width, size, rule] of [
+      [360, "15px", "2px"],
+      [1280, "12px", "1px"],
+    ] as const) {
       await test.step(`${width}px`, async () => {
         await openPost(page, width);
         const label = related(page).getByRole("heading", { level: 2 });
-        await expect(label).toHaveCSS("font-size", "12px");
+        await expect(label).toHaveCSS("font-size", size);
         await expect(label).toHaveCSS("text-transform", "uppercase");
-        await expect(label).toHaveCSS("border-bottom-width", "1px");
+        await expect(label).toHaveCSS("border-bottom-width", rule);
         await expect(label).toHaveCSS("padding-bottom", "8px");
         const color = await label.evaluate(
           (element) => getComputedStyle(element).color,

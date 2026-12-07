@@ -17,9 +17,17 @@ export const homeMetaClass =
 export const recentGridClass =
   "grid gap-y-2 py-5 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-8 sm:gap-y-0 sm:py-8";
 
-// Rótulo de seção do post (`/ COMENTÁRIOS`, `/ POSTS RELACIONADOS`, os do
-// apêndice): mono 12 px maiúsculo sobre um filete de 1 px em tinta. A cor do
-// texto fica com quem usa: tinta nos relacionados e nos comentários, grafite
-// no apêndice (SPEC RF-04, RF-18 e RF-19).
-export const postLabelClass =
-  "border-b border-ink pb-2 font-mono text-xs font-normal uppercase tracking-widest";
+// Rótulos do post: mono maiúsculo sobre um filete em tinta. A cor do texto
+// fica com quem usa: tinta nos relacionados e nos comentários, grafite no
+// apêndice.
+const postLabelBase =
+  "border-ink pb-2 font-mono font-normal uppercase tracking-widest";
+
+// Rótulo de seção (`/ POSTS RELACIONADOS`, `/ COMENTÁRIOS`): 12 px sobre filete
+// de 1 px; abaixo de `sm`, 15 px e filete de 2 px, como o `SectionHeader` da
+// home e da `/ LISTAGEM` (SPEC §3, RF-18 e RF-19).
+export const sectionLabelClass = `${postLabelBase} border-b-2 text-[15px] sm:border-b sm:text-xs`;
+
+// Rótulo do apêndice (`/ APÊNDICE A`, `/ CITAÇÕES`): 12 px sobre filete de
+// 1 px em toda largura; fora da lista dos rótulos de seção (SPEC RF-04).
+export const appendixLabelClass = `${postLabelBase} border-b text-xs`;
