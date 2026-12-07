@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { homeGreeting, homeIntro } from "./site-literals";
-import { open } from "./page-helpers";
+import { box, open, tokenColor } from "./page-helpers";
 
 const h1Sizes = {
   1280: 36,
@@ -414,6 +414,42 @@ test.describe("saudação [RF-01, RNF-04]", () => {
         expect
           .soft(measured.h1Height, where)
           .toBeLessThan(measured.lineHeight * 2.5);
+      });
+    }
+  });
+
+  test("G11 filete entre os links do autor", async ({ page }) => {
+    for (const width of [1280, 360] as const) {
+      await test.step(String(width), async () => {
+        await open(page, "/", width);
+        const list = page.getByRole("list", {
+          name: "Links do autor",
+          exact: true,
+        });
+        await expect(list.getByRole("listitem")).toHaveCount(3);
+        const links = list.getByRole("link");
+        await expect(links).toHaveCount(3);
+        const rules = list.locator("[data-greeting-divider]");
+        await expect(rules).toHaveCount(2);
+        const line = await tokenColor(page, "--color-line");
+        for (const index of [0, 1]) {
+          const rule = rules.nth(index);
+          await expect(rule).toHaveAttribute("aria-hidden", "true");
+          const color = await rule.evaluate(
+            (node) => getComputedStyle(node).backgroundColor,
+          );
+          expect(color).toBe(line);
+          const ruleBox = await box(rule);
+          expect(ruleBox.width).toBeCloseTo(1, 0);
+          expect(ruleBox.height).toBeCloseTo(16, 0);
+          const before = await box(links.nth(index));
+          const after = await box(links.nth(index + 1));
+          expect(ruleBox.x - (before.x + before.width)).toBeCloseTo(12, 0);
+          expect(after.x - (ruleBox.x + ruleBox.width)).toBeCloseTo(12, 0);
+          const ruleCenter = ruleBox.y + ruleBox.height / 2;
+          const linkCenter = after.y + after.height / 2;
+          expect(Math.abs(ruleCenter - linkCenter)).toBeLessThan(1);
+        }
       });
     }
   });
