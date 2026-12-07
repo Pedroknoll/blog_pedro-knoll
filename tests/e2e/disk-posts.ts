@@ -5,9 +5,17 @@ export type DiskPost = {
   slug: string;
   kind: "article" | "prototype";
   date: string;
+  description: string;
   tags: string[];
   draft: boolean;
 };
+
+// A description numa linha, entre aspas duplas, como nos posts do disco.
+function readDescription(frontmatter: string, slug: string): string {
+  const value = /^description:\s*"(.*)"\s*$/m.exec(frontmatter)?.[1];
+  if (value === undefined) throw new Error(`${slug}: description ausente`);
+  return value.replace(/\\"/g, '"');
+}
 
 function readTags(frontmatter: string, slug: string): string[] {
   const line = /^tags:\s*\[([^\]]*)\]\s*$/m.exec(frontmatter)?.[1];
@@ -46,6 +54,7 @@ export function diskPosts({ includeDrafts = false } = {}): DiskPost[] {
       slug: entry.name,
       kind,
       date,
+      description: readDescription(frontmatter, entry.name),
       tags: readTags(frontmatter, entry.name),
       draft,
     });

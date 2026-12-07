@@ -189,10 +189,18 @@ test.describe("home [RF-01]", () => {
     await expect(recent.locator("[data-vote-value]")).toHaveCount(0);
     await expect(recent.locator("img")).toHaveCount(0);
 
+    // Os 5 protótipos mais recentes do disco, e não só a fixture (RNF-14).
+    const newest = diskPosts()
+      .filter((post) => post.kind === "prototype")
+      .slice(0, 5);
     const prototypes = band(page, PROTO);
     const prototypeLinks = prototypes.locator("h3 a");
-    await expect(prototypeLinks).toHaveCount(1);
-    await expect(prototypeLinks).toHaveAttribute("href", fixtureMd.href);
+    await expect(prototypeLinks).toHaveCount(newest.length);
+    expect(
+      await prototypeLinks.evaluateAll((nodes) =>
+        nodes.map((anchor) => anchor.getAttribute("href")),
+      ),
+    ).toEqual(newest.map((post) => `/blog/${post.slug}/`));
     await expect(prototypes.locator("time")).toHaveCount(0);
     await expect(prototypes.locator("[data-reading]")).toHaveCount(0);
     await expect(prototypes.locator("[data-vote-value]")).toHaveCount(0);
@@ -204,6 +212,9 @@ test.describe("home [RF-01]", () => {
         await page.setViewportSize({ width, height: 800 });
         await page.goto("/");
         const item = band(page, PROTO).locator("article").first();
+        const [newest] = diskPosts().filter(
+          (post) => post.kind === "prototype",
+        );
         const thumb = item.locator("img");
         await expect(thumb).toHaveCount(1);
         await expect(thumb).toHaveAttribute("alt", "");
@@ -222,7 +233,7 @@ test.describe("home [RF-01]", () => {
         ).toBeGreaterThan(0);
 
         const description = item.locator("[data-description]");
-        await expect(description).toHaveText(fixtureMd.description);
+        await expect(description).toHaveText(newest?.description ?? "");
         await expect(description).toHaveCSS("-webkit-line-clamp", "2");
         const lines = await description.evaluate((node) => {
           const style = getComputedStyle(node);
