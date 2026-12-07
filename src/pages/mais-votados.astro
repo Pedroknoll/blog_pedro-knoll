@@ -22,7 +22,11 @@ const heading = "Mais votados";
   ogTitle={heading}
   ogType="website"
 >
-  <ListPage heading={heading} icon="fire">
+  <ListPage
+    heading={heading}
+    icon="fire"
+    intro="Por votos dos leitores. Empate vai para o mais recente."
+  >
     <TagFilter
       slot="aside"
       tags={collectTags(posts)}
@@ -30,10 +34,7 @@ const heading = "Mais votados";
       noun={{ one: "post", many: "posts" }}
       pending
     />
-    <ListSection
-      label="/ RANKING"
-      note="Por votos dos leitores. Empate vai para o post mais recente."
-    >
+    <ListSection label="/ RANKING">
       <TopVoted
         catalogJson={catalogJson}
         headingLevel={3}

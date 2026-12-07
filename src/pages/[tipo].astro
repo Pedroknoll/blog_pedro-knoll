@@ -7,6 +7,7 @@ import TagFilter from "~/components/ui/TagFilter.astro";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import { getPublishedPosts } from "~/lib/getPublishedPosts";
 import {
+  KIND_INTROS,
   KIND_NOUNS,
   KIND_PLURALS,
   KIND_SLUGS,
@@ -43,7 +44,7 @@ const noun = KIND_NOUNS[kind];
   ogTitle={heading}
   ogType="website"
 >
-  <ListPage heading={heading} icon={kind}>
+  <ListPage heading={heading} icon={kind} intro={KIND_INTROS[kind]}>
     <TagFilter
       slot="aside"
       tags={collectTags(posts)}

@@ -7,7 +7,9 @@ import PrototypeIcon from "~/assets/brand/icones/icone-prototipo.svg";
 // lateral sticky com o h1, a contagem e o filtro, na grade da home (15rem e
 // 6rem de vão, `max-w-site`); abaixo de `lg`, a lateral fica em cima da lista.
 // O ícone fica acima do texto do h1, para um título longo não quebrar ao
-// lado dele na lateral de 15rem (T-176).
+// lado dele na lateral de 15rem (T-176). O h1 das listas fica em 40 px de
+// `sm` em diante, menor que o das outras páginas, para `Mais votados` caber
+// numa linha nessa lateral.
 
 interface Props {
   heading: string;
@@ -15,9 +17,11 @@ interface Props {
   // Contagem estática, para a lista sem filtro (/tags/<tag>/). Com filtro, a
   // contagem é do TagFilter, no slot `aside`.
   count?: string;
+  // A linha que apresenta a página, entre o h1 e a contagem (T-176).
+  intro?: string;
 }
 
-const { heading, icon, count } = Astro.props;
+const { heading, icon, count, intro } = Astro.props;
 const icons = {
   article: ArticleIcon,
   prototype: PrototypeIcon,
@@ -25,7 +29,7 @@ const icons = {
 };
 const Icon = icon ? icons[icon] : undefined;
 const headingClass =
-  "font-display text-4xl font-semibold leading-tight text-balance text-ink sm:text-[2.75rem]";
+  "font-display text-4xl font-semibold leading-tight text-balance text-ink sm:text-[2.5rem]";
 ---
 
 <div class="mx-auto w-full max-w-site px-4 pt-10 pb-10 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-24 lg:pt-14">
@@ -41,6 +45,14 @@ const headingClass =
       )}
       {heading}
     </h1>
+    {intro && (
+      <p
+        data-list-intro
+        class="mt-3 mb-1 font-sans text-base leading-[1.5] text-muted"
+      >
+        {intro}
+      </p>
+    )}
     {count !== undefined && (
       <p
         class="mt-3 font-mono text-xs leading-4 tracking-[0.12em] text-pencil uppercase"

@@ -59,7 +59,8 @@ test.describe("escala tipográfica [RNF-01]", () => {
     const post = fixtureMd.href;
     const cases = [
       { width: 1280, path: post, size: "56px" },
-      { width: 1280, path: tag, size: "44px" },
+      // O h1 das listas é menor de sm em diante (RF-02, T-176).
+      { width: 1280, path: tag, size: "40px" },
       { width: 1280, path: missing, size: "44px" },
       { width: 800, path: post, size: "44px" },
       { width: 360, path: post, size: "36px", floor: 28 },

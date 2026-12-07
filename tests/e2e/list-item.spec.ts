@@ -514,18 +514,14 @@ test.describe("/mais-votados/ [RF-02, RF-25]", () => {
     await page.clock.setFixedTime(new Date("2000-01-05T12:00:00Z"));
   });
 
-  test("/ RANKING, a linha da ordem e a posição com empate", async ({
-    page,
-  }) => {
+  test("/ RANKING e a posição com empate", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page, "/mais-votados/");
     const items = page.locator("[data-ranking] article");
     await expect(items).toHaveCount(4);
     const section = page.locator("[data-list-section]");
+    // A frase da ordem fica na lateral (lists.spec).
     await expect(section.locator("h2")).toHaveText("/ RANKING");
-    await expect(section).toContainText(
-      "Por votos dos leitores. Empate vai para o post mais recente.",
-    );
     await expect(items.locator("[data-rank-position]")).toHaveText([
       "1",
       "2",

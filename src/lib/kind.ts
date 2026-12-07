@@ -14,6 +14,12 @@ export const KIND_PLURALS: Record<Kind, string> = {
   prototype: "Protótipos",
 };
 
+// A linha que apresenta a página da lista, abaixo do h1 (RF-02).
+export const KIND_INTROS: Record<Kind, string> = {
+  article: "Ideias explicadas do problema ao resultado.",
+  prototype: "Coisas construídas e funcionando, e onde quebram.",
+};
+
 export type Noun = { one: string; many: string };
 
 export const KIND_NOUNS: Record<Kind, Noun> = {

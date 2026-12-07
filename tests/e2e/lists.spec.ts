@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
 import { homeGreeting } from "./site-literals";
-import { expectIconAboveHeading, hrefOf, open } from "./page-helpers";
+import { fixtureTag } from "./fixtures";
+import { box, expectIconAboveHeading, hrefOf, open } from "./page-helpers";
 
 async function listedHrefs(page: Page) {
   return page
@@ -76,3 +77,57 @@ test("listas inteiras [RF-01, RF-02]", async ({ page }) => {
 
 // O hover, o foco e o movimento reduzido do item estão no list-item.spec.ts
 // (T-131): sem a queda para 0,35.
+
+// A lateral das listas com ícone (T-176, RF-02): a linha que apresenta a
+// página fica entre o h1 e a contagem; /blog/ e as tags não têm. O h1 das
+// listas é 36 px abaixo de sm e 40 px de sm em diante, e "Mais votados" cabe
+// numa linha na lateral de 15rem.
+const intros: [string, string | null][] = [
+  ["/artigos/", "Ideias explicadas do problema ao resultado."],
+  ["/prototipos/", "Coisas construídas e funcionando, e onde quebram."],
+  ["/mais-votados/", "Por votos dos leitores. Empate vai para o mais recente."],
+  ["/blog/", null],
+  [`/tags/${fixtureTag}/`, null],
+];
+
+test("a linha de apresentação e o h1 da lateral [RF-02]", async ({ page }) => {
+  for (const [width, size] of [
+    [360, "36px"],
+    [1280, "40px"],
+  ] as const) {
+    for (const [listPath, intro] of intros) {
+      await test.step(`${listPath} ${width}px`, async () => {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, listPath);
+        const h1 = page.getByRole("heading", { level: 1 });
+        await expect(h1).toHaveCSS("font-size", size);
+        const line = page.locator("[data-list-intro]");
+        if (intro === null) {
+          await expect(line).toHaveCount(0);
+          return;
+        }
+        await expect(line).toHaveText(intro);
+        const [title, text, count] = await Promise.all([
+          box(h1),
+          box(line),
+          box(page.locator("[data-count]")),
+        ]);
+        expect(text.y).toBeGreaterThanOrEqual(title.y + title.height);
+        expect(count.y).toBeGreaterThanOrEqual(text.y + text.height);
+      });
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "/mais-votados/");
+  const lines = await page.getByRole("heading", { level: 1 }).evaluate((h1) => {
+    const range = document.createRange();
+    range.selectNodeContents(h1);
+    const svg = h1.querySelector("svg");
+    if (svg) range.setStartAfter(svg);
+    const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
+    return new Set(rects.map((rect) => Math.round(rect.top))).size;
+  });
+  expect(lines).toBe(1);
+  // A frase do empate fica só na lateral (T-176).
+  await expect(page.locator("[data-list-section]")).not.toContainText("Empate");
+});
