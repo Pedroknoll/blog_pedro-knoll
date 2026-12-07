@@ -1,8 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
 import { fixtureMd, fixtureSemTitulos } from "./fixtures";
-import { fulfillVotes, WIDTHS } from "./page-helpers";
+import { fulfillVotes, nextFrames, WIDTHS } from "./page-helpers";
 
 const PIXELS_TO_SIGNIFICANCE = 3;
 
@@ -17,17 +17,6 @@ const votes: Record<string, number> = Object.fromEntries(
         : 1,
   ]),
 );
-
-async function settle(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => resolve());
-        });
-      }),
-  );
-}
 
 test.describe("mais votados [RF-01, RF-02]", () => {
   test("h1 com o fogo", async ({ page }) => {
@@ -46,43 +35,20 @@ test.describe("mais votados [RF-01, RF-02]", () => {
     await expect(icon).toHaveCSS("height", "24px");
   });
 
-  test("lista inteira com voto e nenhum voto", async ({ page }) => {
+  // A ordem, o valor e o plural do item estão no list-item.spec; aqui, que a
+  // lista traz todo post votado, sem teto, e nenhum sem voto.
+  test("lista inteira, só com os posts votados", async ({ page }) => {
     await page.route("**/api/votes", async (route) => {
       await route.fulfill(fulfillVotes({ votes }));
     });
     await page.goto("/mais-votados/");
     const items = page.locator("[data-ranking] article");
     await expect(items).toHaveCount(Object.keys(votes).length);
-    await expect(items.locator("h3 a").first()).toHaveAttribute(
-      "href",
-      fixtureMd.href,
-    );
     const count = await items.count();
     for (let index = 0; index < count; index += 1) {
       const value = items.nth(index).locator("[data-vote-value]");
       await expect(value).toHaveText(/^[1-9]\d*$/);
     }
-    await expect(items.nth(0).locator("[data-vote-value]")).toHaveText("4");
-    await expect(items.nth(0).locator("[data-vote-word]")).toHaveText("votos");
-    await expect(items.nth(0).locator("[data-reading]")).toContainText(
-      /\d+ minutos?/,
-    );
-    const words = await items
-      .filter({
-        has: page.locator("[data-vote-value]", { hasText: /^1$/ }),
-      })
-      .locator("[data-vote-word]")
-      .allTextContents();
-    expect(words.length).toBeGreaterThan(0);
-    expect(words.every((word) => word === "voto")).toBe(true);
-
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    await page.route("**/api/votes", async (route) => {
-      await route.fulfill(fulfillVotes({ votes: {} }));
-    });
-    await page.goto("/mais-votados/");
-    await expect(page.locator("main")).toContainText("Nenhum voto ainda.");
-    await expect(page.locator("[data-ranking] article")).toHaveCount(0);
   });
 
   test("o GET no topo não move o h1", async ({ page }) => {
@@ -111,7 +77,7 @@ test.describe("mais votados [RF-01, RF-02]", () => {
         open = true;
         release();
         await expect(page.locator("[data-ranking] article")).not.toHaveCount(0);
-        await settle(page);
+        await nextFrames(page);
         const after = await h1.evaluate(
           (element) => element.getBoundingClientRect().top,
         );
@@ -141,7 +107,7 @@ test.describe("mais votados [RF-01, RF-02]", () => {
     open = true;
     release();
     await expect(page.locator("[data-ranking] article")).not.toHaveCount(0);
-    await settle(page);
+    await nextFrames(page);
     const after = await footer.evaluate(
       (element) => element.getBoundingClientRect().top,
     );
@@ -158,6 +124,8 @@ test.describe("mais votados sem JavaScript [RF-01]", () => {
     await expect(page.locator("main")).toContainText(
       "O ranking precisa de JavaScript.",
     );
+    await expect(page.getByLabel("Filtrar por")).toBeDisabled();
+    await expect(page.locator('a[href^="/tags/"]')).toHaveCount(0);
     await expect(page.locator("[data-ranking] article")).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText("Nenhum voto ainda.");
   });

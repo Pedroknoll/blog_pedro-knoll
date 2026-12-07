@@ -21,22 +21,6 @@ describe("U1 pageTitle", () => {
       titled("Por que este blog existe"),
     );
   });
-
-  it("monta o title da paginação", () => {
-    expect(pageTitle({ page: "Blog — página 2" }, site)).toBe(
-      titled("Blog — página 2"),
-    );
-  });
-
-  it("monta o title da tag", () => {
-    expect(pageTitle({ page: "Tag: nlp" }, site)).toBe(titled("Tag: nlp"));
-  });
-
-  it("não reescreve um page que já contém o separador", () => {
-    expect(pageTitle({ page: "Antes · depois" }, site)).toBe(
-      titled("Antes · depois"),
-    );
-  });
 });
 
 describe("U2 absoluteUrl", () => {

@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 // Helpers de página dos specs E2E. Helper que mais de um spec usa entra aqui,
 // e não numa cópia dentro do spec.
@@ -113,4 +114,126 @@ export function dateLabel(datetime: string): string {
   const month = match ? MONTHS[Number(match[2]) - 1] : undefined;
   if (!match || !month) throw new Error(`data inválida: ${datetime}`);
   return `${match[3]}.${month}.${match[1]}`;
+}
+
+// Põe a página no tema escuro sem passar pelo controle (o claro é o padrão).
+export async function applyTheme(
+  page: Page,
+  theme: "light" | "dark",
+): Promise<void> {
+  if (theme === "light") return;
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+  });
+}
+
+// O axe na página como está, sem violação serious nem critical (RNF-04).
+export async function expectNoSeriousAxe(
+  page: Page,
+  include?: string,
+): Promise<void> {
+  const builder = new AxeBuilder({ page });
+  if (include) builder.include(include);
+  const results = await builder.analyze();
+  const blocking = results.violations.filter(
+    (violation) =>
+      violation.impact === "serious" || violation.impact === "critical",
+  );
+  expect(blocking.map((violation) => violation.id)).toEqual([]);
+}
+
+// A caixa do elemento, que tem de existir.
+export async function box(locator: Locator) {
+  const value = await locator.boundingBox();
+  expect(value).not.toBeNull();
+  if (!value) throw new Error("sem caixa");
+  return value;
+}
+
+// O svg da figura guarda a proporção do viewBox (RF-09).
+export async function expectAspect(img: Locator): Promise<void> {
+  const ratio = await img.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const parts = (element.getAttribute("viewBox") ?? "")
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
+    const vbWidth = parts[2] ?? 0;
+    const vbHeight = parts[3] ?? 0;
+    return Math.abs(rect.height - (rect.width * vbHeight) / vbWidth);
+  });
+  expect(ratio).toBeLessThanOrEqual(1);
+}
+
+// Cada rótulo da figura com pelo menos 10 px na tela, já com a escala do svg
+// (RF-09, RNF-02).
+export async function expectLabelScale(img: Locator): Promise<void> {
+  const scales = await img.locator("css=text").evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const size = Number.parseFloat(getComputedStyle(node).fontSize);
+      const matrix = (node as SVGGraphicsElement).getScreenCTM();
+      return size * Math.hypot(matrix?.a ?? 0, matrix?.b ?? 0);
+    }),
+  );
+  expect(scales.length).toBeGreaterThan(0);
+  for (const scale of scales) expect(scale).toBeGreaterThanOrEqual(10);
+}
+
+export type Channels = { r: number; g: number; b: number; a: number };
+
+// Os canais de uma cor calculada (`rgb()` ou `rgba()`).
+export function channels(color: string): Channels {
+  const match = color.match(
+    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/,
+  );
+  if (!match) throw new Error(`cor não reconhecida: ${color}`);
+  return {
+    r: Math.round(Number(match[1])),
+    g: Math.round(Number(match[2])),
+    b: Math.round(Number(match[3])),
+    a: match[4] === undefined ? 1 : Number(match[4]),
+  };
+}
+
+export function colorsMatch(actual: string, expected: string): boolean {
+  try {
+    const got = channels(actual);
+    const want = channels(expected);
+    return (
+      got.r === want.r &&
+      got.g === want.g &&
+      got.b === want.b &&
+      Math.abs(got.a - want.a) <= 0.001
+    );
+  } catch {
+    return false;
+  }
+}
+
+// O nome da família sem as aspas que o CSS põe.
+export function unquote(name: string): string {
+  const trimmed = name.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
+export function hrefOf(slug: string): string {
+  return `/blog/${slug}/`;
+}
+
+// Espera dois quadros: o layout e a pintura do que o script acabou de mudar.
+export async function nextFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => resolve());
+        });
+      }),
+  );
 }

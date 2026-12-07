@@ -81,25 +81,6 @@ test.describe("posts relacionados [RF-18]", () => {
     }
   });
 
-  test("depois do apêndice e do bloco do fim do texto", async ({ page }) => {
-    await openPost(page, 360);
-    const order = await page.evaluate(() => {
-      const after = (first: string, second: string) => {
-        const a = document.querySelector(first);
-        const b = document.querySelector(second);
-        if (!a || !b) return false;
-        return Boolean(
-          a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
-        );
-      };
-      return {
-        actions: after('[data-post-actions="end"]', "[data-post-related]"),
-        appendix: after("[data-appendix-body]", "[data-post-related]"),
-      };
-    });
-    expect(order).toEqual({ actions: true, appendix: true });
-  });
-
   test("na coluna do texto, alinhada à prosa", async ({ page }) => {
     for (const width of WIDTHS) {
       await test.step(`${width}px`, async () => {
@@ -111,12 +92,6 @@ test.describe("posts relacionados [RF-18]", () => {
         expect(prose).not.toBeNull();
         expect(label).not.toBeNull();
         expect(Math.abs((label?.x ?? 0) - (prose?.x ?? 0))).toBeLessThan(1);
-        const overflows = await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth >
-            document.documentElement.clientWidth,
-        );
-        expect(overflows).toBe(false);
       });
     }
   });

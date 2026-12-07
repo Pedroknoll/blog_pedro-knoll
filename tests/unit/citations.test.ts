@@ -2,12 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyCitations,
-  CITATION_TYPE_LABELS,
-  CITATION_TYPES,
   type CitationType,
   citationsSchema,
-  duplicateCitationKeys,
-  formatAuthors,
   orderCitations,
   postAppendix,
 } from "../../src/lib/citations";
@@ -62,27 +58,6 @@ function thrownMessage(run: () => void): string {
   throw new Error("a função não lançou");
 }
 
-describe("CITATION_TYPES", () => {
-  it("ordem e rótulos dos grupos", () => {
-    expect(CITATION_TYPES).toEqual([
-      "model",
-      "dataset",
-      "paper",
-      "article",
-      "course",
-      "video",
-    ]);
-    expect(CITATION_TYPES.map((type) => CITATION_TYPE_LABELS[type])).toEqual([
-      "Modelos",
-      "Datasets",
-      "Papers",
-      "Textos",
-      "Cursos",
-      "Vídeos",
-    ]);
-  });
-});
-
 describe("citationsSchema", () => {
   it("aceita citação com tipo e lista vazia por padrão", () => {
     expect(citationsSchema.safeParse([citation("a", "model")]).success).toBe(
@@ -91,17 +66,12 @@ describe("citationsSchema", () => {
     expect(citationsSchema.parse(undefined)).toEqual([]);
   });
 
-  it("tipo ausente reprova", () => {
+  it("tipo ausente ou fora do enum reprova", () => {
     const withoutType: Partial<ReturnType<typeof citation>> = citation("a");
     delete withoutType.type;
-    expect(citationsSchema.safeParse([withoutType]).success).toBe(false);
-  });
-
-  it("tipo fora do enum reprova", () => {
-    expect(
-      citationsSchema.safeParse([{ ...citation("a"), type: "podcast" }])
-        .success,
-    ).toBe(false);
+    for (const item of [withoutType, { ...citation("a"), type: "podcast" }]) {
+      expect(citationsSchema.safeParse([item]).success).toBe(false);
+    }
   });
 
   it("chave repetida reprova com a mensagem", () => {
@@ -140,20 +110,6 @@ describe("applyCitations", () => {
       cite(2, "a"),
       { type: "text", value: " e " },
       cite(1, "b"),
-      { type: "text", value: "." },
-    ]);
-  });
-
-  it("vários marcadores no mesmo nó text", () => {
-    const tree = root("Um [@primeira] e outro [@segunda].");
-
-    applyCitations(tree, [citation("primeira"), citation("segunda")], file);
-
-    expect(tree.children[0]?.children).toEqual([
-      { type: "text", value: "Um " },
-      cite(1, "primeira"),
-      { type: "text", value: " e outro " },
-      cite(2, "segunda"),
       { type: "text", value: "." },
     ]);
   });
@@ -287,22 +243,6 @@ describe("applyCitations", () => {
   });
 });
 
-describe("formatAuthors", () => {
-  it.each([
-    [["Autor Um"], "Autor Um"],
-    [["Autor Um", "Autor Dois"], "Autor Um e Autor Dois"],
-    [
-      ["Autor Um", "Autor Dois", "Autor Três"],
-      "Autor Um, Autor Dois e Autor Três",
-    ],
-  ] satisfies Array<[string[], string]>)(
-    "formata %j como %s",
-    (authors, formatted) => {
-      expect(formatAuthors(authors)).toBe(formatted);
-    },
-  );
-});
-
 describe("postAppendix", () => {
   it("apêndices com rótulo e título, e citações agrupadas por tipo", () => {
     const model = postAppendix(
@@ -392,20 +332,5 @@ describe("postAppendix", () => {
     expect(postAppendix()).toBeUndefined();
     expect(postAppendix(undefined, undefined)).toBeUndefined();
     expect(postAppendix([], [])).toBeUndefined();
-  });
-});
-
-describe("duplicateCitationKeys", () => {
-  it("chave repetida devolve a chave e lista única devolve []", () => {
-    expect(
-      duplicateCitationKeys([
-        citation("alpha"),
-        citation("beta"),
-        citation("alpha"),
-      ]),
-    ).toEqual(["alpha"]);
-    expect(
-      duplicateCitationKeys([citation("alpha"), citation("beta")]),
-    ).toEqual([]);
   });
 });

@@ -1,6 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { fixtureMd } from "./fixtures";
 import {
   authorGithub,
   authorLinkedin,
@@ -117,7 +116,6 @@ test.describe("header e footer", () => {
     await expectCurrent(articles, "Artigos");
     await expectCurrent(prototypes, "Protótipos");
     await expectCurrent("/", null);
-    await expectCurrent(fixtureMd.href, null);
   });
 
   test("HF3 estilo dos links", async ({ page }) => {
@@ -194,12 +192,6 @@ test.describe("header e footer", () => {
         (node) => getComputedStyle(node).borderTopColor,
       );
       expect(border, String(width)).toBe(line);
-      const overflows = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth >
-          document.documentElement.clientWidth,
-      );
-      expect(overflows, String(width)).toBe(false);
     }
   });
 

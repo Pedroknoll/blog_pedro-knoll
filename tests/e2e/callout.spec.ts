@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { publishedPosts } from "./published-posts";
-import { familyNames } from "./page-helpers";
+import { fixtureMdx } from "./fixtures";
+import { firstFamily, variableFamily } from "./page-helpers";
 
 test.use({ deviceScaleFactor: 2 });
 
@@ -25,21 +25,11 @@ function isWord(value: string): value is Word {
   return (words as readonly string[]).includes(value);
 }
 
-async function monoFamily(page: Page): Promise<string> {
-  const value = await page.evaluate(() =>
-    getComputedStyle(document.documentElement)
-      .getPropertyValue("--font-plex-mono")
-      .trim(),
-  );
-  const first = familyNames(value)[0] ?? "";
-  expect(first, "--font-plex-mono").not.toBe("");
-  return first;
-}
-
 test.describe("callout [RF-22]", () => {
-  test("invariantes nos posts publicados", async ({ page }) => {
-    const posts = await publishedPosts(page);
-    const mono = await monoFamily(page);
+  test("as três variantes na fixture-mdx", async ({ page }) => {
+    const posts = [fixtureMdx];
+    await page.goto(fixtureMdx.href);
+    const mono = await variableFamily(page, "--font-plex-mono");
     const seen = new Set<Word>();
 
     for (const post of posts) {
@@ -162,7 +152,7 @@ test.describe("callout [RF-22]", () => {
             expect(value, where).not.toBeNull();
             expect(value?.text, where).not.toBe("");
             expect(value?.fontSize, where).toBe("19px");
-            expect(familyNames(value?.fontFamily ?? "")[0], where).toBe(mono);
+            expect(firstFamily(value?.fontFamily ?? ""), where).toBe(mono);
           }
         }
       });

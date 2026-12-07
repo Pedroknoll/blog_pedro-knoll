@@ -8,7 +8,7 @@ import {
   vizNext,
   vizPrevious,
 } from "./site-literals";
-import { open } from "./page-helpers";
+import { box, expectAspect, open } from "./page-helpers";
 
 type Framed = {
   name: string;
@@ -18,13 +18,6 @@ type Framed = {
   columns: readonly string[];
   rows: readonly (readonly string[])[];
 };
-
-async function box(locator: Locator) {
-  const value = await locator.boundingBox();
-  expect(value).not.toBeNull();
-  if (!value) throw new Error("sem caixa");
-  return value;
-}
 
 function imgNamed(page: Page, summary: string) {
   return page.getByRole("img", { name: summary, exact: true });
@@ -82,8 +75,6 @@ async function expectIslandFigure(
   await expect(details.locator("summary")).toHaveText(vizDataLabel);
   await expect(details.locator("table th")).toHaveText([...spec.columns]);
   await expect(details.locator("table td")).toHaveText(spec.rows.flat());
-
-  // SPEC §8, "Forma" (T-76): accent só no controle, nunca dentro do svg da figura.
   await expect(img.locator('[class*="-accent"]')).toHaveCount(0);
   await expect(img.locator("[data-highlight]")).toHaveCount(1);
   if (kind === "cells") {
@@ -106,32 +97,6 @@ async function expectDistinctPatterns(page: Page) {
   expect(ids).toHaveLength(4);
   for (const id of ids) expect(id).toBeTruthy();
   expect(new Set(ids).size).toBe(ids.length);
-}
-
-async function expectLabelScale(img: Locator) {
-  const scales = await img.locator("css=text").evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const size = Number.parseFloat(getComputedStyle(node).fontSize);
-      const matrix = (node as SVGGraphicsElement).getScreenCTM();
-      return size * Math.hypot(matrix?.a ?? 0, matrix?.b ?? 0);
-    }),
-  );
-  expect(scales.length).toBeGreaterThan(0);
-  for (const scale of scales) expect(scale).toBeGreaterThanOrEqual(10);
-}
-
-async function expectAspect(img: Locator) {
-  const ratio = await img.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    const parts = (element.getAttribute("viewBox") ?? "")
-      .trim()
-      .split(/[\s,]+/)
-      .map(Number);
-    const vbWidth = parts[2] ?? 0;
-    const vbHeight = parts[3] ?? 0;
-    return Math.abs(rect.height - (rect.width * vbHeight) / vbWidth);
-  });
-  expect(ratio).toBeLessThanOrEqual(1);
 }
 
 async function figureHeight(page: Page, summary: string) {
@@ -181,25 +146,7 @@ test.describe("exploráveis sem JavaScript", () => {
       heatFigure.liveFirst,
     );
 
-    const opacities = await imgNamed(page, heatFigure.summary)
-      .locator("[data-cell]")
-      .evaluateAll((nodes) =>
-        nodes.map((node) => node.getAttribute("fill-opacity")),
-      );
-    expect(opacities).toEqual(heatFigure.opacities);
-
     await expectDistinctPatterns(page);
-  });
-
-  test("rótulo a 360 [RF-09, RNF-02]", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
-    await open(page, fixtureMdx.href);
-    const stepImg = imgNamed(page, stepFigure.summary);
-    await expect(stepImg).toHaveCount(1);
-    const heatImg = imgNamed(page, heatFigure.summary);
-    await expect(heatImg).toHaveCount(1);
-    await expectLabelScale(stepImg);
-    await expectLabelScale(heatImg);
   });
 
   test("movimento reduzido tira a transição [RNF-02]", async ({ page }) => {

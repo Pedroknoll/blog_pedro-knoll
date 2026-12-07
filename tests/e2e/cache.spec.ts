@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 
 import { effectiveHeaders } from "../../src/integrations/headers.ts";
 import { fixtureMdx } from "./fixtures";
-import { publishedPosts } from "./published-posts";
+import { diskPosts } from "./disk-posts";
 
 const immutable = ["public, max-age=31536000, immutable"];
 
@@ -32,7 +32,7 @@ function isImmutable(value: string[] | undefined): boolean {
   );
 }
 
-test("regras de cache do dist/_headers [RNF-01, RNF-07]", async ({ page }) => {
+test("regras de cache do dist/_headers [RNF-01, RNF-07]", () => {
   const headersText = fs.readFileSync(path.resolve("dist/_headers"), "utf8");
 
   const astroNames = fileNames(path.resolve("dist/_astro"));
@@ -68,12 +68,12 @@ test("regras de cache do dist/_headers [RNF-01, RNF-07]", async ({ page }) => {
   expect(remote).toEqual([]);
   expect(fonts).toEqual({});
 
-  const posts = await publishedPosts(page);
+  const posts = diskPosts();
   const pages: Record<string, string[]> = {};
   for (const pathname of [
     "/",
     fixtureMdx.href,
-    ...posts.map((post) => post.href),
+    ...posts.map((post) => `/blog/${post.slug}/`),
   ]) {
     const value = cacheOf(headersText, pathname);
     if (value !== undefined) pages[pathname] = value;

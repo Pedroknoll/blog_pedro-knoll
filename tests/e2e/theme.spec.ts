@@ -1,10 +1,15 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureMd, fixtureMdx } from "./fixtures";
-import { isPostPath, pagesForTheme } from "./published-posts";
+import { isPostPath } from "./published-posts";
 import { blockGiscus } from "./giscus";
-import { open } from "./page-helpers";
+import {
+  applyTheme,
+  channels,
+  colorsMatch,
+  open,
+  type Channels,
+} from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -26,8 +31,6 @@ const tokens = [
 ] as const;
 
 type Token = (typeof tokens)[number];
-type Channels = { r: number; g: number; b: number; a: number };
-
 const light: Record<Token, Channels> = {
   surface: { r: 250, g: 249, b: 245, a: 1 },
   sheet: { r: 240, g: 238, b: 230, a: 1 },
@@ -56,19 +59,6 @@ const dark: Record<Token, Channels> = {
   "grid-strong": { r: 232, g: 238, b: 243, a: 0.055 },
 };
 
-function channels(color: string): Channels {
-  const match = color.match(
-    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/,
-  );
-  if (!match) throw new Error(`cor não reconhecida: ${color}`);
-  return {
-    r: Math.round(Number(match[1])),
-    g: Math.round(Number(match[2])),
-    b: Math.round(Number(match[3])),
-    a: match[4] === undefined ? 1 : Number(match[4]),
-  };
-}
-
 function isMissing(color: string) {
   try {
     const got = channels(color);
@@ -76,28 +66,6 @@ function isMissing(color: string) {
   } catch {
     return false;
   }
-}
-
-function colorsMatch(actual: string, expected: string) {
-  try {
-    const got = channels(actual);
-    const want = channels(expected);
-    return (
-      got.r === want.r &&
-      got.g === want.g &&
-      got.b === want.b &&
-      Math.abs(got.a - want.a) <= 0.001
-    );
-  } catch {
-    return false;
-  }
-}
-
-async function applyTheme(page: Page, theme: "light" | "dark") {
-  if (theme === "light") return;
-  await page.evaluate(() => {
-    document.documentElement.dataset.theme = "dark";
-  });
 }
 
 async function probeColors(page: Page): Promise<Record<Token, string>> {
@@ -158,11 +126,8 @@ for (const theme of ["light", "dark"] as const) {
   test(`T2 papéis ${theme === "light" ? "claros" : "escuros"}`, async ({
     page,
   }) => {
-    const pages = await pagesForTheme(page);
-    const posts = pages.filter((path) => isPostPath(path));
-    expect(posts).toContain(fixtureMd.href);
+    const pages = ["/", fixtureMd.href, fixtureMdx.href];
 
-    const passed: string[] = [];
     let linkTotal = 0;
 
     function requireToken(color: string, token: Token, where: string) {
@@ -314,7 +279,6 @@ for (const theme of ["light", "dark"] as const) {
             .evaluate((node) => getComputedStyle(node).color);
           const where = `${path} faixa a[${index}]`;
           if (requireToken(colors.accent, "accent", where)) {
-            if (colorsMatch(color, colors.accent)) passed.push(where);
             softRole(color, colors.accent, where);
           }
         }
@@ -330,11 +294,7 @@ for (const theme of ["light", "dark"] as const) {
           .nth(index)
           .evaluate((node) => getComputedStyle(node).color);
         const where = `${path} .prose a[${index}]`;
-        // O mapa links → accent existe desde a T-09. O valor de accent é o
-        // T1 que confere. Este assert passa antes da implementação de
-        // propósito; a M10 troca --tw-prose-links para ink e derruba a guarda.
         if (requireToken(colors.accent, "accent", where)) {
-          if (colorsMatch(color, colors.accent)) passed.push(where);
           softRole(color, colors.accent, where);
         }
       }
@@ -349,7 +309,6 @@ for (const theme of ["light", "dark"] as const) {
       }
     }
 
-    console.log(`T2 ${label} passou:\n${passed.join("\n") || "(nada)"}`);
     expect(linkTotal, "nenhum link na prosa dos posts").toBeGreaterThan(0);
   });
 }
@@ -368,25 +327,6 @@ async function paintOf(page: Page, name: string) {
     };
   });
 }
-
-test("T4 contraste na paleta escura", async ({ page }) => {
-  test.setTimeout(60_000);
-  const pages = await pagesForTheme(page);
-
-  for (const path of pages) {
-    await test.step(path, async () => {
-      await open(page, path);
-      await applyTheme(page, "dark");
-      // Desde a T-24, o código lê --shiki-dark no tema escuro e entra no axe.
-      const results = await new AxeBuilder({ page }).analyze();
-      const blocking = results.violations.filter(
-        (violation) =>
-          violation.impact === "serious" || violation.impact === "critical",
-      );
-      expect(blocking.map((violation) => violation.id)).toEqual([]);
-    });
-  }
-});
 
 // ---------------------------------------------------------------------------
 // RF-17, T-24: o controle de tema, a escolha gravada, o sistema e o flash.

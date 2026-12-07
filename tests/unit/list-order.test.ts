@@ -58,23 +58,12 @@ describe("sortRows", () => {
   });
 });
 
+// A leitura da URL está em search-param.test.ts; aqui, só o nome do parâmetro.
 describe("orderFromSearch", () => {
-  const all = ["antigos", "votados"] as const;
-
-  it("lê o valor válido", () => {
-    expect(orderFromSearch("?ordem=antigos", all)).toBe("antigos");
+  it("lê o parâmetro ordem entre as ordens disponíveis", () => {
+    const all = ["antigos", "votados"] as const;
     expect(orderFromSearch("tag=md&ordem=votados", all)).toBe("votados");
-    expect(orderFromSearch("?ordem=curtos", all)).toBeNull();
-  });
-
-  it("devolve null para o padrão, o vazio e o inválido", () => {
-    expect(orderFromSearch("", all)).toBeNull();
-    expect(orderFromSearch("?ordem=", all)).toBeNull();
     expect(orderFromSearch("?ordem=xyz", all)).toBeNull();
-    expect(orderFromSearch("?tag=md", all)).toBeNull();
-  });
-
-  it("devolve null para uma ordem indisponível", () => {
     expect(orderFromSearch("?ordem=votados", ["antigos"])).toBeNull();
   });
 });

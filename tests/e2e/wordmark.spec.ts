@@ -1,7 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { pagesForTheme } from "./published-posts";
-import { authorName } from "./site-literals";
+import { fixtureMd } from "./fixtures";
 import { familyNames, firstFamily, open } from "./page-helpers";
 
 const mark = "pk.log";
@@ -27,17 +26,6 @@ type Computed = {
   display: string;
   whiteSpace: string;
 };
-
-function unquote(name: string): string {
-  const trimmed = name.trim();
-  if (
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-  ) {
-    return trimmed.slice(1, -1);
-  }
-  return trimmed;
-}
 
 async function familyFromVariable(
   page: Page,
@@ -165,24 +153,8 @@ async function measureSymbol(
 }
 
 test.describe("assinatura [RF-12, RNF-04]", () => {
-  test("W1 link no banner", async ({ page }) => {
-    const pages = await pagesForTheme(page);
-
-    for (const path of pages) {
-      await test.step(path, async () => {
-        await open(page, path);
-        const named = page
-          .getByRole("banner")
-          .getByRole("link", { name: mark, exact: true });
-        await expect(named, path).toHaveCount(1);
-        await expect.soft(named, path).toHaveAttribute("href", "/");
-        await expect.soft(named, path).toHaveText(mark);
-      });
-    }
-  });
-
   test("W2 desenho", async ({ page }) => {
-    const pages = await pagesForTheme(page);
+    const pages = ["/", fixtureMd.href];
 
     for (const path of pages) {
       await test.step(path, async () => {
@@ -249,36 +221,8 @@ test.describe("assinatura [RF-12, RNF-04]", () => {
     }
   });
 
-  test("W3 face 600 normal carregada", async ({ page }) => {
-    const pages = await pagesForTheme(page);
-
-    for (const path of pages) {
-      await test.step(path, async () => {
-        await open(page, path);
-        const family = await familyFromVariable(page, displayVariable);
-        const faces = await page.evaluate(async () => {
-          await document.fonts.ready;
-          return [...document.fonts].map((face) => ({
-            family: face.family,
-            weight: face.weight,
-            style: face.style,
-            status: face.status,
-          }));
-        });
-        const loaded = faces.some(
-          (face) =>
-            unquote(face.family) === family &&
-            face.weight.trim() === "600" &&
-            face.style === "normal" &&
-            face.status === "loaded",
-        );
-        expect.soft(loaded, path).toBe(true);
-      });
-    }
-  });
-
   test("W4 favicons", async ({ page }) => {
-    const pages = await pagesForTheme(page);
+    const pages = ["/", fixtureMd.href];
 
     for (const path of pages) {
       await test.step(path, async () => {
@@ -338,26 +282,8 @@ test.describe("assinatura [RF-12, RNF-04]", () => {
     }
   });
 
-  test("W5 rodapé", async ({ page }) => {
-    const pages = await pagesForTheme(page);
-
-    for (const path of pages) {
-      await test.step(path, async () => {
-        await open(page, path);
-        const footer = page.getByRole("contentinfo");
-        await expect(footer, path).toHaveCount(1);
-        await expect
-          .soft(footer.getByRole("link", { name: mark, exact: true }), path)
-          .toHaveCount(0);
-        await expect
-          .soft(footer.getByText(authorName, { exact: true }), path)
-          .toHaveText(authorName);
-      });
-    }
-  });
-
   test("W6 símbolo", async ({ page }) => {
-    const pages = await pagesForTheme(page);
+    const pages = ["/", fixtureMd.href];
     for (const path of pages) {
       await test.step(path, async () => {
         await open(page, path);

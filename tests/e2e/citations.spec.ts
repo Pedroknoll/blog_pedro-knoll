@@ -1,8 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { fixtureMd, fixtureMdx } from "./fixtures";
-import { publishedPosts } from "./published-posts";
-import { firstFamily, variableFamily } from "./page-helpers";
+import { box, firstFamily, variableFamily } from "./page-helpers";
 
 const gpt2Title = "openai-community/gpt2";
 
@@ -27,13 +26,6 @@ function citationItems(page: Page) {
 
 function appendixRegion(page: Page) {
   return page.getByRole("region", { name: "Apêndice", exact: true });
-}
-
-async function box(locator: Locator) {
-  const value = await locator.boundingBox();
-  expect(value).not.toBeNull();
-  if (!value) throw new Error("sem caixa");
-  return value;
 }
 
 async function expectCopy(locator: Locator) {
@@ -79,80 +71,6 @@ async function expectItems(
 }
 
 test.describe("citações e apêndices [RF-04]", () => {
-  test("invariantes de cada post publicado", async ({ page }) => {
-    const posts = await publishedPosts(page);
-
-    for (const post of posts) {
-      await test.step(post.href, async () => {
-        const response = await page.goto(post.href);
-        expect(response?.status()).toBe(200);
-
-        const prose = page.locator("article .prose");
-        await expect(prose).toHaveCount(1);
-        const proseText = await prose.evaluate(
-          (element) => element.textContent ?? "",
-        );
-        expect(proseText).not.toContain("[@");
-
-        const items = citationItems(page);
-        const itemIds: string[] = [];
-        for (let index = 0; index < (await items.count()); index += 1) {
-          const id = await items.nth(index).getAttribute("id");
-          expect(id).toMatch(/^cit-[a-z0-9-]+$/);
-          itemIds.push(id as string);
-        }
-
-        // Cada [n] do texto leva ao n-ésimo item; um item pode não ter
-        // marcador (citação indireta).
-        for (const citation of await citationLinks(prose)) {
-          const id = itemIds[citation.n - 1];
-          expect(id).toBeTruthy();
-          await expect(citation.locator).toHaveAccessibleName(
-            `Citação ${citation.n}`,
-          );
-          await expect(citation.locator).toHaveAttribute("href", `#${id}`);
-        }
-
-        // O start de cada grupo continua a numeração do anterior.
-        const starts = await citationsSection(page)
-          .locator("ol")
-          .evaluateAll((lists) =>
-            lists.map((list) => ({
-              start: Number(list.getAttribute("start")),
-              count: list.children.length,
-            })),
-          );
-        let next = 1;
-        for (const group of starts) {
-          expect(group.start).toBe(next);
-          next += group.count;
-        }
-
-        const appendixIds = await page
-          .locator('h2[id^="apendice-"]')
-          .evaluateAll((elements) => elements.map((element) => element.id));
-        expect(appendixIds).toEqual(
-          appendixIds.map(
-            (_, index) => `apendice-${String.fromCharCode(97 + index)}`,
-          ),
-        );
-
-        const region = appendixRegion(page);
-        if (itemIds.length === 0 && appendixIds.length === 0) {
-          await expect(page.locator("#citacoes")).toHaveCount(0);
-          await expect(page.locator('[id^="cit-"]')).toHaveCount(0);
-          await expect(region).toHaveCount(0);
-        } else {
-          await expect(region).toHaveCount(1);
-          await expect(page.locator("article [id^='apendice-']")).toHaveCount(
-            0,
-          );
-          await expect(page.locator("article #citacoes")).toHaveCount(0);
-        }
-      });
-    }
-  });
-
   test("conteúdo de teste na fixture-mdx", async ({ page }) => {
     const response = await page.goto(fixtureMdx.href);
     expect(response?.status()).toBe(200);
@@ -171,6 +89,7 @@ test.describe("citações e apêndices [RF-04]", () => {
     // O gpt2 não tem marcador: os números do texto são 2 e 3.
     const citations = await citationLinks(page.locator("article .prose"));
     expect(citations.map((citation) => citation.n).sort()).toEqual([2, 3]);
+    await expect(page.locator("article .prose")).not.toContainText("[@");
 
     await expect(page.locator("h2#apendice-a")).toHaveAccessibleName(
       fixtureMdx.appendixHeading,
@@ -184,9 +103,7 @@ test.describe("citações e apêndices [RF-04]", () => {
     await expect(page.locator("article .prose > hr")).toHaveCount(0);
   });
 
-  test("disposição a 1280: abaixo do corpo, na coluna do texto", async ({
-    page,
-  }) => {
+  test("disposição: abaixo do corpo, na coluna do texto", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const response = await page.goto(fixtureMdx.href);
     expect(response?.status()).toBe(200);
@@ -226,55 +143,26 @@ test.describe("citações e apêndices [RF-04]", () => {
     await expectCopy(page.locator("section:has(> h2#apendice-a) > div > p"));
     await expectCopy(citationItems(page).locator("> p"));
 
-    // Fora da faixa antiga: sem fundo sheet de largura inteira.
+    // Sem fundo sheet de largura inteira.
     await expect(appendixRegion(page)).toHaveCSS(
       "background-color",
       "rgba(0, 0, 0, 0)",
     );
-  });
 
-  test("disposição a 360", async ({ page }) => {
+    // A 360, o [n] não sai da coluna do texto.
     await page.setViewportSize({ width: 360, height: 800 });
-    const response = await page.goto(fixtureMdx.href);
-    expect(response?.status()).toBe(200);
-
-    const label = page.locator("h2#citacoes [data-appendix-label]");
-    await expect(label).toHaveCSS("font-size", "12px");
-
-    const proseBox = await box(page.locator("article > .prose"));
-    const items = citationItems(page);
+    const narrowProse = await box(page.locator("article > .prose"));
     for (let index = 0; index < (await items.count()); index += 1) {
       const numberBox = await box(
         items.nth(index).locator("[data-citation-n]"),
       );
-      expect(numberBox.x).toBeGreaterThanOrEqual(proseBox.x - 1);
+      expect(numberBox.x).toBeGreaterThanOrEqual(narrowProse.x - 1);
     }
-
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(360);
   });
 });
 
 test.describe("citações sem JavaScript [RF-04]", () => {
   test.use({ javaScriptEnabled: false });
-
-  test("o [2] da fixture-mdx leva a #cit-distill-multimodal", async ({
-    page,
-  }) => {
-    const response = await page.goto(fixtureMdx.href);
-    expect(response?.status()).toBe(200);
-
-    const citations = await citationLinks(page.locator("article .prose"));
-    const second = citations.find((citation) => citation.n === 2);
-    expect(second).toBeDefined();
-    if (!second) return;
-
-    await second.locator.click();
-    await expect(page).toHaveURL(/#cit-distill-multimodal$/);
-    await expect(page.locator("#cit-distill-multimodal")).toBeInViewport();
-  });
 
   test("citação no Markdown da fixture-md", async ({ page }) => {
     const response = await page.goto(fixtureMd.href);
@@ -298,6 +186,7 @@ test.describe("citações sem JavaScript [RF-04]", () => {
     await expect(region.locator("#citacoes")).toHaveCount(1);
     await expect(region.locator("#apendice-a")).toHaveCount(1);
     await expect(page.locator("article .prose > hr")).toHaveCount(0);
+    await expect(page.locator("article .prose")).not.toContainText("[@");
 
     const citations = await citationLinks(page.locator("article .prose"));
     const first = citations.find((citation) => citation.n === 1);

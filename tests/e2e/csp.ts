@@ -48,23 +48,6 @@ export async function serveDocument(
   });
 }
 
-export async function servePagefindWorker(
-  page: Page,
-  csp: string,
-): Promise<void> {
-  await page.route("**/pagefind/pagefind-worker.js", async (route) => {
-    const response = await route.fetch();
-    const headers = { ...response.headers() };
-    for (const name of Object.keys(headers)) {
-      if (name.toLowerCase() === "content-security-policy") {
-        delete headers[name];
-      }
-    }
-    headers["content-security-policy"] = csp;
-    await route.fulfill({ response, headers });
-  });
-}
-
 export async function watchCsp(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const view = window as CspWindow;

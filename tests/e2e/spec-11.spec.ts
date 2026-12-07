@@ -92,6 +92,13 @@ test.describe("CSP única, regra /* [RNF-06, RNF-07]", () => {
     for (const pathname of artifactPaths) {
       assertArtifact(headersText, pathname);
     }
+    // O worker da busca recebe a mesma CSP, com o WebAssembly (RNF-07).
+    expect(
+      directiveValue(
+        policyOf(headersText, "/pagefind/pagefind-worker.js"),
+        "script-src",
+      ),
+    ).toContain("'wasm-unsafe-eval'");
 
     const svg = fs.readFileSync(path.resolve("dist/favicon.svg"), "utf8");
     const faviconHashes = faviconStyleHashes(svg);
@@ -191,28 +198,6 @@ async function hrefsOf(page: Page) {
     );
 }
 
-async function publishedTagNames(page: Page, slugs: readonly string[]) {
-  const names: string[] = [];
-  const seen = new Set<string>();
-  for (const slug of slugs) {
-    const response = await page.goto(`/blog/${slug}/`);
-    expect(response?.status(), slug).toBe(200);
-    const links = page
-      .getByRole("list", { name: "Tags", exact: true })
-      .getByRole("link");
-    const count = await links.count();
-    for (let index = 0; index < count; index += 1) {
-      const name = ((await links.nth(index).textContent()) ?? "")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (!name || seen.has(name)) continue;
-      seen.add(name);
-      names.push(name);
-    }
-  }
-  return names;
-}
-
 test.describe("Rascunhos [RF-11]", () => {
   test("draft em produção", async ({ page }) => {
     const posts = diskPosts({ includeDrafts: true });
@@ -239,11 +224,7 @@ test.describe("Rascunhos [RF-11]", () => {
       expect(homeHrefs.some((href) => href.includes(draft.slug))).toBe(false);
     }
 
-    const names = await publishedTagNames(
-      page,
-      posts.filter((post) => !post.draft).map((post) => post.slug),
-    );
-    for (const tag of names) {
+    for (const tag of publishedTags) {
       const response = await page.goto(`/tags/${tag}/`);
       expect(response?.status()).toBe(200);
       const tagHrefs = await hrefsOf(page);
@@ -253,7 +234,6 @@ test.describe("Rascunhos [RF-11]", () => {
     }
 
     for (const tag of draftOnly) {
-      expect(names).not.toContain(tag);
       const response = await page.goto(`/tags/${tag}/`);
       expect(response?.status()).toBe(404);
     }

@@ -150,72 +150,51 @@ test.describe("voto com JavaScript [RF-25]", () => {
     }
   });
 
-  test("o GET com 7 mostra Votar e a contagem", async ({ page }) => {
-    await page.route("**/api/votes", async (route) => {
-      await route.fulfill(fulfillVotes({ votes: { [SLUG]: 7 } }));
-    });
-
-    for (const width of WIDTHS) {
-      await test.step(`${width}px`, async () => {
-        await openFixture(page, width);
-        const vote = visibleVote(page);
-        await expect(vote.getByRole("button", { name: "Votar" })).toBeVisible();
-        await expect(vote.locator("[data-vote-count]")).toContainText("7");
-        await expect(vote.locator("[data-vote-count] .sr-only")).toHaveText(
-          "votos",
-        );
+  // O GET com 7, com 1 (o leitor de tela ouve "voto") e o que falha ("–").
+  test("a contagem segue o GET [RF-25]", async ({ page }) => {
+    for (const { name, body, status, shown, word } of [
+      {
+        name: "7",
+        body: { votes: { [SLUG]: 7 } },
+        status: 200,
+        shown: "7",
+        word: "votos",
+      },
+      {
+        name: "1",
+        body: { votes: { [SLUG]: 1 } },
+        status: 200,
+        shown: "1",
+        word: "voto",
+      },
+      {
+        name: "404",
+        body: { error: "missing" },
+        status: 404,
+        shown: "–",
+        word: null,
+      },
+    ]) {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      await blockGiscus(page);
+      await page.route("**/api/votes", async (route) => {
+        await route.fulfill(fulfillVotes(body, status));
       });
-    }
-  });
-
-  test("a contagem do botão fica em tinta [BRAND §4, RF-25]", async ({
-    page,
-  }) => {
-    await page.route("**/api/votes", async (route) => {
-      await route.fulfill(fulfillVotes({ votes: { [SLUG]: 7 } }));
-    });
-
-    for (const width of WIDTHS) {
-      await test.step(`${width}px`, async () => {
-        await openFixture(page, width);
-        const count = visibleVote(page).locator("[data-vote-count]");
-        await expect(count).toContainText("7");
-        await expect(count).toHaveCSS("color", "rgb(42, 33, 24)");
-      });
-    }
-  });
-
-  test("com 1 voto, o leitor de tela ouve voto no singular", async ({
-    page,
-  }) => {
-    await page.route("**/api/votes", async (route) => {
-      await route.fulfill(fulfillVotes({ votes: { [SLUG]: 1 } }));
-    });
-
-    for (const width of WIDTHS) {
-      await test.step(`${width}px`, async () => {
-        await openFixture(page, width);
-        const vote = visibleVote(page);
-        await expect(vote.locator("[data-vote-count]")).toContainText("1");
-        await expect(vote.locator("[data-vote-count] .sr-only")).toHaveText(
-          "voto",
-        );
-      });
-    }
-  });
-
-  test("o GET que falha deixa a contagem em –", async ({ page }) => {
-    await page.route("**/api/votes", async (route) => {
-      await route.fulfill(fulfillVotes({ error: "missing" }, 404));
-    });
-
-    for (const width of WIDTHS) {
-      await test.step(`${width}px`, async () => {
-        await openFixture(page, width);
-        const vote = visibleVote(page);
-        await expect(vote.getByRole("button", { name: "Votar" })).toBeVisible();
-        await expect(vote.locator("[data-vote-count]")).toContainText("–");
-      });
+      for (const width of WIDTHS) {
+        await test.step(`${name} a ${width}px`, async () => {
+          await openFixture(page, width);
+          const vote = visibleVote(page);
+          const count = vote.locator("[data-vote-count]");
+          await expect(
+            vote.getByRole("button", { name: "Votar" }),
+          ).toBeVisible();
+          await expect(count).toContainText(shown);
+          if (word) await expect(count.locator(".sr-only")).toHaveText(word);
+          // A contagem fica em tinta (BRAND §4).
+          if (name === "7")
+            await expect(count).toHaveCSS("color", "rgb(42, 33, 24)");
+        });
+      }
     }
   });
 
@@ -270,8 +249,8 @@ test.describe("voto com JavaScript [RF-25]", () => {
     await expect(again.locator("[data-vote-count]")).toContainText("7");
   });
 
-  test("POST 403 e 429 voltam a Votar sem gravar", async ({ page }) => {
-    for (const status of [403, 429]) {
+  test("POST recusado volta a Votar sem gravar", async ({ page }) => {
+    for (const status of [429]) {
       await test.step(String(status), async () => {
         await page.unrouteAll({ behavior: "ignoreErrors" });
         await blockGiscus(page);

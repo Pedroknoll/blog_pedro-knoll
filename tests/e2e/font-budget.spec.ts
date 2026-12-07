@@ -7,7 +7,7 @@ import { fixtureFormulas } from "./fixtures";
 import { katexMetricFaces } from "./katex-metric";
 import { isPostPath, pagesForTheme } from "./published-posts";
 import { blockGiscus } from "./giscus";
-import { familyNames } from "./page-helpers";
+import { familyNames, unquote } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -73,17 +73,6 @@ type RequestedFonts = {
   katex: string[];
   other: string[];
 };
-
-function unquote(name: string): string {
-  const trimmed = name.trim();
-  if (
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-  ) {
-    return trimmed.slice(1, -1);
-  }
-  return trimmed;
-}
 
 function distWoff2Bytes(): Map<string, number> {
   const sizes = new Map<string, number>();
@@ -209,20 +198,9 @@ test.describe("orçamento de fontes [RNF-01]", () => {
         const stacks = await readStacks(page);
         for (const stack of stacks) {
           expect(stack.value, `${path} ${stack.variable}`).not.toBe("");
-          console.log(`${path} ${stack.variable}=${stack.value}`);
         }
 
         const faces = await loadedFaces(page);
-        console.log(
-          `${path} faces: ${
-            faces
-              .map(
-                (face) =>
-                  `${unquote(face.family)} ${face.weight} ${face.style}`,
-              )
-              .join("; ") || "(nenhuma)"
-          }`,
-        );
 
         const sans = stacks.find(
           (stack) => stack.variable === "--font-plex-sans",
@@ -276,9 +254,6 @@ test.describe("orçamento de fontes [RNF-01]", () => {
           bytes += size ?? 0;
         }
         const ceiling = ceilingFor(path);
-        console.log(
-          `${path} arquivos: ${pathnames.length} ${bytes} bytes ${pathnames.join(" ")}`,
-        );
         expect
           .soft(
             pathnames.length <= ceiling.files,
@@ -296,9 +271,6 @@ test.describe("orçamento de fontes [RNF-01]", () => {
         for (const pathname of requested.katex) {
           katexBytes += sizes.get(pathname) ?? 0;
         }
-        console.log(
-          `${path} katex: ${requested.katex.length} arquivos ${katexBytes} bytes ${requested.katex.join(" ")}`,
-        );
         expect
           .soft(
             requested.katex.length <= ceiling.katexFiles,

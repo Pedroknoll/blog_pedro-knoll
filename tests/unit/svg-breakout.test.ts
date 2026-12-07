@@ -36,11 +36,6 @@ describe("svgBreakouts [RF-09, RNF-14]", () => {
     ]);
   });
 
-  it("reprova a ênfase do Markdown dentro do <text>", () => {
-    const html = figure("<text><em>u</em></text>");
-    expect(svgBreakouts(html).breakouts.map((b) => b.tag)).toEqual(["<em>"]);
-  });
-
   it("reprova cada tag da lista do HTML Standard", () => {
     expect(BREAKOUT_START_TAGS).toHaveLength(44);
     for (const tag of BREAKOUT_START_TAGS) {

@@ -1,12 +1,11 @@
 import { createRequire } from "node:module";
 
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureFormulas, fixtureMdx } from "./fixtures";
 import { pagesForTheme, publishedPosts } from "./published-posts";
 import { blockGiscus } from "./giscus";
-import { open } from "./page-helpers";
+import { applyTheme, expectNoSeriousAxe, open } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
 test.beforeEach(async ({ page }) => {
@@ -193,53 +192,40 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
   test("a lista do Lighthouse no escopo fixtures é cada post fixture", async ({
     page,
   }) => {
-    const previousScope = process.env.LIGHTHOUSE_SCOPE;
-    const previousDist = process.env.LIGHTHOUSE_DIST;
-    try {
-      delete process.env.LIGHTHOUSE_SCOPE;
-      delete process.env.LIGHTHOUSE_DIST;
-      const plain = loadLighthouseConfig();
+    const plain = withLighthouseEnv({}, loadLighthouseConfig);
+    const config = withLighthouseEnv(
+      { LIGHTHOUSE_SCOPE: "fixtures", LIGHTHOUSE_DIST: "dist" },
+      loadLighthouseConfig,
+    );
+    const posts = await publishedPosts(page);
+    const fixtures = posts
+      .map((post) => post.href)
+      .filter((href) => href.startsWith("/blog/fixture-"))
+      .sort();
+    const fromConfig = config.ci.collect.url.map(pathnameOf);
 
-      process.env.LIGHTHOUSE_SCOPE = "fixtures";
-      process.env.LIGHTHOUSE_DIST = "dist";
-      const config = loadLighthouseConfig();
-      const posts = await publishedPosts(page);
-      const fixtures = posts
-        .map((post) => post.href)
-        .filter((href) => href.startsWith("/blog/fixture-"))
-        .sort();
-      const fromConfig = config.ci.collect.url.map(pathnameOf);
-
-      expect(fromConfig).toEqual(fixtures);
-      expect(fromConfig).not.toContain("/");
-      expect(fromConfig).toEqual([...fromConfig].sort());
-      expect(config.ci.collect.numberOfRuns).toBe(5);
-      expect(config.ci.collect.staticDistDir).toBe("./dist");
-      expect(config.ci.assert.assertions).toEqual(plain.ci.assert.assertions);
-    } finally {
-      if (previousScope === undefined) delete process.env.LIGHTHOUSE_SCOPE;
-      else process.env.LIGHTHOUSE_SCOPE = previousScope;
-      if (previousDist === undefined) delete process.env.LIGHTHOUSE_DIST;
-      else process.env.LIGHTHOUSE_DIST = previousDist;
-    }
+    expect(fromConfig).toEqual(fixtures);
+    expect(fromConfig).not.toContain("/");
+    expect(config.ci.collect.numberOfRuns).toBe(5);
+    expect(config.ci.collect.staticDistDir).toBe("./dist");
+    expect(config.ci.assert.assertions).toEqual(plain.ci.assert.assertions);
   });
 
-  test("axe sem violações serious nem critical em cada página publicada", async ({
+  // Uma abertura por página, o axe no claro e depois no escuro, que troca a
+  // paleta e o código para --shiki-dark.
+  test("axe sem violações serious nem critical em cada página publicada, nos dois temas", async ({
     page,
   }) => {
     test.setTimeout(60_000);
     const paths = await pagesForTheme(page);
-    test.setTimeout(60_000 + paths.length * 30_000);
+    test.setTimeout(60_000 + paths.length * 45_000);
 
     for (const path of paths) {
       await test.step(path, async () => {
         await open(page, path);
-        const results = await new AxeBuilder({ page }).analyze();
-        const blocking = results.violations.filter(
-          (violation) =>
-            violation.impact === "serious" || violation.impact === "critical",
-        );
-        expect(blocking.map((violation) => violation.id)).toEqual([]);
+        await expectNoSeriousAxe(page);
+        await applyTheme(page, "dark");
+        await expectNoSeriousAxe(page);
       });
     }
   });
@@ -363,7 +349,7 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
       }
     });
 
-    test("a fixture-mdx mostra KaTeX inline e display no primeiro viewport", async ({
+    test("a fixture-mdx mostra KaTeX inline e display, \\sum inline, \\mathbf e \\mathbb no primeiro viewport", async ({
       page,
     }) => {
       const response = await page.goto(fixtureMdx.href);
@@ -373,44 +359,27 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
       const counts = await page.evaluate(() => {
         const inFirstViewport = (element: Element) =>
           element.getBoundingClientRect().top < 823;
-        const inline = [...document.querySelectorAll(".katex")].filter(
-          (element) =>
-            element.closest(".katex-display") === null &&
-            inFirstViewport(element),
-        ).length;
-        const display = [...document.querySelectorAll(".katex-display")].filter(
-          inFirstViewport,
-        ).length;
-        return { inline, display };
+        const inline = (selector: string) =>
+          [...document.querySelectorAll(selector)].filter(
+            (element) =>
+              element.closest(".katex-display") === null &&
+              inFirstViewport(element),
+          ).length;
+        return {
+          inline: inline(".katex"),
+          display: [...document.querySelectorAll(".katex-display")].filter(
+            inFirstViewport,
+          ).length,
+          size1: inline(".katex .op-symbol.small-op"),
+          mathbf: inline(".katex .mathbf"),
+          mathbb: inline(".katex .mathbb"),
+        };
       });
 
       expect
         .soft(counts.inline, "katex fora de katex-display")
         .toBeGreaterThan(0);
       expect.soft(counts.display, "katex-display").toBeGreaterThan(0);
-    });
-
-    test("a fixture-mdx mostra \\sum inline, \\mathbf e \\mathbb no primeiro viewport", async ({
-      page,
-    }) => {
-      const response = await page.goto(fixtureMdx.href);
-      expect(response?.status()).toBe(200);
-      await page.evaluate(() => document.fonts.ready);
-
-      const counts = await page.evaluate(() => {
-        const count = (selector: string) =>
-          [...document.querySelectorAll(`.katex ${selector}`)].filter(
-            (element) =>
-              element.closest(".katex-display") === null &&
-              element.getBoundingClientRect().top < 823,
-          ).length;
-        return {
-          size1: count(".op-symbol.small-op"),
-          mathbf: count(".mathbf"),
-          mathbb: count(".mathbb"),
-        };
-      });
-
       expect
         .soft(counts.size1, "KaTeX_Size1 (\\sum inline)")
         .toBeGreaterThan(0);

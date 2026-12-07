@@ -9,7 +9,7 @@ import {
   fixtureSemTitulos,
 } from "./fixtures";
 import { homeGreeting, newsletterTitle } from "./site-literals";
-import { fulfillVotes, tokenColor, WIDTHS } from "./page-helpers";
+import { fulfillVotes, nextFrames, tokenColor, WIDTHS } from "./page-helpers";
 
 const PIXELS_TO_SIGNIFICANCE = 3;
 
@@ -55,17 +55,6 @@ async function topsOf(page: Page, ids: string[]) {
       return element ? element.getBoundingClientRect().top : null;
     });
   }, ids);
-}
-
-async function settle(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => resolve());
-        });
-      }),
-  );
 }
 
 function linkName(total: number, one: string, many: string) {
@@ -523,7 +512,7 @@ test.describe("home [RF-01]", () => {
       );
       await page.goto("/");
       await answered;
-      await settle(page);
+      await nextFrames(page);
       await expectBandLinks(page);
     }
   });
@@ -656,7 +645,7 @@ test.describe("home [RF-01]", () => {
         await expect(
           band(page, VOTED).locator("[data-ranking] article"),
         ).not.toHaveCount(0);
-        await settle(page);
+        await nextFrames(page);
         const after = await topsOf(
           page,
           before.map((box) => box.id),
@@ -719,7 +708,7 @@ test.describe("home [RF-01]", () => {
     await expect(
       band(page, VOTED).locator("[data-ranking] article"),
     ).not.toHaveCount(0);
-    await settle(page);
+    await nextFrames(page);
     expect(Math.abs((await topOf(recent)) - before.recent)).toBeLessThan(
       PIXELS_TO_SIGNIFICANCE,
     );

@@ -1,19 +1,19 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts, tagsOf, type DiskPost } from "./disk-posts";
 import { fixtureFormulas, fixtureTag, fixtureTagMath } from "./fixtures";
-import { fulfillVotes, WIDTHS } from "./page-helpers";
+import {
+  expectNoSeriousAxe,
+  fulfillVotes,
+  hrefOf,
+  WIDTHS,
+} from "./page-helpers";
 
 const PIXELS = 3;
 
 function countText(shown: number, total: number, one: string, many: string) {
   const word = total === 1 ? one : many;
   return shown === total ? `${total} ${word}` : `${shown} de ${total} ${word}`;
-}
-
-function hrefOf(slug: string) {
-  return `/blog/${slug}/`;
 }
 
 async function visibleHrefs(page: Page, list: string) {
@@ -29,15 +29,6 @@ async function optionValues(page: Page) {
     .evaluateAll((nodes) =>
       nodes.map((node) => (node as HTMLOptionElement).value),
     );
-}
-
-async function seriousAxe(page: Page) {
-  const results = await new AxeBuilder({ page }).analyze();
-  const blocking = results.violations.filter(
-    (violation) =>
-      violation.impact === "serious" || violation.impact === "critical",
-  );
-  expect(blocking.map((violation) => violation.id)).toEqual([]);
 }
 
 async function point(page: Page, selector: string) {
@@ -70,7 +61,7 @@ test("o filtro aparece nas quatro listas [RF-02]", async ({ page }) => {
         "Todas as tags",
         ...item.tags,
       ]);
-      await seriousAxe(page);
+      await expectNoSeriousAxe(page);
     });
   }
 
@@ -275,16 +266,6 @@ test.describe("filtro sem JavaScript [RF-02]", () => {
       });
     }
   });
-
-  test("em /mais-votados/ só o aviso", async ({ page }) => {
-    await page.goto("/mais-votados/");
-    await expect(page.getByLabel("Filtrar por")).toBeDisabled();
-    await expect(page.locator("main")).toContainText(
-      "O ranking precisa de JavaScript.",
-    );
-    await expect(page.locator('a[href^="/tags/"]')).toHaveCount(0);
-    await expect(page.locator("[data-ranking] article")).toHaveCount(0);
-  });
 });
 
 test("o select e a contagem ficam no lugar [RF-02]", async ({
@@ -295,14 +276,9 @@ test("o select e a contagem ficam no lugar [RF-02]", async ({
   const posts = diskPosts();
   const votes: Record<string, number> = {};
   for (const post of posts) votes[post.slug] = 1;
-  const paths = [
-    "/blog/",
-    `/blog/?tag=${fixtureTagMath}`,
-    "/artigos/",
-    "/prototipos/",
-    "/mais-votados/",
-    `/mais-votados/?tag=${fixtureTagMath}`,
-  ];
+  // As listas dividem a lateral: a lista filtrada pela URL e o ranking, que
+  // só preenche com o GET, são os casos que mexem nela depois da carga.
+  const paths = [`/blog/?tag=${fixtureTagMath}`, "/mais-votados/"];
 
   for (const width of WIDTHS) {
     for (const path of paths) {

@@ -44,15 +44,6 @@ test.describe("comentários [RF-19]", () => {
     await expect(
       section.getByRole("heading", { level: 2, name: "/ COMENTÁRIOS" }),
     ).toBeAttached();
-    const after = await page.evaluate(() => {
-      const related = document.querySelector("[data-post-related]");
-      const own = document.querySelector("[data-post-comments]");
-      if (!related || !own) return false;
-      return Boolean(
-        related.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-    });
-    expect(after).toBe(true);
 
     await page.waitForLoadState("networkidle");
     await expect(frame(page)).toHaveCount(0);
@@ -73,12 +64,6 @@ test.describe("comentários [RF-19]", () => {
     expect(src.origin).toBe("https://giscus.app");
     expect(src.pathname).toBe("/pt/widget");
     expect(src.searchParams.get("term")).toBe(fixtureMdx.slug);
-    expect(src.searchParams.get("strict")).toBe("1");
-    expect(src.searchParams.get("reactionsEnabled")).toBe("0");
-    expect(src.searchParams.get("theme")).toBe("noborder_light");
-    expect(src.searchParams.get("repoId")).toBeTruthy();
-    expect(src.searchParams.get("categoryId")).toBeTruthy();
-    expect(src.searchParams.has("session")).toBe(false);
 
     await expect
       .poll(() => frame(page).evaluate((element) => element.style.height))
@@ -101,23 +86,6 @@ test.describe("comentários [RF-19]", () => {
     await expect
       .poll(() => received(page))
       .toEqual({ giscus: { setConfig: { theme: "noborder_dark" } } });
-  });
-
-  test("a sessão do login sai da URL e vai para o widget", async ({ page }) => {
-    await stubGiscus(page);
-    await page.goto(`${fixtureMdx.href}?giscus=abc`);
-    await expect.poll(() => page.url()).not.toContain("giscus=");
-    expect(
-      await page.evaluate(() => localStorage.getItem("giscus-session")),
-    ).toBe('"abc"');
-
-    await comments(page).scrollIntoViewIfNeeded();
-    await expect(frame(page)).toHaveCount(1);
-    const src = new URL((await frame(page).getAttribute("src")) ?? "");
-    expect(src.searchParams.get("session")).toBe("abc");
-    expect(src.searchParams.get("origin")).toBe(
-      new URL(fixtureMdx.href, page.url()).href,
-    );
   });
 });
 

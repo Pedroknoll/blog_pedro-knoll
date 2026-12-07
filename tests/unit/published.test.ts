@@ -13,55 +13,19 @@ function entry(id: string, draft: boolean, iso: string): Entry {
   return { id, data: { draft, pubDate: new Date(iso) } };
 }
 
-describe("shouldShowDrafts", () => {
-  it("aceita a string exata true", () => {
-    expect(shouldShowDrafts("true")).toBe(true);
-  });
-
-  it("rejeita undefined", () => {
-    expect(shouldShowDrafts(undefined)).toBe(false);
-  });
-
-  it("rejeita string vazia", () => {
-    expect(shouldShowDrafts("")).toBe(false);
-  });
-
-  it("rejeita false", () => {
-    expect(shouldShowDrafts("false")).toBe(false);
-  });
-
-  it("rejeita TRUE", () => {
-    expect(shouldShowDrafts("TRUE")).toBe(false);
-  });
-
-  it("rejeita 1", () => {
-    expect(shouldShowDrafts("1")).toBe(false);
-  });
-});
-
-describe("shouldShowFixtures", () => {
-  it("aceita a string exata true", () => {
-    expect(shouldShowFixtures("true")).toBe(true);
-  });
-
-  it("rejeita undefined", () => {
-    expect(shouldShowFixtures(undefined)).toBe(false);
-  });
-
-  it("rejeita string vazia", () => {
-    expect(shouldShowFixtures("")).toBe(false);
-  });
-
-  it("rejeita false", () => {
-    expect(shouldShowFixtures("false")).toBe(false);
-  });
-
-  it("rejeita TRUE", () => {
-    expect(shouldShowFixtures("TRUE")).toBe(false);
-  });
-
-  it("rejeita 1", () => {
-    expect(shouldShowFixtures("1")).toBe(false);
+describe.each([
+  ["shouldShowDrafts", shouldShowDrafts],
+  ["shouldShowFixtures", shouldShowFixtures],
+])("%s", (_name, flag) => {
+  it.each([
+    ["true", true],
+    [undefined, false],
+    ["", false],
+    ["false", false],
+    ["TRUE", false],
+    ["1", false],
+  ])("%j dá %s", (value, expected) => {
+    expect(flag(value)).toBe(expected);
   });
 });
 

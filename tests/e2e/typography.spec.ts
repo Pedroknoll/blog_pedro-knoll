@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { fixtureMd, fixtureMdx } from "./fixtures";
-import { pagesForTheme, publishedPosts } from "./published-posts";
+import { fixtureMd, fixtureMdx, fixtureTag } from "./fixtures";
 import { notFoundHeading } from "./site-literals";
 import { firstFamily, variableFamily } from "./page-helpers";
 
@@ -52,63 +51,44 @@ function expectHeading(
 }
 
 test.describe("escala tipográfica [RNF-01]", () => {
+  // O h1 do post, da tag e do 404 em cada degrau da escala; a 360, com o
+  // piso de 28 px.
   test("T1 h1", async ({ page }) => {
-    const posts = await publishedPosts(page);
-    const themePages = await pagesForTheme(page);
-    const tag = themePages.find((path) => path.startsWith("/tags/"));
-    expect(tag, "pagesForTheme sem página de tag").toBeTruthy();
-    if (!tag) return;
-
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const missing = await page.goto("/blog/nao-existe/");
-    expect(missing?.status()).toBe(404);
-    const gate = await headingSample(page);
-    expect(gate?.text, "404").toBe(notFoundHeading);
-    expect(gate?.textWrapStyle, "404").toBe("balance");
-
+    const missing = "/blog/nao-existe/";
+    const tag = `/tags/${fixtureTag}/`;
+    const post = fixtureMd.href;
+    const cases = [
+      { width: 1280, path: post, size: "56px" },
+      { width: 1280, path: tag, size: "44px" },
+      { width: 1280, path: missing, size: "44px" },
+      { width: 800, path: post, size: "44px" },
+      { width: 360, path: post, size: "36px", floor: 28 },
+      { width: 360, path: tag, size: "36px", floor: 28 },
+      { width: 360, path: missing, size: "36px", floor: 28 },
+    ];
+    await page.goto(post);
     const display = await variableFamily(page, "--font-plex-condensed");
 
-    for (const post of posts) {
-      const response = await page.goto(post.href);
-      expect(response?.status(), post.href).toBe(200);
-      const sample = await headingSample(page);
-      expectHeading(sample, post.href, "56px", display);
-      const lineHeight = Number.parseFloat(sample?.lineHeight ?? "");
-      expect(Math.abs(lineHeight - 57.12), post.href).toBeLessThanOrEqual(0.5);
+    for (const { width, path, size, floor } of cases) {
+      await test.step(`${path} a ${width}`, async () => {
+        await page.setViewportSize({ width, height: 800 });
+        const response = await page.goto(path);
+        expect(response?.status(), path).toBe(path === missing ? 404 : 200);
+        const sample = await headingSample(page);
+        expectHeading(sample, path, size, display, floor);
+        if (path === missing) expect(sample?.text).toBe(notFoundHeading);
+        if (width === 1280 && path === post) {
+          const lineHeight = Number.parseFloat(sample?.lineHeight ?? "");
+          expect(Math.abs(lineHeight - 57.12), path).toBeLessThanOrEqual(0.5);
+        }
+      });
     }
-
-    const tagResponse = await page.goto(tag);
-    expect(tagResponse?.status(), tag).toBe(200);
-    expectHeading(await headingSample(page), tag, "44px", display);
-
-    const again = await page.goto("/blog/nao-existe/");
-    expect(again?.status()).toBe(404);
-    expectHeading(await headingSample(page), "404", "44px", display);
-
-    await page.setViewportSize({ width: 800, height: 800 });
-    for (const post of posts) {
-      const response = await page.goto(post.href);
-      expect(response?.status(), post.href).toBe(200);
-      expectHeading(await headingSample(page), post.href, "44px", display);
-    }
-
-    await page.setViewportSize({ width: 360, height: 800 });
-    for (const post of posts) {
-      const response = await page.goto(post.href);
-      expect(response?.status(), post.href).toBe(200);
-      expectHeading(await headingSample(page), post.href, "36px", display, 28);
-    }
-    const tagNarrow = await page.goto(tag);
-    expect(tagNarrow?.status(), tag).toBe(200);
-    expectHeading(await headingSample(page), tag, "36px", display, 28);
-    const missingNarrow = await page.goto("/blog/nao-existe/");
-    expect(missingNarrow?.status()).toBe(404);
-    expectHeading(await headingSample(page), "404", "36px", display, 28);
   });
 
   test("T3 prosa", async ({ page }) => {
-    const posts = await publishedPosts(page);
+    const posts = [fixtureMd, fixtureMdx];
     await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(fixtureMd.href);
     const display = await variableFamily(page, "--font-plex-condensed");
     const sans = await variableFamily(page, "--font-plex-sans");
     const measuredCounts = new Map<string, { h2: number; h3: number }>();

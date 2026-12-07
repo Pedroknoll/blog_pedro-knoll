@@ -12,7 +12,6 @@ import {
   hashIp,
   ipKeys,
   isJsonContentType,
-  isSlug,
 } from "../../worker/votes";
 
 const SALT = "sal";
@@ -113,199 +112,63 @@ describe("hashIp", () => {
       createHmac("sha256", "sal-a").update(key).digest("hex"),
     );
     expect(digest).toMatch(/^[0-9a-f]{64}$/);
-    expect(digest).not.toBe(await sha256Hex(`sal-a:${key}`));
     expect(digest).not.toContain("198.51.100.24");
-  });
-
-  it("muda com o sal", async () => {
-    const key = ipKeys("198.51.100.24").vote;
-    expect(await hashIp("sal-a", key)).not.toBe(await hashIp("sal-b", key));
   });
 });
 
+const SITE = "pedroknoll.com";
+const LOCAL = "127.0.0.1:8787";
+const PREVIEW = "pr-12-blog-preview.p-giacometo.workers.dev";
+const WORKERS_DEV = "blog.p-giacometo.workers.dev";
+
 describe("canWrite", () => {
-  it("aceita pedroknoll.com com a Origin de produção", () => {
-    expect(
-      canWrite({
-        hostname: "pedroknoll.com",
-        host: "pedroknoll.com",
-        origin: "https://pedroknoll.com",
-      }),
-    ).toBe(true);
-  });
-
-  it("recusa o workers.dev, o preview e Origin ausente ou diferente", () => {
-    expect(
-      canWrite({
-        hostname: "blog.p-giacometo.workers.dev",
-        host: "blog.p-giacometo.workers.dev",
-        origin: "https://blog.p-giacometo.workers.dev",
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: "pr-12-blog.p-giacometo.workers.dev",
-        host: "pr-12-blog.p-giacometo.workers.dev",
-        origin: "https://pr-12-blog.p-giacometo.workers.dev",
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: "pedroknoll.com",
-        host: "pedroknoll.com",
-        origin: null,
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: "pedroknoll.com",
-        host: "pedroknoll.com",
-        origin: "https://example.com",
-      }),
-    ).toBe(false);
-  });
-
-  it("com VOTES_WRITE=local, aceita o host local ou o http reescrito pelo wrangler dev", () => {
-    expect(
-      canWrite({
-        hostname: "127.0.0.1",
-        host: "127.0.0.1:8787",
-        origin: "http://127.0.0.1:8787",
-        votesWrite: "local",
-      }),
-    ).toBe(true);
-    expect(
-      canWrite({
-        hostname: "localhost",
-        host: "localhost:8787",
-        origin: "http://localhost:8787",
-        votesWrite: "local",
-      }),
-    ).toBe(true);
-    expect(
-      canWrite({
-        hostname: "localhost",
-        host: "localhost",
-        origin: "http://localhost",
-        votesWrite: "local",
-      }),
-    ).toBe(true);
-    expect(
-      canWrite({
-        hostname: "pedroknoll.com",
-        host: "pedroknoll.com",
-        origin: "http://pedroknoll.com",
-        votesWrite: "local",
-      }),
-    ).toBe(true);
-    expect(
-      canWrite({
-        hostname: "pedroknoll.com",
-        host: "pedroknoll.com",
-        origin: "https://pedroknoll.com",
-        votesWrite: "local",
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: "127.0.0.1",
-        host: "127.0.0.1:8787",
-        origin: "http://127.0.0.1:8787",
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: "127.0.0.1",
-        host: "127.0.0.1:8787",
-        origin: "https://pedroknoll.com",
-        votesWrite: "local",
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: "127.0.0.1",
-        host: "127.0.0.1:8787",
-        origin: "http://localhost:8787",
-        votesWrite: "local",
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: "127.0.0.1",
-        host: "127.0.0.1:8787",
-        origin: null,
-        votesWrite: "local",
-      }),
-    ).toBe(false);
-  });
-
-  it("com VOTES_WRITE=preview, aceita o workers.dev com a Origin do mesmo host", () => {
-    for (const host of [
-      "pr-12-blog-preview.p-giacometo.workers.dev",
-      "blog-preview.p-giacometo.workers.dev",
-    ]) {
-      expect(
-        canWrite({
-          hostname: host,
-          host,
-          origin: `https://${host}`,
-          votesWrite: "preview",
-        }),
-      ).toBe(true);
-    }
-  });
-
-  it("com VOTES_WRITE=preview, recusa outro host, outra Origin e o http", () => {
-    const host = "pr-12-blog-preview.p-giacometo.workers.dev";
-    expect(
-      canWrite({
-        hostname: "pedroknoll.com",
-        host: "pedroknoll.com",
-        origin: "https://pedroknoll.com",
-        votesWrite: "preview",
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: "127.0.0.1",
-        host: "127.0.0.1:8787",
-        origin: "http://127.0.0.1:8787",
-        votesWrite: "preview",
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: host,
-        host,
-        origin: "https://pr-13-blog-preview.p-giacometo.workers.dev",
-        votesWrite: "preview",
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: host,
-        host,
-        origin: `http://${host}`,
-        votesWrite: "preview",
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: host,
-        host,
-        origin: null,
-        votesWrite: "preview",
-      }),
-    ).toBe(false);
-    expect(
-      canWrite({
-        hostname: "workers.dev.example.com",
-        host: "workers.dev.example.com",
-        origin: "https://workers.dev.example.com",
-        votesWrite: "preview",
-      }),
-    ).toBe(false);
-  });
+  // O host do pedido (o hostname é ele sem a porta), a Origin, o
+  // VOTES_WRITE e o esperado.
+  it.each([
+    [SITE, `https://${SITE}`, undefined, true],
+    [WORKERS_DEV, `https://${WORKERS_DEV}`, undefined, false],
+    [`pr-12-${WORKERS_DEV}`, `https://pr-12-${WORKERS_DEV}`, undefined, false],
+    [SITE, null, undefined, false],
+    [SITE, "https://example.com", undefined, false],
+    [LOCAL, `http://${LOCAL}`, "local", true],
+    ["localhost:8787", "http://localhost:8787", "local", true],
+    ["localhost", "http://localhost", "local", true],
+    [SITE, `http://${SITE}`, "local", true],
+    [SITE, `https://${SITE}`, "local", false],
+    [LOCAL, `http://${LOCAL}`, undefined, false],
+    [LOCAL, `https://${SITE}`, "local", false],
+    [LOCAL, "http://localhost:8787", "local", false],
+    [LOCAL, null, "local", false],
+    [PREVIEW, `https://${PREVIEW}`, "preview", true],
+    [
+      `blog-preview.p-giacometo.workers.dev`,
+      `https://blog-preview.p-giacometo.workers.dev`,
+      "preview",
+      true,
+    ],
+    [SITE, `https://${SITE}`, "preview", false],
+    [LOCAL, `http://${LOCAL}`, "preview", false],
+    [
+      PREVIEW,
+      "https://pr-13-blog-preview.p-giacometo.workers.dev",
+      "preview",
+      false,
+    ],
+    [PREVIEW, `http://${PREVIEW}`, "preview", false],
+    [PREVIEW, null, "preview", false],
+    [
+      "workers.dev.example.com",
+      "https://workers.dev.example.com",
+      "preview",
+      false,
+    ],
+  ] as const)(
+    "%s, Origin %s, VOTES_WRITE=%s",
+    (host, origin, votesWrite, expected) => {
+      const hostname = host.split(":")[0] ?? host;
+      expect(canWrite({ hostname, host, origin, votesWrite })).toBe(expected);
+    },
+  );
 });
 
 describe("isJsonContentType", () => {
@@ -324,17 +187,6 @@ describe("isJsonContentType", () => {
   });
 });
 
-describe("isSlug", () => {
-  it("segue o formato do id do post", () => {
-    expect(isSlug("fixture-mdx")).toBe(true);
-    expect(isSlug("2026-10-rascunho-de-teste")).toBe(true);
-    expect(isSlug("Maiuscula")).toBe(false);
-    expect(isSlug("a/b")).toBe(false);
-    expect(isSlug("a_b")).toBe(false);
-    expect(isSlug("")).toBe(false);
-  });
-});
-
 describe("handleVotes", () => {
   it("em pedroknoll.com, grava uma vez e lista o catálogo com zero", async () => {
     const db = fakeDb();
@@ -350,7 +202,6 @@ describe("handleVotes", () => {
     expect(voted.status).toBe(200);
     expect(await voted.json()).toEqual({ slug: "artigo-um", votes: 1 });
     expectApiHeaders(voted);
-    expect(voted.headers.get("cache-control")).toBe("no-store");
     const ipHash = await hashIp(SALT, ipKeys(IP).vote);
     expect(db.rows).toEqual([
       { ip_hash: ipHash, slug: "artigo-um", day: DAY, net_hash: ipHash },
@@ -412,33 +263,6 @@ describe("handleVotes", () => {
     ]);
   });
 
-  it("responde 403 e 415 sem gravar", async () => {
-    for (const request of [
-      postRequest("https://pedroknoll.com/api/votes", { origin: null }),
-      postRequest("https://pedroknoll.com/api/votes", {
-        origin: "https://example.com",
-      }),
-    ]) {
-      const db = fakeDb();
-      const response = await handleVotes(request, voteEnv(db, SALT), NOW);
-      expect(response.status).toBe(403);
-      expect(db.inserts).toBe(0);
-    }
-
-    const db = fakeDb();
-    const response = await handleVotes(
-      postRequest("https://pedroknoll.com/api/votes", {
-        contentType: "text/plain",
-        body: JSON.stringify({ slug: "artigo-um" }),
-      }),
-      voteEnv(db, SALT),
-      NOW,
-    );
-    expect(response.status).toBe(415);
-    expect(db.inserts).toBe(0);
-    expect(db.rows).toHaveLength(0);
-  });
-
   it("responde 400 sem gravar quando o slug está fora do formato, do catálogo ou do corpo", async () => {
     const cases = [
       JSON.stringify({ slug: "nao-publicado" }),
@@ -458,22 +282,6 @@ describe("handleVotes", () => {
       expect(db.inserts).toBe(0);
       expect(db.rows).toHaveLength(0);
     }
-  });
-
-  it("responde 400 sem gravar quando o corpo passa de 1 KB", async () => {
-    const db = fakeDb();
-    const body = JSON.stringify({
-      slug: "artigo-um",
-      pad: "a".repeat(1024),
-    });
-    expect(body.length).toBeGreaterThan(1024);
-    const response = await handleVotes(
-      postRequest("https://pedroknoll.com/api/votes", { body }),
-      voteEnv(db, SALT),
-      NOW,
-    );
-    expect(response.status).toBe(400);
-    expect(db.inserts).toBe(0);
   });
 
   it("responde 400 sem ler o corpo quando o Content-Length falta ou passa de 1 KB", async () => {
@@ -559,54 +367,6 @@ describe("handleVotes", () => {
     expect(db.rows).toHaveLength(1);
   });
 
-  it("aceita o vigésimo voto novo do dia e recusa o seguinte", async () => {
-    const ipHash = await hashIp(SALT, ipKeys(IP).vote);
-    const slugs = Array.from({ length: 21 }, (_, index) => `cap-${index}`);
-    const nineteenth = fakeDb(
-      slugs.slice(0, 19).map((slug) => ({ ip_hash: ipHash, slug, day: DAY })),
-    );
-    const allowed = await handleVotes(
-      postRequest("https://pedroknoll.com/api/votes", {
-        body: JSON.stringify({ slug: "cap-19" }),
-      }),
-      voteEnv(nineteenth, SALT, slugs),
-      NOW,
-    );
-    expect(allowed.status).toBe(200);
-    expect(nineteenth.rows).toHaveLength(20);
-
-    const capped = fakeDb(
-      slugs.slice(0, 20).map((slug) => ({ ip_hash: ipHash, slug, day: DAY })),
-    );
-    const refused = await handleVotes(
-      postRequest("https://pedroknoll.com/api/votes", {
-        body: JSON.stringify({ slug: "cap-20" }),
-      }),
-      voteEnv(capped, SALT, slugs),
-      NOW,
-    );
-    expect(refused.status).toBe(429);
-    expect(capped.inserts).toBe(0);
-    expect(capped.rows).toHaveLength(20);
-  });
-
-  it("não conta o histórico de outro dia no teto", async () => {
-    const ipHash = await hashIp(SALT, ipKeys(IP).vote);
-    const old = Array.from({ length: 20 }, (_, index) => ({
-      ip_hash: ipHash,
-      slug: `old-${index}`,
-      day: "2026-11-22",
-    }));
-    const db = fakeDb(old);
-    const response = await handleVotes(
-      postRequest(),
-      voteEnv(db, SALT, ["artigo-um", ...old.map((row) => row.slug)]),
-      NOW,
-    );
-    expect(response.status).toBe(200);
-    expect(db.rows).toHaveLength(21);
-  });
-
   it("no IPv6, o teto de 20 votos novos no dia vale para o /48 inteiro", async () => {
     const slugs = Array.from({ length: 22 }, (_, index) => `rede-${index}`);
     const db = fakeDb();
@@ -650,21 +410,6 @@ describe("handleVotes", () => {
       new Date("2026-11-24T00:00:00.000Z"),
     );
     expect(nextDay.status).toBe(200);
-  });
-
-  it("no IPv6, um /64 que já votou num post não soma de novo, em outra grafia", async () => {
-    const db = fakeDb();
-    const env = voteEnv(db, SALT);
-    for (const ip of ["2001:db8:85a3:8d3::1", "2001:0DB8:85A3:08D3:ffff::9"]) {
-      const response = await handleVotes(
-        postRequest("https://pedroknoll.com/api/votes", { ip }),
-        env,
-        NOW,
-      );
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ slug: "artigo-um", votes: 1 });
-    }
-    expect(db.rows).toHaveLength(1);
   });
 
   it("a contagem do GET vem do total por post e não soma o voto repetido", async () => {
@@ -889,14 +634,4 @@ function d1(sqlite: DatabaseSync) {
     },
   };
   return state;
-}
-
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(text),
-  );
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
 }

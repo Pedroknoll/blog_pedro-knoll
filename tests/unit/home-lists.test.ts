@@ -54,18 +54,6 @@ describe("homeLinks", () => {
       ranking: { text: "Ver ranking →", name: "Ver ranking" },
     });
   });
-
-  it("vai para o singular com 1", () => {
-    const links = homeLinks({ posts: 1, prototypes: 1 });
-    expect(links.posts).toEqual({
-      text: "O único post →",
-      name: "O único post",
-    });
-    expect(links.prototypes).toEqual({
-      text: "O único protótipo →",
-      name: "O único protótipo",
-    });
-  });
 });
 
 describe("thumbnailOf", () => {

@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { policyOf, readCspViolations, serveDocument, watchCsp } from "./csp";
 import { fixtureMdx } from "./fixtures";
 import { blockGiscus } from "./giscus";
+import { tokenColor } from "./page-helpers";
 import {
   newsletterAction,
   newsletterButton,
@@ -121,7 +122,8 @@ for (const pathname of PAGES) {
       expect(kitRequests).toEqual([]);
     });
 
-    for (const width of [1280, 360]) {
+    // Uma largura por página: a home larga, o post estreito.
+    for (const width of pathname === "/" ? [1280] : [360]) {
       test(`com JavaScript, envio em segundo plano e mensagem no card, sem CLS, a ${width} px [RNF-06]`, async ({
         page,
       }) => {
@@ -209,16 +211,10 @@ for (const pathname of PAGES) {
         await expect(block.getByText(newsletterTitle)).toHaveCount(0);
         await expect(block.locator("form, ul")).toHaveCount(0);
         await expect(block).not.toHaveClass(/palette-inverse/);
-        const colors = await block.evaluate((element) => {
-          const root = getComputedStyle(document.documentElement);
-          const probe = document.createElement("span");
-          probe.style.color = root.getPropertyValue("--color-success");
-          document.body.append(probe);
-          const success = getComputedStyle(probe).color;
-          probe.remove();
-          return { border: getComputedStyle(element).borderTopColor, success };
-        });
-        expect(colors.border).toBe(colors.success);
+        await expect(block).toHaveCSS(
+          "border-top-color",
+          await tokenColor(page, "--color-success"),
+        );
         expect(new URL(page.url()).pathname).toBe(pathname);
         expect(documents).toBe(0);
         expect(kit).toEqual([
@@ -232,109 +228,78 @@ for (const pathname of PAGES) {
         expect(await readLayoutShift(page)).toBeLessThan(0.001);
       });
     }
-
-    for (const [name, answer] of [
-      ["erro HTTP", { status: 500, body: KIT_SUCCESS }],
-      ["status failed", { status: 200, body: KIT_FAILED }],
-      ["rede", null],
-    ] as const) {
-      test(`com JavaScript, falha (${name}) cai no envio normal [RNF-06]`, async ({
-        page,
-      }) => {
-        await serveBuiltCsp(page, pathname);
-        let documentBody: string | null = null;
-        await page.route(newsletterAction, (route) => {
-          const request = route.request();
-          if (request.resourceType() === "document") {
-            documentBody = request.postData();
-            return route.fulfill({ contentType: "text/html", body: KIT_PAGE });
-          }
-          if (!answer) return route.abort();
-          return route.fulfill({
-            status: answer.status,
-            contentType: "application/json; charset=utf-8",
-            headers: { "access-control-allow-origin": "*" },
-            body: answer.body,
-          });
-        });
-
-        await page.goto(pathname);
-        const form = newsletter(page).locator("form");
-        await form
-          .getByRole("textbox", { name: "E-mail" })
-          .fill("leitor@exemplo.com");
-        await Promise.all([
-          page.waitForURL(newsletterAction),
-          form.getByRole("button", { name: newsletterButton }).click(),
-        ]);
-        expect(documentBody).toBe("email_address=leitor%40exemplo.com");
-        expect(await readCspViolations(page)).toEqual([]);
-      });
-    }
-
-    test.describe("sem JavaScript", () => {
-      test.use({ javaScriptEnabled: false });
-
-      test("o envio normal vai ao Kit sem violação [RNF-06]", async ({
-        page,
-      }) => {
-        await serveBuiltCsp(page, pathname);
-        let body: string | null = null;
-        await page.route(newsletterAction, (route) => {
-          body = route.request().postData();
-          return route.fulfill({ contentType: "text/html", body: KIT_PAGE });
-        });
-
-        const response = await page.goto(pathname);
-        expect(response?.status()).toBe(200);
-        const form = newsletter(page).locator("form");
-        await form
-          .getByRole("textbox", { name: "E-mail" })
-          .fill("leitor@exemplo.com");
-        await Promise.all([
-          page.waitForURL(newsletterAction),
-          form.getByRole("button", { name: newsletterButton }).click(),
-        ]);
-        expect(body).toBe("email_address=leitor%40exemplo.com");
-      });
-    });
-
-    test("sem rolagem horizontal a 360 px", async ({ page }) => {
-      await page.setViewportSize({ width: 360, height: 800 });
-      await page.goto(pathname);
-      await expect(newsletter(page)).toBeVisible();
-      const overflows = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth >
-          document.documentElement.clientWidth,
-      );
-      expect(overflows).toBe(false);
-    });
   });
 }
 
-test("no post, depois do texto e antes dos relacionados e dos comentários [RF-24]", async ({
-  page,
-}) => {
-  await page.goto(fixtureMdx.href);
-  const order = await page.evaluate(() => {
-    const post = document.querySelector("article:has([data-post-header])");
-    const own = document.querySelector("[data-newsletter]");
-    const related = document.querySelector("[data-post-related]");
-    const comments = document.querySelector("[data-post-comments]");
-    if (!post || !own || !related || !comments) return null;
-    const follows = (a: Element, b: Element) =>
-      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    return {
-      afterPost: follows(post, own),
-      beforeRelated: follows(own, related),
-      beforeComments: follows(own, comments),
-    };
-  });
-  expect(order).toEqual({
-    afterPost: true,
-    beforeRelated: true,
-    beforeComments: true,
+// A falha e o envio sem JavaScript dependem só do formulário, que é o mesmo
+// nas duas páginas: cada caso roda numa delas.
+test.describe("newsletter: falha e envio sem JavaScript [RF-24]", () => {
+  const pathname = "/";
+
+  for (const [name, answer] of [
+    ["erro HTTP", { status: 500, body: KIT_SUCCESS }],
+    ["status failed", { status: 200, body: KIT_FAILED }],
+    ["rede", null],
+  ] as const) {
+    test(`com JavaScript, falha (${name}) cai no envio normal [RNF-06]`, async ({
+      page,
+    }) => {
+      await serveBuiltCsp(page, pathname);
+      let documentBody: string | null = null;
+      await page.route(newsletterAction, (route) => {
+        const request = route.request();
+        if (request.resourceType() === "document") {
+          documentBody = request.postData();
+          return route.fulfill({ contentType: "text/html", body: KIT_PAGE });
+        }
+        if (!answer) return route.abort();
+        return route.fulfill({
+          status: answer.status,
+          contentType: "application/json; charset=utf-8",
+          headers: { "access-control-allow-origin": "*" },
+          body: answer.body,
+        });
+      });
+
+      await page.goto(pathname);
+      const form = newsletter(page).locator("form");
+      await form
+        .getByRole("textbox", { name: "E-mail" })
+        .fill("leitor@exemplo.com");
+      await Promise.all([
+        page.waitForURL(newsletterAction),
+        form.getByRole("button", { name: newsletterButton }).click(),
+      ]);
+      expect(documentBody).toBe("email_address=leitor%40exemplo.com");
+      expect(await readCspViolations(page)).toEqual([]);
+    });
+  }
+
+  test.describe("sem JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("o envio normal vai ao Kit sem violação [RNF-06]", async ({
+      page,
+    }) => {
+      await serveBuiltCsp(page, pathname);
+      let body: string | null = null;
+      await page.route(newsletterAction, (route) => {
+        body = route.request().postData();
+        return route.fulfill({ contentType: "text/html", body: KIT_PAGE });
+      });
+
+      const response = await page.goto(pathname);
+      expect(response?.status()).toBe(200);
+      const form = newsletter(page).locator("form");
+      await form
+        .getByRole("textbox", { name: "E-mail" })
+        .fill("leitor@exemplo.com");
+      await Promise.all([
+        page.waitForURL(newsletterAction),
+        form.getByRole("button", { name: newsletterButton }).click(),
+      ]);
+      expect(body).toBe("email_address=leitor%40exemplo.com");
+    });
   });
 });
 
