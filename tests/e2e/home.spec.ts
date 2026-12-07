@@ -555,8 +555,9 @@ test.describe("home [RF-01]", () => {
     const positions = await ranked
       .locator("[data-rank-position]")
       .allTextContents();
+    // Os outros empatam com 1 voto: dividem a posição (RF-01, RF-25; T-185).
     expect(positions).toEqual(
-      fixtures.map((_, index) => String(index + 1).padStart(2, "0")),
+      fixtures.map((_, index) => (index === 0 ? "01" : "02")),
     );
     const topArticle = voted.locator(
       `article:has(a[href="${fixtureMd.href}"])`,
@@ -726,6 +727,31 @@ test.describe("home [RF-01]", () => {
     expect((await topOf(prototypes)) - before.prototypes).toBeGreaterThan(
       PIXELS_TO_SIGNIFICANCE,
     );
+  });
+
+  // O empate divide a posição, e a seguinte pula, como em /mais-votados/
+  // (RF-01, RF-25; T-185).
+  test("ranking: o empate divide a posição", async ({ page }) => {
+    await page.route("**/api/votes", async (route) => {
+      await route.fulfill(
+        fulfillVotes({
+          votes: {
+            [fixtureMd.slug]: 4,
+            [fixtureSemTitulos.slug]: 2,
+            [fixtureMdx.slug]: 2,
+            [fixtureFormulas.slug]: 1,
+          },
+        }),
+      );
+    });
+    await page.goto("/");
+    const ranked = band(page, VOTED).locator("[data-ranking] article");
+    await expect(ranked.locator("[data-rank-position]")).toHaveText([
+      "01",
+      "02",
+      "02",
+      "04",
+    ]);
   });
 });
 
