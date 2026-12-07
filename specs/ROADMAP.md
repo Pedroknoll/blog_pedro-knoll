@@ -24,4 +24,3 @@ Próximo ID livre: **T-183**.
 | T-176 | Reestruturar a página `/mais-votados/`. O autor define a nova forma antes de a tarefa abrir. Muda o RF-02 e talvez o RF-25 | RF-02, RF-25 | — | pendente |
 | T-180 | Testes que quebram quando um protótipo real for publicado: o `filter.spec` ("a contagem de /artigos/ e de /prototipos/") exige um protótipo só, e o `home.spec` espera a `fixture-md` como único item da faixa de protótipos. Fere o RNF-14: o laço sobre os publicados só confere o que vale para qualquer post | RNF-14, RF-01, RF-02 | — | pendente |
 | T-181 | O `font-budget.spec` não visita o "primeiro tipo" que a SPEC §9 ("Guarda") pede: o `pagesForTheme` abre a home, os posts e a primeira tag, mas nenhuma página de tipo (`/artigos/`, `/prototipos/`) | RNF-01 | — | pendente |
-| T-182 | Ano do footer: o `Footer.astro` usa `new Date().getFullYear()`, e a SPEC §3 ("Footer") fixa `Pedro Knoll · 2026`. O autor decide qual vale | RF-15 | — | em andamento |
