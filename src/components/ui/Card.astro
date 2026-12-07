@@ -28,7 +28,8 @@ interface Props {
   item: Item;
   headingLevel?: 2 | 3;
   href?: string;
-  layout?: "list" | "recent" | "related" | "ranked" | "prototype";
+  layout?:
+    "list" | "recent" | "related" | "ranked" | "leaderboard" | "prototype";
   thumb?: boolean;
 }
 
@@ -49,7 +50,11 @@ function asDate(value: Date | string): Date {
 }
 
 const isRecent = layout === "recent";
-const showMeta = layout === "list" || isRecent || layout === "related";
+const showMeta =
+  layout === "list" ||
+  isRecent ||
+  layout === "related" ||
+  layout === "leaderboard";
 const formatted = showMeta ? formatPubDate(asDate(item.date)) : null;
 const text = formatted?.text ?? "";
 const datetime = formatted?.datetime ?? "";
@@ -74,6 +79,12 @@ const thumbnail = thumbnailOf(item.cover);
 // pendem abaixo da data e do tempo (absolutos), para não mudarem esse centro
 // quando aparecem. A coluna da direita tem largura fixa, para os votos não
 // mudarem a largura do título.
+// Item de /mais-votados/ (T-176, RF-02): três colunas em toda largura, a
+// posição, o texto (título, descrição e a linha da data e do tempo) e os
+// votos, com as colunas das pontas no centro vertical. A coluna dos votos
+// tem largura fixa, para o número não mudar a largura do título.
+const leaderboardGridClass =
+  "grid grid-cols-[2.25rem_minmax(0,1fr)_3.5rem] items-center gap-x-3 py-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_5.5rem] sm:gap-x-6 sm:py-6";
 const listGrid = thumb
   ? "grid-cols-[72px_minmax(0,1fr)] gap-x-4 [grid-template-areas:'date_date'_'thumb_title'_'thumb_desc'_'thumb_meta'] sm:grid-cols-[6.5rem_6rem_minmax(0,1fr)_7.5rem] sm:items-center sm:gap-x-6 sm:[grid-template-areas:'date_thumb_title_meta'_'date_thumb_desc_meta']"
   : "[grid-template-areas:'date'_'title'_'desc'_'meta'] sm:grid-cols-[6.5rem_minmax(0,1fr)_7.5rem] sm:items-center sm:gap-x-6 sm:[grid-template-areas:'date_title_meta'_'date_desc_meta']";
@@ -144,6 +155,60 @@ const listGrid = thumb
         –
       </span>{" "}
       <span data-vote-word>votos</span>
+    </p>
+  </article>
+) : layout === "leaderboard" ? (
+  <article
+    data-slug={item.slug}
+    class:list={[homeItemClass, leaderboardGridClass]}
+  >
+    <span
+      data-rank-position
+      class="font-display text-[1.75rem] leading-none font-semibold text-ink tabular-nums sm:text-[2.5rem]"
+    >
+      0
+    </span>
+    <div class="min-w-0">
+      <Heading class={homeTitleClass}>
+        <a class={homeLinkClass} href={href}>
+          {item.title}
+        </a>
+      </Heading>
+      <p
+        data-description
+        class="mt-1.5 line-clamp-2 font-sans text-base leading-[1.5] text-muted"
+      >
+        {item.description}
+      </p>
+      <p
+        class:list={[
+          homeMetaClass,
+          "pointer-events-none mt-2 flex flex-wrap items-center gap-x-3 gap-y-1",
+        ]}
+      >
+        <time datetime={datetime}>{text}</time>
+        <ReadingTime minutesText={minutesText} />
+      </p>
+    </div>
+    <p data-votes class="pointer-events-none flex flex-col items-end text-ink">
+      <Vote
+        aria-hidden="true"
+        width={10}
+        height={8}
+        class="mb-1 inline-block h-2 w-2.5"
+      />
+      <span
+        data-vote-value
+        class="font-display text-[1.5rem] leading-none font-semibold tabular-nums sm:text-[2.25rem]"
+      >
+        –
+      </span>{" "}
+      <span
+        data-vote-word
+        class="mt-1 font-mono text-[0.625rem] tracking-[0.12em] text-pencil uppercase group-focus-within:text-muted group-hover:text-muted"
+      >
+        votos
+      </span>
     </p>
   </article>
 ) : isRecent || layout === "related" ? (

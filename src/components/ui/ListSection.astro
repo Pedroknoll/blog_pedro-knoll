@@ -4,17 +4,18 @@ import SectionHeader from "~/components/ui/SectionHeader.astro";
 
 // Rótulo das listas inteiras (T-131, SPEC RF-02): `/ LISTAGEM` no
 // cabeçalho das faixas da home (`SectionHeader`). Com `order`, a ordenação
-// fica no lado direito da linha (T-133); em /mais-votados/, sem ela, a ordem
-// é o ranking.
+// fica no lado direito da linha (T-133). Em /mais-votados/, sem ela, o
+// rótulo é `/ RANKING` (T-176).
 
 interface Props {
   order?: boolean;
+  label?: string;
 }
 
-const { order = false } = Astro.props;
+const { order = false, label = "/ LISTAGEM" } = Astro.props;
 ---
 
 <section data-list-section>
-  <SectionHeader label="/ LISTAGEM">{order && <ListOrder />}</SectionHeader>
+  <SectionHeader label={label}>{order && <ListOrder />}</SectionHeader>
   <slot />
 </section>

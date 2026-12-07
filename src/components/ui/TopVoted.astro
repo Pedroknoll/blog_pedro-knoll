@@ -5,10 +5,10 @@ interface Props {
   catalogJson: string;
   headingLevel: 2 | 3;
   limit?: number;
-  layout?: "ranked" | "list";
+  layout?: "ranked" | "leaderboard";
 }
 
-const { catalogJson, headingLevel, limit, layout = "list" } = Astro.props;
+const { catalogJson, headingLevel, limit, layout = "ranked" } = Astro.props;
 const placeholder = {
   slug: "post",
   title: "Post",
@@ -41,7 +41,13 @@ const placeholder = {
   import { sortedTags } from "~/lib/tags";
   import type { CatalogEntry } from "~/lib/votes-catalog";
   import { loadVotes, type VoteMap } from "~/lib/votes-client";
-  import { ITEM, ITEM_ATTR, NOVO, writeItemVotes } from "~/lib/votes-dom";
+  import {
+    ITEM,
+    ITEM_ATTR,
+    NOVO,
+    writeItemVotes,
+    writeRankPositions,
+  } from "~/lib/votes-dom";
 
   function setText(root: ParentNode, selector: string, text: string) {
     const node = root.querySelector(selector);
@@ -75,7 +81,10 @@ const placeholder = {
   // `rankItemText`.
   function writeItem(fragment: DocumentFragment, text: RankItemText) {
     const item = fragment.querySelector("li");
-    if (item) item.dataset.tags = text.tags;
+    if (item) {
+      item.dataset.tags = text.tags;
+      item.dataset.votes = text.votes.value;
+    }
     fragment.querySelector(ITEM)?.setAttribute(ITEM_ATTR, text.slug);
     setText(fragment, "[data-rank-position]", text.position);
     setText(fragment, "[data-description]", text.description);
@@ -113,8 +122,9 @@ const placeholder = {
       return;
     }
     notice.remove();
-    if (root.dataset.layout !== "ranked") {
-      list.classList.add("divide-y", "divide-line", "border-y", "border-line");
+    const leaderboard = root.dataset.layout === "leaderboard";
+    if (leaderboard) {
+      list.classList.add("divide-y", "divide-line", "border-b", "border-line");
     }
     const now = new Date();
     for (const [index, post] of ranked.entries()) {
@@ -124,6 +134,10 @@ const placeholder = {
         rankItemText(post, votes[post.slug] ?? 0, index, now),
       );
       list.append(fragment);
+    }
+    // Em /mais-votados/, o empate divide a posição (RF-25); na home, 01, 02…
+    if (leaderboard) {
+      writeRankPositions([...list.querySelectorAll<HTMLElement>("li")]);
     }
     root.dataset.rankTags = sortedTags(rankedAll.map((post) => post.tags)).join(
       " ",

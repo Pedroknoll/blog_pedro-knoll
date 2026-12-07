@@ -2,7 +2,12 @@ import { expect, test } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
 import { fixtureMd, fixtureSemTitulos } from "./fixtures";
-import { fulfillVotes, nextFrames, WIDTHS } from "./page-helpers";
+import {
+  expectIconAboveHeading,
+  fulfillVotes,
+  nextFrames,
+  WIDTHS,
+} from "./page-helpers";
 
 const PIXELS_TO_SIGNIFICANCE = 3;
 
@@ -28,11 +33,7 @@ test.describe("mais votados [RF-01, RF-02]", () => {
       exact: true,
     });
     await expect(h1).toHaveCount(1);
-    const icon = h1.locator("svg");
-    await expect(icon).toHaveCount(1);
-    await expect(icon).toHaveAttribute("aria-hidden", "true");
-    await expect(icon).toHaveCSS("width", "24px");
-    await expect(icon).toHaveCSS("height", "24px");
+    await expectIconAboveHeading(h1);
   });
 
   // A ordem, o valor e o plural do item estão no list-item.spec; aqui, que a

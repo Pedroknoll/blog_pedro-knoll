@@ -1,7 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts, tagsOf, type DiskPost } from "./disk-posts";
-import { fixtureFormulas, fixtureTag, fixtureTagMath } from "./fixtures";
+import {
+  fixtureFormulas,
+  fixtureMd,
+  fixtureMdx,
+  fixtureSemTitulos,
+  fixtureTag,
+  fixtureTagMath,
+} from "./fixtures";
 import {
   expectNoSeriousAxe,
   fulfillVotes,
@@ -197,6 +204,40 @@ test("o filtro de /mais-votados/ usa as tags do ranking [RF-02]", async ({
   expect(await visibleHrefs(page, "[data-ranking]")).toEqual(
     voted.map((post) => hrefOf(post.slug)),
   );
+});
+
+// A posição é a do ranking dentro da tag (T-176): o filtro renumera os itens
+// visíveis, com o empate dividindo a posição.
+test("o filtro de /mais-votados/ renumera as posições [RF-02, RF-25]", async ({
+  page,
+}) => {
+  await page.route("**/api/votes", async (route) => {
+    await route.fulfill(
+      fulfillVotes({
+        votes: {
+          [fixtureMd.slug]: 4,
+          [fixtureSemTitulos.slug]: 2,
+          [fixtureMdx.slug]: 2,
+          [fixtureFormulas.slug]: 1,
+        },
+      }),
+    );
+  });
+  await page.goto("/mais-votados/");
+  const select = page.getByLabel("Filtrar por");
+  await expect(select).toBeEnabled();
+  const positions = page.locator(
+    "[data-ranking] li:not([hidden]) [data-rank-position]",
+  );
+  await expect(positions).toHaveText(["1", "2", "2", "4"]);
+  await select.selectOption(fixtureTagMath);
+  await expect(positions).toHaveText(["1"]);
+  await select.selectOption("mdx");
+  await expect(positions).toHaveText(["1"]);
+  await select.selectOption("");
+  await expect(positions).toHaveText(["1", "2", "2", "4"]);
+  await page.goto(`/mais-votados/?tag=${fixtureTagMath}`);
+  await expect(positions).toHaveText(["1"]);
 });
 
 test("sem voto e com a API falhando o select continua desabilitado [RF-02]", async ({

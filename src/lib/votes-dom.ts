@@ -1,4 +1,5 @@
 import { isNew } from "./novo";
+import { rankPositions } from "./ranking";
 import { loadVotes, type VoteMap } from "./votes-client";
 import { voteDisplay, type VoteDisplay } from "./votes-format";
 
@@ -12,6 +13,7 @@ export const VOTE_VALUE = "[data-vote-value]";
 export const VOTE_WORD = "[data-vote-word]";
 export const NOVO = "[data-novo]";
 export const POST_VOTE = "[data-post-vote]";
+export const RANK_POSITION = "[data-rank-position]";
 
 // O slug do item (o `<article>` do Card) que contém ou é o nó.
 export function itemSlug(node: Element): string {
@@ -27,6 +29,17 @@ export function writeItemVotes(item: ParentNode, display: VoteDisplay): void {
   const word = box.querySelector(VOTE_WORD);
   if (word) word.textContent = display.word;
   if (box.matches(VOTES_OPTIONAL)) box.hidden = display.hidden;
+}
+
+// A posição dos itens de /mais-votados/ que estão à vista, pela contagem que o
+// `TopVoted` grava no `<li>` (`data-votes`): o empate divide a posição. O
+// filtro de tag chama de novo com as linhas que ficaram (SPEC RF-02, RF-25).
+export function writeRankPositions(rows: readonly HTMLElement[]): void {
+  const positions = rankPositions(rows.map((row) => Number(row.dataset.votes)));
+  for (const [index, row] of rows.entries()) {
+    const label = row.querySelector(RANK_POSITION);
+    if (label) label.textContent = String(positions[index]);
+  }
 }
 
 function markNew(root: ParentNode, now: Date): void {

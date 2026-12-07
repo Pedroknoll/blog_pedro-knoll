@@ -64,6 +64,7 @@ const linkClass =
 <script>
   import { replaceSearch } from "~/lib/search-param";
   import { countLabel, searchWith, selectedTag } from "~/lib/tag-filter";
+  import { writeRankPositions } from "~/lib/votes-dom";
 
   function setup(root: HTMLElement) {
     const select = root.querySelector("select");
@@ -92,6 +93,10 @@ const linkClass =
         const match = tag === null || tags.includes(tag);
         row.hidden = !match;
         if (match) shown += 1;
+      }
+      // No ranking, a posição é a da lista filtrada (RF-02).
+      if (root.dataset.pending === "1") {
+        writeRankPositions(rows.filter((row) => !row.hidden));
       }
       output.textContent = countLabel(shown, rows.length, noun);
     }

@@ -150,6 +150,30 @@ export async function box(locator: Locator) {
   return value;
 }
 
+// O ícone do h1 das listas: 24 px, decorativo, acima do texto e alinhado à
+// esquerda dele (RF-02, T-176).
+export async function expectIconAboveHeading(h1: Locator): Promise<void> {
+  const icon = h1.locator("svg");
+  await expect(icon).toHaveCount(1);
+  await expect(icon).toHaveAttribute("aria-hidden", "true");
+  await expect(icon).toHaveCSS("width", "24px");
+  await expect(icon).toHaveCSS("height", "24px");
+  const boxes = await h1.evaluate((element) => {
+    const svg = element.querySelector("svg");
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    if (svg) range.setStartAfter(svg);
+    const text = range.getBoundingClientRect();
+    const mark = svg?.getBoundingClientRect();
+    return mark
+      ? { icon: { bottom: mark.bottom, left: mark.left }, text }
+      : null;
+  });
+  if (!boxes) throw new Error("sem ícone");
+  expect(boxes.icon.bottom).toBeLessThanOrEqual(boxes.text.top);
+  expect(Math.abs(boxes.icon.left - boxes.text.left)).toBeLessThan(3);
+}
+
 // O svg da figura guarda a proporção do viewBox (RF-09).
 export async function expectAspect(img: Locator): Promise<void> {
   const ratio = await img.evaluate((element) => {
