@@ -5,6 +5,10 @@ import { site } from "~/site.config";
 
 const linkClass =
   "inline-flex min-h-11 items-center font-mono text-sm whitespace-nowrap text-ink hover:text-accent focus-visible:text-accent";
+// O filete entre os links é o do header: 1 × 16 px em line, a 0,75rem do
+// texto de cada lado (o gap-x-3 da lista e o mr-3 do filete).
+const itemClass = "flex items-center";
+const dividerClass = "mr-3 h-4 w-px flex-none bg-line";
 // Uma variante, no dobro do maior tamanho mostrado; o <img> guarda a
 // largura e a altura de exibição e fica sem lazy (T-134).
 const photo = await getImage({ src: site.author.avatar, width: 176 });
@@ -38,18 +42,20 @@ const photo = await getImage({ src: site.author.avatar, width: 176 });
     Aqui documento meus aprendizados e experimentos sobre Inteligência
     Artificial.
   </p>
-  <ul aria-label="Links do autor" class="mt-4 flex flex-wrap gap-x-4">
+  <ul aria-label="Links do autor" class="mt-4 flex flex-wrap gap-x-3">
     <li>
       <a class={linkClass} href={site.author.github}>
         GitHub
       </a>
     </li>
-    <li>
+    <li class={itemClass}>
+      <span aria-hidden="true" data-greeting-divider class={dividerClass} />
       <a class={linkClass} href={site.author.linkedin}>
         LinkedIn
       </a>
     </li>
-    <li>
+    <li class={itemClass}>
+      <span aria-hidden="true" data-greeting-divider class={dividerClass} />
       <a class={linkClass} href={site.author.youtube}>
         YouTube
       </a>

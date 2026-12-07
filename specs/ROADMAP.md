@@ -12,7 +12,7 @@ A fila das tarefas abertas. O **quê** está em `SPEC.md`; aqui ficam as tarefas
 
 Status: `pendente`, `em andamento`, `bloqueada (motivo)`.
 
-Próximo ID livre: **T-183**.
+Próximo ID livre: **T-184**.
 
 ## Fila
 
