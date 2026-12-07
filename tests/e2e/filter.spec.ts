@@ -107,9 +107,12 @@ test("a contagem de /artigos/ e de /prototipos/ usa o substantivo [RF-02]", asyn
   const articles = posts.filter((post) => post.kind === "article");
   const prototypes = posts.filter((post) => post.kind === "prototype");
   const withFixture = articles.filter((post) => post.tags.includes(fixtureTag));
-  expect(prototypes).toHaveLength(1);
+  const prototypesWithFixture = prototypes.filter((post) =>
+    post.tags.includes(fixtureTag),
+  );
   expect(withFixture.length).toBeGreaterThan(0);
   expect(withFixture.length).toBeLessThan(articles.length);
+  expect(prototypesWithFixture.length).toBeGreaterThan(0);
 
   await page.goto("/artigos/");
   await expect(page.locator("[data-count]")).toHaveText(
@@ -125,7 +128,14 @@ test("a contagem de /artigos/ e de /prototipos/ usa o substantivo [RF-02]", asyn
     countText(prototypes.length, prototypes.length, "protótipo", "protótipos"),
   );
   await page.getByLabel("Filtrar por").selectOption(fixtureTag);
-  await expect(page.locator("[data-count]")).toHaveText("1 protótipo");
+  await expect(page.locator("[data-count]")).toHaveText(
+    countText(
+      prototypesWithFixture.length,
+      prototypes.length,
+      "protótipo",
+      "protótipos",
+    ),
+  );
 });
 
 test("a URL escolhe a tag e uma tag inválida sai [RF-02]", async ({ page }) => {
