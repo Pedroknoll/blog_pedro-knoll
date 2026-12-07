@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureFormulas } from "./fixtures";
 import { katexMetricFaces } from "./katex-metric";
-import { isPostPath, pagesForTheme } from "./published-posts";
+import { firstTypePage, isPostPath, pagesForTheme } from "./published-posts";
 import { blockGiscus } from "./giscus";
 import { familyNames, unquote } from "./page-helpers";
 
@@ -186,7 +186,8 @@ function classify(family: string, stacks: Stack[]) {
 
 test.describe("orçamento de fontes [RNF-01]", () => {
   test("faces e tetos por página", async ({ page }) => {
-    const pages = await pagesForTheme(page);
+    // SPEC §9, Guarda: a home, os posts, a primeira tag e o primeiro tipo.
+    const pages = [...(await pagesForTheme(page)), await firstTypePage(page)];
     const sizes = distWoff2Bytes();
 
     for (const path of pages) {
