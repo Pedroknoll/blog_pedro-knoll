@@ -31,14 +31,20 @@ export function writeItemVotes(item: ParentNode, display: VoteDisplay): void {
   if (box.matches(VOTES_OPTIONAL)) box.hidden = display.hidden;
 }
 
-// A posição dos itens de /mais-votados/ que estão à vista, pela contagem que o
-// `TopVoted` grava no `<li>` (`data-votes`): o empate divide a posição. O
-// filtro de tag chama de novo com as linhas que ficaram (SPEC RF-02, RF-25).
-export function writeRankPositions(rows: readonly HTMLElement[]): void {
+// A posição dos itens do ranking que estão à vista, pela contagem que o
+// `TopVoted` grava no `<li>` (`data-votes`): o empate divide a posição. Com
+// `pad`, em dois dígitos (a faixa da home: `01, 02, 02, 04`). O filtro de tag
+// de /mais-votados/ chama de novo com as linhas que ficaram (SPEC RF-01,
+// RF-02, RF-25).
+export function writeRankPositions(
+  rows: readonly HTMLElement[],
+  pad = false,
+): void {
   const positions = rankPositions(rows.map((row) => Number(row.dataset.votes)));
   for (const [index, row] of rows.entries()) {
     const label = row.querySelector(RANK_POSITION);
-    if (label) label.textContent = String(positions[index]);
+    const text = String(positions[index]);
+    if (label) label.textContent = pad ? text.padStart(2, "0") : text;
   }
 }
 

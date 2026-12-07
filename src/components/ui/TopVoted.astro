@@ -135,10 +135,11 @@ const placeholder = {
       );
       list.append(fragment);
     }
-    // Em /mais-votados/, o empate divide a posição (RF-25); na home, 01, 02…
-    if (leaderboard) {
-      writeRankPositions([...list.querySelectorAll<HTMLElement>("li")]);
-    }
+    // O empate divide a posição (RF-25); na home, em dois dígitos.
+    writeRankPositions(
+      [...list.querySelectorAll<HTMLElement>("li")],
+      !leaderboard,
+    );
     root.dataset.rankTags = sortedTags(rankedAll.map((post) => post.tags)).join(
       " ",
     );
