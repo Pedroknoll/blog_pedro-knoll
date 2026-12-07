@@ -86,8 +86,8 @@ Medidas em px são CSS; `sm`, `md` e `lg` são os breakpoints do Tailwind (640, 
 - **Footer:** filete `line` em cima e 1,5rem de respiro. `Pedro Knoll · 2026` em mono 12 px, maiúsculas, grafite, à esquerda; `RSS`, `GitHub`, `LinkedIn` e `YouTube` à direita, como os links do header, mas a 1,25rem um do outro. Abaixo de `sm`, empilhados.
 - **Link com cara de botão:** um `<a>` com fundo tinta, texto papel, mono 14 px, 44 px de altura, 20 px de respiro lateral, cantos retos, sem sombra; sublinhado afastado 3 px só no hover e no foco.
 - **Página 404:** a ilustração da folha arrancada (BRAND §3, decorativa), o h1 `Esta página foi arrancada do caderno.`, o texto `O endereço pode ter mudado, ou esta página ainda não foi escrita. O resto do caderno continua aqui.` e o link com cara de botão `Voltar ao início`, para `/`.
-- **Item curto** (Recentes da home e Comece aqui): um `article` em grade. De `sm` em diante, três colunas no centro vertical: a data (6,5rem), o título e o tempo; abaixo de `sm`, empilhados.
-- **Item completo** (listas inteiras e relacionados): de `sm` em diante, a data (6,5rem), a miniatura em `/prototipos/` (6rem), o título com a `description` embaixo e uma coluna fixa de 7,5rem com o tempo e, embaixo, os votos, para os votos não mudarem a largura do título; vão de 1,5rem. Abaixo de `sm`: a data com o `NOVO` ao lado, o título, a descrição e uma linha com o tempo, `·` e os votos; em `/prototipos/`, a miniatura à esquerda. O título é h3.
+- **Item curto** (Recentes da home e Comece aqui): um `article` em grade. De `sm` em diante, três colunas no centro vertical: a data (6,5rem), o título e o tempo; abaixo de `sm`, empilhados. Nos relacionados, só a data e o título, sem o `NOVO` e sem o tempo.
+- **Item completo** (listas inteiras): de `sm` em diante, a data (6,5rem), a miniatura em `/prototipos/` (6rem), o título com a `description` embaixo e uma coluna fixa de 7,5rem com o tempo e, embaixo, os votos, para os votos não mudarem a largura do título; vão de 1,5rem. Abaixo de `sm`: a data com o `NOVO` ao lado, o título, a descrição e uma linha com o tempo, `·` e os votos; em `/prototipos/`, a miniatura à esquerda. O título é h3.
 - **Partes do item:**
   - Data `21.out.2026` (RF-04), mono 12 px, lápis.
   - `NOVO` no post publicado hoje ou nos 6 dias anteriores, pela data UTC, calculado no navegador num lugar reservado no HTML, sem deslocar a lista; sem JavaScript, sem rótulo. Mono 12 px, maiúsculas, grafite, abaixo da data de `sm` em diante (pendurado, sem mudar o centro do item) e ao lado dela abaixo de `sm`.
@@ -132,7 +132,7 @@ Medidas em px são CSS; `sm`, `md` e `lg` são os breakpoints do Tailwind (640, 
 - **Cabeçalho**, na coluna do texto e na largura da prosa (65ch), com 56 px de respiro em cima:
   - O h1 em display, `text-wrap: balance`: 36 px abaixo de `sm`, 44 px de `sm` em diante e 56 px de `lg` em diante, com entrelinha 1,02.
   - A linha fina (`description`) em grafite, 18 px e 20 px de `lg` em diante, até ~52 caracteres.
-  - Numa linha: a foto do autor (28 px, redonda, contorno `line`, decorativa, com largura e altura no HTML, sem deslocar o cabeçalho ao carregar), `Pedro Knoll` em texto tinta e, em mono 14 px grafite, a data, o relógio e `N minutos` (`1 minuto`; "de leitura" só para leitor de tela e no `title`) e o tipo, `Artigo` ou `Protótipo`; os `·` são decorativos.
+  - Numa linha: a foto do autor (28 px, redonda, contorno `line`, decorativa, com largura e altura no HTML, sem deslocar o cabeçalho ao carregar), `Pedro Knoll` em texto tinta e, em mono 14 px grafite, a data, o relógio e `N minutos` (`1 minuto`; "de leitura" só para leitor de tela e no `title`) e o tipo, `Artigo` ou `Protótipo`; os `·` são decorativos. Abaixo de `sm`, duas linhas: a foto e o nome; embaixo, a partir da borda da foto, a data, os minutos e o tipo, sem o `·` antes da data.
   - As tags em etiquetas com contorno `line`, mono 12 px tinta, cantos de 0,25rem, cada uma com link para `/tags/<tag>/`.
   - Um filete de 1 px em tinta fecha o cabeçalho, com 2,5rem até o texto; ele é a sentinela do bloco de voto (RF-23).
   - Sem fólio, nível, rótulo `/ ARTIGO`, tabela de chave e valor nem "Atualizado em": o `updatedDate` vai só para o JSON-LD (`dateModified`) e o `og:updated_time`. Sem JavaScript, o mesmo cabeçalho.
@@ -207,7 +207,7 @@ Post com `draft: true` fica fora das páginas, do feed e do sitemap no build de 
 
 ### RF-18 Posts relacionados
 
-Até 2 posts com tags em comum, nunca o próprio, pelo número de tags em comum e, no empate, pela data mais recente, com o item completo sob o rótulo `/ POSTS RELACIONADOS`, na coluna do texto. Sem post com tag em comum, a seção não aparece.
+Até 2 posts com tags em comum, nunca o próprio, pelo número de tags em comum e, no empate, pela data mais recente, com o item curto só com a data e o título (sem o `NOVO`, o tempo e os votos) sob o rótulo `/ POSTS RELACIONADOS`, na coluna do texto. Sem post com tag em comum, a seção não aparece.
 
 ### RF-19 Comentários pelo Giscus
 
@@ -232,7 +232,7 @@ Bordas em pixel inteiro: o Chrome arredonda 1,5 px.
 
 ### RF-23 Voto e compartilhar no post
 
-- **Forma:** um fio em `line` em cima e fundo `surface`, sem rótulo. Na primeira linha, o botão de voto (RF-25). 1,25rem abaixo, `Compartilhar` em mono 12 px grafite e, numa linha, `X.com`, `LinkedIn`, `E-mail` e `Copiar link`, em texto 14 px tinta, `accent` no hover e no foco, com 0,75rem entre eles. Sem "copiar markdown".
+- **Forma:** um fio em `line` em cima e fundo `surface`, sem rótulo. Na primeira linha, o botão de voto (RF-25). 1,25rem abaixo, `Compartilhar` em mono 12 px grafite e, numa linha, `X.com`, `LinkedIn`, `E-mail` e `Copiar link`, em texto 14 px tinta, `accent` no hover e no foco, com 0,75rem entre eles. Abaixo de `sm`, um por linha, cada um depois de um `└` decorativo em mono lápis, fora do nome acessível. Sem "copiar markdown".
 - **Links:** X.com, LinkedIn e e-mail (`mailto:`) levam o título e a URL do post (o LinkedIn só a URL e lê o Open Graph), sem script de terceiro. `Copiar link` é um botão criado pelo script do site, que vira `Copiado` por 1,5 s, com `aria-label` `Link copiado`.
 - **De `lg` em diante:** o último elemento da lateral, abaixo do índice, sticky na borda de baixo da tela, com 3rem entre o último link e a borda e o fundo indo até ela. Com JavaScript, começa escondido e aparece (opacidade e um deslize de 8 px de baixo para cima em 0,25 s, só `opacity` e `transform`) quando o filete do cabeçalho sai da tela ou quando o fim do texto entra nela; some do mesmo jeito quando o leitor volta ao topo. Um `IntersectionObserver` decide, sem ouvir o scroll. Escondido, não recebe foco nem clique. Com `prefers-reduced-motion`, sem animação.
 - **No fim do texto**, o bloco para no fim da coluna e sobe com a página; o índice fica preso até 40 px acima desse ponto, e os dois sobem juntos, sem se sobrepor, só pelo layout em CSS (grid, flex e sticky). Em tela baixa, o fundo do bloco cobre a ponta do índice.

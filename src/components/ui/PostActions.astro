@@ -16,10 +16,12 @@ interface Props {
 
 const { slug, title, url, variant, class: className } = Astro.props;
 const links = shareLinks(title, url);
-// Os quatro numa linha, em caixa normal (decisão do autor na T-130). O botão
-// Copiar link, criado pelo script, lê a mesma classe de `data-item-class`.
+// Em caixa normal (T-130). Abaixo de `sm`, um por linha, cada um com o `└`
+// em lápis; de `sm` em diante, os quatro numa linha (T-174). O `/ ""` tira o
+// `└` do nome acessível. O botão Copiar link, criado pelo script, lê a mesma
+// classe de `data-item-class`.
 const itemClass =
-  "inline-flex min-h-6 items-center font-sans text-sm whitespace-nowrap text-ink hover:text-accent focus-visible:text-accent";
+  "inline-flex min-h-6 items-center font-sans text-sm whitespace-nowrap text-ink hover:text-accent focus-visible:text-accent before:mr-2 before:font-mono before:text-pencil before:content-['└'_/_''] sm:before:hidden";
 ---
 
 <div
@@ -35,7 +37,7 @@ const itemClass =
   <div
     data-share-links
     data-item-class={itemClass}
-    class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1"
+    class="mt-1.5 flex flex-col items-start gap-y-1 sm:flex-row sm:flex-wrap sm:gap-x-3"
   >
     {links.map((link) => (
       <a class={itemClass} href={link.href}>

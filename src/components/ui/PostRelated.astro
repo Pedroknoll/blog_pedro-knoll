@@ -3,13 +3,13 @@ import type { CollectionEntry } from "astro:content";
 
 import Card from "~/components/ui/Card.astro";
 import PostColumn from "~/components/ui/PostColumn.astro";
-import VoteItems from "~/components/ui/VoteItems.astro";
 import { listItemOf } from "~/lib/reading-minutes";
 
 // Posts relacionados pelas tags (RF-18, T-26): na coluna do
 // texto, depois do apêndice, com o rótulo `/ POSTS RELACIONADOS` (mono 12 px
-// maiúsculo, tinta, sobre um filete de 1 px em tinta) e até 2 itens das
-// listas inteiras (SPEC §3, Elementos comuns). Quem chama não renderiza a seção sem post.
+// maiúsculo, tinta, sobre um filete de 1 px em tinta) e até 2 itens só com a
+// data e o título, sem o NOVO, o tempo nem os votos (T-174). Quem chama não
+// renderiza a seção sem post.
 
 interface Props {
   posts: CollectionEntry<"posts">[];
@@ -27,9 +27,8 @@ const items = await Promise.all(posts.map(listItemOf));
   <ul class="divide-y divide-line border-b border-line">
     {items.map((item) => (
       <li>
-        <Card item={item} headingLevel={3} layout="list" />
+        <Card item={item} headingLevel={3} layout="related" />
       </li>
     ))}
   </ul>
-  <VoteItems />
 </PostColumn>

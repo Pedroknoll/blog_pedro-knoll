@@ -419,6 +419,66 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     expect(gap).toBe(40);
   });
 
+  // T-174: abaixo de sm, um link por linha, cada um com o `└` decorativo em
+  // lápis; de sm em diante, numa linha, sem ele.
+  test("abaixo de sm: um link por linha, com o └; de sm em diante, numa linha", async ({
+    page,
+  }) => {
+    for (const [width, stacked] of [
+      [360, true],
+      [640, false],
+    ] as const) {
+      await test.step(`${width}px`, async () => {
+        await openPost(page, fixtureMdx.href, width);
+        const pencil = await resolveColor(page, "--color-pencil");
+        const items = end(page).locator("[data-share-links] > *");
+        await expect(items).toHaveText([
+          "X.com",
+          "LinkedIn",
+          "E-mail",
+          "Copiar link",
+        ]);
+        const boxes = await items.evaluateAll((elements) =>
+          elements.map((element) => {
+            const box = element.getBoundingClientRect();
+            const mark = getComputedStyle(element, "::before");
+            return {
+              top: box.top,
+              bottom: box.bottom,
+              left: box.left,
+              mark: mark.display === "none" ? "" : mark.content,
+              color: mark.color,
+            };
+          }),
+        );
+        for (const [index, item] of boxes.entries()) {
+          const first = boxes[0];
+          if (!first) throw new Error("sem itens");
+          if (stacked) {
+            expect(item.mark).toContain("└");
+            expect(item.color).toBe(pencil);
+            expect(Math.abs(item.left - first.left)).toBeLessThanOrEqual(0.5);
+            if (index > 0) {
+              expect(item.top).toBeGreaterThanOrEqual(
+                (boxes[index - 1]?.bottom ?? 0) - 0.5,
+              );
+            }
+          } else {
+            expect(item.mark).toBe("");
+            expect(Math.abs(item.top - first.top)).toBeLessThanOrEqual(1);
+          }
+        }
+        // O `└` não entra no nome acessível.
+        await expect(
+          end(page).getByRole("link", { name: "X.com", exact: true }),
+        ).toHaveCount(1);
+        await expect(
+          end(page).getByRole("button", { name: "Copiar link", exact: true }),
+        ).toHaveCount(1);
+      });
+    }
+  });
+
   // RF-23: depois do texto, o bloco (abaixo de lg), o apêndice, a newsletter,
   // os relacionados, os comentários e o footer.
   test("abaixo de lg: a ordem do fim do post", async ({ page }) => {
