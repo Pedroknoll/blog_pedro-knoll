@@ -6,6 +6,8 @@ import PrototypeIcon from "~/assets/brand/icones/icone-prototipo.svg";
 // Páginas de lista inteira (T-131, SPEC RF-02): de `lg` em diante, uma
 // lateral sticky com o h1, a contagem e o filtro, na grade da home (15rem e
 // 6rem de vão, `max-w-site`); abaixo de `lg`, a lateral fica em cima da lista.
+// O ícone fica acima do texto do h1, para um título longo não quebrar ao
+// lado dele na lateral de 15rem (T-176).
 
 interface Props {
   heading: string;
@@ -28,13 +30,13 @@ const headingClass =
 
 <div class="mx-auto w-full max-w-site px-4 pt-10 pb-10 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-24 lg:pt-14">
   <div class="lg:sticky lg:top-6 lg:self-start">
-    <h1 class:list={[headingClass, Icon && "flex items-center gap-3"]}>
+    <h1 class={headingClass}>
       {Icon && (
         <Icon
           aria-hidden="true"
           width={24}
           height={24}
-          class="size-6 shrink-0 text-ink"
+          class="mb-3 block size-6 text-ink"
         />
       )}
       {heading}

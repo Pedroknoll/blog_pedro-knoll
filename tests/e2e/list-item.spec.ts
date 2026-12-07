@@ -1,7 +1,13 @@
 import { expect, test, type Locator } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
-import { fixtureMd, fixtureMdx, fixtureTag } from "./fixtures";
+import {
+  fixtureFormulas,
+  fixtureMd,
+  fixtureMdx,
+  fixtureSemTitulos,
+  fixtureTag,
+} from "./fixtures";
 import { KIND_LABELS } from "../../src/lib/kind";
 import {
   dateLabel,
@@ -18,7 +24,7 @@ const KIND = new RegExp(`^(${Object.values(KIND_LABELS).join("|")})$`);
 // Listas inteiras (T-131, SPEC RF-02): lateral com o h1, a contagem e o
 // filtro; a lista sob o rótulo `/ LISTAGEM`; o item com a data, o título, a
 // descrição em até 2 linhas, o tempo e os votos (só com 1 ou mais). Em
-// /prototipos/, a miniatura. Em /mais-votados/, o mesmo item, sem posição.
+// /prototipos/, a miniatura. /mais-votados/ tem o item do ranking, no fim.
 
 const PIXELS_TO_SIGNIFICANCE = 3;
 
@@ -45,6 +51,7 @@ async function partsOf(article: Locator) {
       description: box(root.querySelector("[data-description]")),
       reading: box(root.querySelector("[data-reading]")),
       votes: box(root.querySelector("[data-votes]")),
+      position: box(root.querySelector("[data-rank-position]")),
     };
   });
 }
@@ -178,12 +185,7 @@ test.describe("listas inteiras [RF-02]", () => {
     await page.clock.setFixedTime(new Date("2000-01-05T12:00:00Z"));
     for (const width of [640, 1280]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const listPath of [
-        "/",
-        "/blog/",
-        "/prototipos/",
-        "/mais-votados/",
-      ]) {
+      for (const listPath of ["/", "/blog/", "/prototipos/"]) {
         await test.step(`${listPath} ${width}px`, async () => {
           await open(page, listPath);
           const scope =
@@ -491,28 +493,56 @@ test.describe("listas inteiras [RF-02]", () => {
   });
 });
 
-test.describe("/mais-votados/ [RF-02]", () => {
-  test("lateral, / LISTAGEM e o item das listas, sem posição", async ({
+// /mais-votados/ (T-176, RF-02 e RF-25): sob `/ RANKING` e a linha que
+// explica a ordem, o item do ranking em três colunas, nas duas larguras: a
+// posição (o empate divide a posição, e a seguinte pula), o título com a
+// descrição e a linha da data e do tempo, e os votos em destaque, em tinta.
+test.describe("/mais-votados/ [RF-02, RF-25]", () => {
+  // md 4; sem-titulos (2099) e mdx (2000) empatam com 2; formulas 1.
+  const rankingVotes = {
+    [fixtureMd.slug]: 4,
+    [fixtureSemTitulos.slug]: 2,
+    [fixtureMdx.slug]: 2,
+    [fixtureFormulas.slug]: 1,
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/votes", (route) =>
+      route.fulfill(fulfillVotes({ votes: rankingVotes })),
+    );
+    // As fixtures de 2000 seriam NOVO nesta data; o ranking não tem NOVO.
+    await page.clock.setFixedTime(new Date("2000-01-05T12:00:00Z"));
+  });
+
+  test("/ RANKING, a linha da ordem e a posição com empate", async ({
     page,
   }) => {
-    await page.route("**/api/votes", (route) =>
-      route.fulfill(
-        fulfillVotes({ votes: { [fixtureMd.slug]: 2, [fixtureMdx.slug]: 1 } }),
-      ),
-    );
-    // O item é o das listas (os testes acima, nas duas larguras); aqui, a 1280,
-    // com a lateral ao lado.
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page, "/mais-votados/");
     const items = page.locator("[data-ranking] article");
-    await expect(items).toHaveCount(2);
-    await expect(page.locator("[data-list-section] h2")).toHaveText(
-      "/ LISTAGEM",
+    await expect(items).toHaveCount(4);
+    const section = page.locator("[data-list-section]");
+    await expect(section.locator("h2")).toHaveText("/ RANKING");
+    await expect(section).toContainText(
+      "Por votos dos leitores. Empate vai para o post mais recente.",
     );
-    await expect(items.locator("[data-rank-position]")).toHaveCount(0);
+    await expect(items.locator("[data-rank-position]")).toHaveText([
+      "1",
+      "2",
+      "2",
+      "4",
+    ]);
+    await expect(items.first().locator("h3 a")).toHaveAttribute(
+      "href",
+      fixtureMd.href,
+    );
+    await expect(items.nth(1).locator("h3 a")).toHaveAttribute(
+      "href",
+      fixtureSemTitulos.href,
+    );
     await expect(items.locator("[data-thumb]")).toHaveCount(0);
+    await expect(items.locator("[data-novo]")).toHaveCount(0);
     const first = items.first();
-    await expect(first.locator("h3 a")).toHaveAttribute("href", fixtureMd.href);
     await expect(first.locator("time")).toHaveText("02.jan.2000");
     await expect(first.locator("[data-description]")).toHaveText(
       fixtureMd.description,
@@ -520,12 +550,59 @@ test.describe("/mais-votados/ [RF-02]", () => {
     await expect(first.locator("[data-reading]")).toContainText(
       /^\s*\d+ minutos?/,
     );
-    await expect(first.locator("[data-votes]")).toBeVisible();
-    await expect(first.locator("[data-vote-value]")).toHaveText("2");
-    await expect(items.nth(1).locator("[data-vote-word]")).toHaveText("voto");
+    await expect(first.locator("[data-vote-value]")).toHaveText("4");
+    await expect(first.locator("[data-vote-word]")).toHaveText("votos");
+    await expect(items.nth(3).locator("[data-vote-word]")).toHaveText("voto");
+    await expect(first.locator("[data-vote-word]")).toHaveCSS(
+      "text-transform",
+      "uppercase",
+    );
+    // Contagem em tinta e a palavra em lápis (BRAND §4: sem cor de destaque).
+    await expect(first.locator("[data-vote-value]")).toHaveCSS(
+      "color",
+      await tokenColor(page, "--color-ink"),
+    );
+    await expect(first.locator("[data-vote-word]")).toHaveCSS(
+      "color",
+      await tokenColor(page, "--color-pencil"),
+    );
     const h1 = await page.locator("h1").boundingBox();
     const list = await page.locator("[data-top-voted]").boundingBox();
     if (!h1 || !list) throw new Error("sem caixa");
     expect(h1.x + h1.width).toBeLessThanOrEqual(list.x);
+  });
+
+  test("três colunas nas duas larguras, a data abaixo da descrição", async ({
+    page,
+  }) => {
+    for (const width of WIDTHS) {
+      await test.step(`${width}px`, async () => {
+        await page.setViewportSize({ width, height: 900 });
+        await open(page, "/mais-votados/");
+        const items = page.locator("[data-ranking] article");
+        await expect(items).toHaveCount(4);
+        for (let index = 0; index < 4; index += 1) {
+          const parts = await partsOf(items.nth(index));
+          const label = `${width}px #${index} ${JSON.stringify(parts)}`;
+          const { position, title, description, date, votes } = parts;
+          if (!position || !title || !description || !date || !votes)
+            throw new Error(label);
+          expect(position.right, label).toBeLessThanOrEqual(title.left);
+          expect(title.right, label).toBeLessThanOrEqual(votes.left);
+          expect(description.right, label).toBeLessThanOrEqual(votes.left);
+          expect(date.top, label).toBeGreaterThanOrEqual(
+            description.bottom - 1,
+          );
+          expect(Math.abs(date.left - title.left), label).toBeLessThan(
+            PIXELS_TO_SIGNIFICANCE,
+          );
+          // A posição e os votos ficam na altura do bloco do texto.
+          expect(position.top, label).toBeGreaterThanOrEqual(title.top - 1);
+          expect(position.bottom, label).toBeLessThanOrEqual(date.bottom + 1);
+          expect(votes.top, label).toBeGreaterThanOrEqual(title.top - 1);
+          expect(votes.bottom, label).toBeLessThanOrEqual(date.bottom + 1);
+        }
+      });
+    }
   });
 });

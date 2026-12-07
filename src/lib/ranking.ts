@@ -18,6 +18,22 @@ export function rankPosts(
   return limit === undefined ? ranked : ranked.slice(0, limit);
 }
 
+// A posição de cada item de uma lista já ordenada por votos, em ranking de
+// competição: o empate divide a posição, e a seguinte pula (1, 2, 2, 4;
+// SPEC RF-25).
+export function rankPositions(counts: readonly number[]): number[] {
+  const positions: number[] = [];
+  for (const [index, count] of counts.entries()) {
+    const previous = positions[index - 1];
+    positions.push(
+      previous !== undefined && counts[index - 1] === count
+        ? previous
+        : index + 1,
+    );
+  }
+  return positions;
+}
+
 export type RankItemText = {
   slug: string;
   position: string;

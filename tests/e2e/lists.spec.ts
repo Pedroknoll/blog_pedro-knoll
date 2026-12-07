@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
 import { homeGreeting } from "./site-literals";
-import { hrefOf, open } from "./page-helpers";
+import { expectIconAboveHeading, hrefOf, open } from "./page-helpers";
 
 async function listedHrefs(page: Page) {
   return page
@@ -36,14 +36,10 @@ async function expectListPage(
   expect(await listedHrefs(page)).toEqual(slugs.map(hrefOf));
 
   const h1 = page.getByRole("heading", { level: 1 });
-  const iconSvg = h1.locator("svg");
   if (icon) {
-    await expect(iconSvg).toHaveCount(1);
-    await expect(iconSvg).toHaveAttribute("aria-hidden", "true");
-    await expect(iconSvg).toHaveCSS("width", "24px");
-    await expect(iconSvg).toHaveCSS("height", "24px");
+    await expectIconAboveHeading(h1);
   } else {
-    await expect(iconSvg).toHaveCount(0);
+    await expect(h1.locator("svg")).toHaveCount(0);
   }
 }
 

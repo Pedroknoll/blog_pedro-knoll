@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rankItemText, rankPosts } from "../../src/lib/ranking";
+import { rankItemText, rankPositions, rankPosts } from "../../src/lib/ranking";
 import type { CatalogEntry } from "../../src/lib/votes-catalog";
 
 function post(slug: string, date: string, title = slug): CatalogEntry {
@@ -70,6 +70,16 @@ describe("rankPosts", () => {
       "p02",
     ]);
     expect(rankPosts(many, votes).map((item) => item.slug)).toHaveLength(12);
+  });
+});
+
+describe("rankPositions", () => {
+  it("o empate divide a posição, e a seguinte pula", () => {
+    expect(rankPositions([24, 17, 17, 9])).toEqual([1, 2, 2, 4]);
+    expect(rankPositions([5, 5, 5])).toEqual([1, 1, 1]);
+    expect(rankPositions([3, 2, 1])).toEqual([1, 2, 3]);
+    expect(rankPositions([9, 4, 4, 4, 1])).toEqual([1, 2, 2, 2, 5]);
+    expect(rankPositions([])).toEqual([]);
   });
 });
 
