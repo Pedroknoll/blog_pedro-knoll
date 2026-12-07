@@ -158,6 +158,11 @@ test.describe("citações e apêndices [RF-04]", () => {
       );
       expect(numberBox.x).toBeGreaterThanOrEqual(narrowProse.x - 1);
     }
+
+    // Abaixo de sm, o rótulo do apêndice não cresce como o rótulo de seção.
+    const narrowLabel = page.locator("h2#citacoes [data-appendix-label]");
+    await expect(narrowLabel).toHaveCSS("font-size", "12px");
+    await expect(narrowLabel).toHaveCSS("border-bottom-width", "1px");
   });
 });
 

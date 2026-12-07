@@ -1,7 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 
-import { postLabelClass } from "~/lib/ui-classes";
+import { sectionLabelClass } from "~/lib/ui-classes";
 
 // Bloco abaixo do corpo do post, na coluna do texto: o mesmo grid do post,
 // com a lateral vazia. O `text-lg` da coluna faz o 65ch valer o mesmo que o
@@ -34,7 +34,7 @@ const {
     class:list={["min-w-0 max-w-[65ch] text-lg lg:col-start-2", bodyClass]}
   >
     {label && (
-      <h2 id={label.id} class:list={[postLabelClass, "text-ink"]}>
+      <h2 id={label.id} class:list={[sectionLabelClass, "text-ink"]}>
         {label.text}
       </h2>
     )}
