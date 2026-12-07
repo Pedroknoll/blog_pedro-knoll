@@ -39,28 +39,36 @@ const photo = await getImage({ src: site.author.avatar, width: 56 });
   <p data-post-deck class="mt-4 max-w-[52ch] text-lg text-muted lg:text-xl">
     {description}
   </p>
+  {/* Abaixo de `sm`, a foto e o nome numa linha e o resto na de baixo, sem
+  o `·` antes da data (T-174); de `sm` em diante, tudo numa linha. */}
   <div
     data-post-meta
-    class="mt-6 flex flex-wrap items-center gap-x-2.5 gap-y-2 font-mono text-sm text-muted"
+    class="mt-6 flex flex-col gap-y-2 font-mono text-sm text-muted sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2.5"
   >
-    <img
-      src={photo.src}
-      alt=""
-      width="28"
-      height="28"
-      class="block size-7 shrink-0 rounded-full border border-line"
-    />
-    <span class="font-sans text-ink">{site.author.name}</span>
-    <span aria-hidden="true">·</span>
-    <time datetime={published.datetime}>{published.text}</time>
-    {minutesText && (
-      <>
-        <span aria-hidden="true">·</span>
-        <ReadingTime minutesText={minutesText} />
-      </>
-    )}
-    <span aria-hidden="true">·</span>
-    <span data-post-kind>{KIND_LABELS[kind]}</span>
+    <span class="flex items-center gap-x-2.5">
+      <img
+        src={photo.src}
+        alt=""
+        width="28"
+        height="28"
+        class="block size-7 shrink-0 rounded-full border border-line"
+      />
+      <span class="font-sans text-ink">{site.author.name}</span>
+    </span>
+    <span class="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+      <span aria-hidden="true" class="hidden sm:inline">
+        ·
+      </span>
+      <time datetime={published.datetime}>{published.text}</time>
+      {minutesText && (
+        <>
+          <span aria-hidden="true">·</span>
+          <ReadingTime minutesText={minutesText} />
+        </>
+      )}
+      <span aria-hidden="true">·</span>
+      <span data-post-kind>{KIND_LABELS[kind]}</span>
+    </span>
   </div>
   <TagList class="mt-4 flex flex-wrap gap-2" tags={tags} />
 </header>

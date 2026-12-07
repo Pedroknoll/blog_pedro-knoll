@@ -48,19 +48,30 @@ test.describe("posts relacionados [RF-18]", () => {
     await expect(section.getByText(fixtureMdx.title)).toHaveCount(0);
   });
 
-  test("o item é o das listas inteiras", async ({ page }) => {
-    await openPost(page, 1280);
-    const items = related(page).locator("li");
-    await expect(items).toHaveCount(2);
-    for (let index = 0; index < 2; index += 1) {
-      const item = items.nth(index);
-      await expect(item.locator("time")).toHaveCount(1);
-      await expect(item.locator("[data-description]")).not.toBeEmpty();
-      await expect(item.locator("[data-reading]")).toContainText("minuto");
-      await expect(item.getByRole("link")).toHaveAttribute(
-        "href",
-        /^\/blog\/fixture-[a-z-]+\/$/,
-      );
+  // T-174: só a data e o título, em todas as larguras.
+  test("o item é só a data e o título", async ({ page }) => {
+    for (const width of WIDTHS) {
+      await test.step(`${width}px`, async () => {
+        await openPost(page, width);
+        const items = related(page).locator("li");
+        await expect(items).toHaveCount(2);
+        for (let index = 0; index < 2; index += 1) {
+          const item = items.nth(index);
+          await expect(item.locator("time")).toBeVisible();
+          await expect(item.getByRole("link")).toHaveAttribute(
+            "href",
+            /^\/blog\/fixture-[a-z-]+\/$/,
+          );
+          for (const extra of [
+            "[data-description]",
+            "[data-reading]",
+            "[data-votes]",
+            "[data-novo]",
+          ]) {
+            await expect(item.locator(extra)).toHaveCount(0);
+          }
+        }
+      });
     }
   });
 
@@ -105,7 +116,7 @@ test.describe("posts relacionados [RF-18]", () => {
   });
 });
 
-test("um só GET de votos preenche o botão e os itens [RF-18, RF-25]", async ({
+test("um só GET de votos preenche o botão; os itens não mostram votos [RF-18, RF-25]", async ({
   page,
 }) => {
   let requests = 0;
@@ -128,12 +139,7 @@ test("um só GET de votos preenche o botão e os itens [RF-18, RF-25]", async ({
   const vote = page.locator("[data-post-vote]:visible");
   await expect(vote.locator("[data-vote-count]")).toContainText("5");
 
-  const items = related(page).locator("li");
-  const two = items.filter({ hasText: fixtureSemTitulos.title });
-  await expect(two.locator("[data-votes]")).toBeVisible();
-  await expect(two.locator("[data-votes]")).toContainText("2 votos");
-  const zero = items.filter({ hasText: fixtureFormulas.title });
-  await expect(zero.locator("[data-votes]")).toBeHidden();
+  await expect(related(page).locator("[data-votes]")).toHaveCount(0);
 
   await page.waitForLoadState("networkidle");
   expect(requests).toBe(1);

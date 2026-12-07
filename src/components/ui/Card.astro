@@ -28,7 +28,7 @@ interface Props {
   item: Item;
   headingLevel?: 2 | 3;
   href?: string;
-  layout?: "list" | "recent" | "ranked" | "prototype";
+  layout?: "list" | "recent" | "related" | "ranked" | "prototype";
   thumb?: boolean;
 }
 
@@ -48,7 +48,8 @@ function asDate(value: Date | string): Date {
   return new Date(value);
 }
 
-const showMeta = layout === "list" || layout === "recent";
+const isRecent = layout === "recent";
+const showMeta = layout === "list" || isRecent || layout === "related";
 const formatted = showMeta ? formatPubDate(asDate(item.date)) : null;
 const text = formatted?.text ?? "";
 const datetime = formatted?.datetime ?? "";
@@ -145,7 +146,7 @@ const listGrid = thumb
       <span data-vote-word>votos</span>
     </p>
   </article>
-) : layout === "recent" ? (
+) : isRecent || layout === "related" ? (
   <article data-slug={item.slug} class:list={[homeItemClass, recentGridClass]}>
     <p
       class:list={[
@@ -154,21 +155,25 @@ const listGrid = thumb
       ]}
     >
       <time datetime={datetime}>{text}</time>
-      <span
-        data-novo
-        class="text-muted uppercase sm:absolute sm:top-full sm:left-0"
-      />
+      {isRecent && (
+        <span
+          data-novo
+          class="text-muted uppercase sm:absolute sm:top-full sm:left-0"
+        />
+      )}
     </p>
     <Heading class:list={[homeTitleClass, "sm:col-start-2 sm:row-start-1"]}>
       <a class={homeLinkClass} href={href}>
         {item.title}
       </a>
     </Heading>
-    <ReadingTime
-      as="p"
-      minutesText={minutesText}
-      class={`${homeMetaClass} pointer-events-none flex items-center gap-1.5 whitespace-nowrap sm:col-start-3 sm:row-start-1`}
-    />
+    {isRecent && (
+      <ReadingTime
+        as="p"
+        minutesText={minutesText}
+        class={`${homeMetaClass} pointer-events-none flex items-center gap-1.5 whitespace-nowrap sm:col-start-3 sm:row-start-1`}
+      />
+    )}
   </article>
 ) : (
   <article

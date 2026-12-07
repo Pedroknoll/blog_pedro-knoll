@@ -276,6 +276,40 @@ test.describe("cabeçalho do post [RF-04]", () => {
         await expect(p.meta).toBeInViewport({ ratio: 1 });
         expect(metaBox.x + metaBox.width).toBeLessThanOrEqual(360 - 16 + 0.5);
 
+        // T-174: a foto e o nome numa linha; a data, os minutos e o tipo na
+        // de baixo, a partir da borda da foto, sem o `·` antes da data.
+        const avatarBox = await box(p.avatar);
+        const nameBox = await box(p.name);
+        const timeBox = await box(p.time);
+        expect(
+          Math.abs(
+            nameBox.y +
+              nameBox.height / 2 -
+              (avatarBox.y + avatarBox.height / 2),
+          ),
+        ).toBeLessThanOrEqual(2);
+        expect(timeBox.y).toBeGreaterThanOrEqual(
+          avatarBox.y + avatarBox.height - 1,
+        );
+        expect(Math.abs(timeBox.x - avatarBox.x)).toBeLessThanOrEqual(0.5);
+        for (const item of [p.reading, p.kind]) {
+          const itemBox = await box(item);
+          expect(
+            Math.abs(
+              itemBox.y + itemBox.height / 2 - (timeBox.y + timeBox.height / 2),
+            ),
+          ).toBeLessThanOrEqual(2);
+        }
+        const visibleDots = await p.meta.evaluate(
+          (element) =>
+            [...element.querySelectorAll("[aria-hidden='true']")].filter(
+              (dot) =>
+                dot.textContent?.trim() === "·" &&
+                dot.getBoundingClientRect().width > 0,
+            ).length,
+        );
+        expect(visibleDots).toBe(2);
+
         const headerBox = await box(p.header);
         const firstBox = await box(p.first);
         expect(firstBox.y - (headerBox.y + headerBox.height)).toBeCloseTo(
