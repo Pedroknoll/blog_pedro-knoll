@@ -8,6 +8,12 @@ describe("distLeaksFixtures", () => {
     expect(distLeaksFixtures(["blog/fixture-sem-titulos"], [])).toBe(true);
   });
 
+  it("vaza quando existe a pasta en/blog/fixture-* (T-189)", () => {
+    expect(distLeaksFixtures(["en/blog/fixture-md"], [])).toBe(true);
+    expect(distLeaksFixtures(["en/blog/fixture-md/figs"], [])).toBe(false);
+    expect(distLeaksFixtures(["en/blog/2026-10-x"], [])).toBe(false);
+  });
+
   it("vaza quando o texto contém /blog/fixture-", () => {
     expect(distLeaksFixtures([], ['<a href="/blog/fixture-md/">'])).toBe(true);
   });

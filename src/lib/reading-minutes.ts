@@ -1,9 +1,7 @@
-import { render, type CollectionEntry } from "astro:content";
+import { renderPost, type PublishedPost } from "./getPublishedPosts";
 
-export async function minutesReadOf(
-  entry: CollectionEntry<"posts">,
-): Promise<number> {
-  const { remarkPluginFrontmatter } = await render(entry);
+export async function minutesReadOf(entry: PublishedPost): Promise<number> {
+  const { remarkPluginFrontmatter } = await renderPost(entry);
   const { minutesRead } = remarkPluginFrontmatter;
   if (typeof minutesRead !== "number") {
     throw new Error(`minutesRead ausente em ${entry.id}`);
@@ -13,7 +11,7 @@ export async function minutesReadOf(
 
 // O item das listas (SPEC §3, Elementos comuns), usado pelo `PostList`, pelas faixas da
 // home (`Listing`) e pelos posts relacionados (T-26).
-export async function listItemOf(entry: CollectionEntry<"posts">) {
+export async function listItemOf(entry: PublishedPost) {
   return {
     slug: entry.id,
     title: entry.data.title,

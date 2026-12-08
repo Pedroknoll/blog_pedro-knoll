@@ -22,7 +22,7 @@ import {
   fixtureSemTitulos,
 } from "./fixtures";
 import { diskPosts } from "./disk-posts";
-import { pagesForTheme, publishedPosts } from "./published-posts";
+import { englishPages, pagesForTheme, publishedPosts } from "./published-posts";
 import { blockGiscus } from "./giscus";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
@@ -87,7 +87,13 @@ test.describe("CSP única, regra /* [RNF-06, RNF-07]", () => {
     const headersText = fs.readFileSync(path.resolve("dist/_headers"), "utf8");
     const posts = await publishedPosts(page);
     const artifactPaths = [
-      ...new Set(["/", fixtureMdx.href, ...posts.map((post) => post.href)]),
+      ...new Set([
+        "/",
+        "/en/",
+        fixtureMdx.href,
+        `/en${fixtureMdx.href}`,
+        ...posts.map((post) => post.href),
+      ]),
     ];
     for (const pathname of artifactPaths) {
       assertArtifact(headersText, pathname);
@@ -112,7 +118,10 @@ test.describe("CSP única, regra /* [RNF-06, RNF-07]", () => {
     }
     expect(extractHashes(svg).styles).toEqual(faviconHashes);
 
-    const themePaths = await pagesForTheme(page);
+    const themePaths = [
+      ...(await pagesForTheme(page)),
+      ...(await englishPages(page)),
+    ];
     const missing = "/nao-existe/";
     const browserPaths = [
       ...new Set([

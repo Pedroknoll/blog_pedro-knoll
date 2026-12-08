@@ -68,6 +68,16 @@ function divider(page: Page) {
   return page.getByRole("banner").locator("[data-header-divider]");
 }
 
+// O seletor de idioma fecha a linha, depois do tema, com um filete igual
+// (SPEC §3, Elementos comuns; T-189).
+function languageSwitch(page: Page) {
+  return page.getByRole("banner").locator("[data-language-switch]");
+}
+
+function languageDivider(page: Page) {
+  return page.getByRole("banner").locator("[data-language-divider]");
+}
+
 async function box(node: Locator, label: string) {
   const found = await node.boundingBox();
   if (!found) throw new Error(`sem caixa: ${label}`);
@@ -167,17 +177,27 @@ test.describe("header e footer", () => {
         .getByRole("banner")
         .getByRole("button", { name: /^Buscar/ })
         .boundingBox();
-      // T-24: o controle de tema fecha a linha, depois da busca (SPEC §3, Elementos comuns).
+      // O tema vem depois da busca, e o seletor de idioma fecha a linha
+      // (SPEC §3, Elementos comuns; T-24 e T-189).
       const theme = await themeGroup(page).boundingBox();
+      const language = await languageSwitch(page).boundingBox();
       expect(search, String(width)).not.toBeNull();
       expect(theme, String(width)).not.toBeNull();
-      if (!search || !theme) return;
-      expect(theme.x + theme.width, String(width)).toBeCloseTo(right, 0);
+      expect(language, String(width)).not.toBeNull();
+      if (!search || !theme || !language) return;
+      expect(language.x + language.width, String(width)).toBeCloseTo(right, 0);
+      expect(theme.x + theme.width, String(width)).toBeLessThanOrEqual(
+        language.x,
+      );
       expect(search.x + search.width, String(width)).toBeLessThanOrEqual(
         theme.x,
       );
       const themeCenter = theme.y + theme.height / 2;
       expect(Math.abs(themeCenter - markCenter), String(width)).toBeLessThan(1);
+      const languageCenter = language.y + language.height / 2;
+      expect(Math.abs(languageCenter - markCenter), String(width)).toBeLessThan(
+        1,
+      );
     }
   });
 
@@ -193,12 +213,21 @@ test.describe("header e footer", () => {
       expect(navBox.y, String(width)).toBeGreaterThanOrEqual(
         mark.y + mark.height - 1,
       );
-      // T-24: a busca e o tema ficam na linha de cima, com a assinatura.
+      // T-24 e T-189: a busca, o tema e o idioma ficam na linha de cima,
+      // com a assinatura.
       const theme = await themeGroup(page).boundingBox();
+      const language = await languageSwitch(page).boundingBox();
       expect(theme, String(width)).not.toBeNull();
-      if (!theme) return;
+      expect(language, String(width)).not.toBeNull();
+      if (!theme || !language) return;
       expect(theme.y + theme.height, String(width)).toBeLessThanOrEqual(
         navBox.y + 1,
+      );
+      expect(language.y + language.height, String(width)).toBeLessThanOrEqual(
+        navBox.y + 1,
+      );
+      expect(language.x + language.width, String(width)).toBeLessThanOrEqual(
+        width,
       );
       await expect(nav).toHaveCSS("overflow-x", "auto");
       await expect(nav).toHaveCSS("border-top-width", "1px");
@@ -243,6 +272,39 @@ test.describe("header e footer", () => {
       const ruleCenter = ruleBox.y + ruleBox.height / 2;
       const themeCenter = theme.y + theme.height / 2;
       expect(Math.abs(ruleCenter - themeCenter), String(width)).toBeLessThan(1);
+    }
+  });
+
+  test("HF9 seletor de idioma depois do tema", async ({ page }) => {
+    for (const width of [1280, 360]) {
+      await open(page, "/", width);
+      const mono = await variableFamily(page, "--font-plex-mono");
+      const muted = await tokenColor(page, "--color-muted");
+      const link = languageSwitch(page);
+      await expect(link, String(width)).toHaveText("EN");
+      await expectLinkStyle(link, mono, muted);
+      const rule = languageDivider(page);
+      await expect(rule, String(width)).toBeVisible();
+      await expect(rule, String(width)).toHaveAttribute("aria-hidden", "true");
+      const line = await tokenColor(page, "--color-line");
+      const color = await rule.evaluate(
+        (node) => getComputedStyle(node).backgroundColor,
+      );
+      expect(color, String(width)).toBe(line);
+      const ruleBox = await box(rule, "filete do idioma");
+      expect(ruleBox.width, String(width)).toBeCloseTo(1, 0);
+      expect(ruleBox.height, String(width)).toBeCloseTo(16, 0);
+      const theme = await box(themeGroup(page), "tema");
+      // A 0,75rem do controle e do texto do link (SPEC §3).
+      const text = await link.evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return range.getBoundingClientRect().x;
+      });
+      const before = ruleBox.x - (theme.x + theme.width);
+      const after = text - (ruleBox.x + ruleBox.width);
+      expect(before, String(width)).toBeCloseTo(12, 0);
+      expect(after, String(width)).toBeCloseTo(12, 0);
     }
   });
 
@@ -325,5 +387,8 @@ test.describe("header sem JavaScript", () => {
     await open(page, "/", 1280);
     await expect(searchButton(page)).toBeHidden();
     await expect(divider(page)).toHaveCSS("visibility", "hidden");
+    // O seletor de idioma não usa JavaScript, e o filete dele fica.
+    await expect(languageSwitch(page)).toBeVisible();
+    await expect(languageDivider(page)).toBeVisible();
   });
 });

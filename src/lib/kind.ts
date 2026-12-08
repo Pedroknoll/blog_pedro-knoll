@@ -4,16 +4,8 @@ export type Kind = (typeof KINDS)[number];
 
 export type Noun = { one: string; many: string };
 
-// Os nomes de cada tipo (rótulo, plural, intro e substantivo) estão no
-// dicionário, em `kinds` (`src/i18n/`); aqui, o segmento da rota.
-export const KIND_SLUGS: Record<Kind, string> = {
-  article: "artigos",
-  prototype: "prototipos",
-};
-
-export function kindPath(kind: Kind): string {
-  return `/${KIND_SLUGS[kind]}/`;
-}
+// Os nomes de cada tipo estão no dicionário, em `kinds` (`src/i18n/`), e o
+// segmento da rota em cada idioma, em `routes.ts`.
 
 type WithKind = { data: { kind: Kind } };
 

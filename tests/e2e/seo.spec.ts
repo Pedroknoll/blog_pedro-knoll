@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts, tagsOf } from "./disk-posts";
 import { fixtureMd, fixtureMdx } from "./fixtures";
-import { isPostPath, publishedPosts } from "./published-posts";
+import { englishPosts, isPostPath, publishedPosts } from "./published-posts";
 import { authorName, homeTitle, titled } from "./site-literals";
 
 function normalize(text: string | null) {
@@ -362,9 +362,28 @@ test("E7 sitemap [RF-10]", async ({ page }) => {
     }
   }
 
-  // As mesmas páginas do teste do head, que abre cada uma e confere o
-  // canonical.
-  expect([...found].sort()).toEqual([...paths].sort());
+  // Em pt-BR, as mesmas páginas do teste do head, que abre cada uma e confere
+  // o canonical.
+  const ptBr = [...found].filter((pathname) => !pathname.startsWith("/en/"));
+  expect(ptBr.sort()).toEqual([...paths].sort());
+
+  // Os dois idiomas (RF-10, T-189): o /en/, as listas e cada post traduzido,
+  // e toda URL em inglês abre. Os alternativos de cada URL são da T-190.
+  const english = [...found].filter((pathname) => pathname.startsWith("/en/"));
+  expect(english).toEqual(
+    expect.arrayContaining([
+      "/en/",
+      "/en/blog/",
+      "/en/most-voted/",
+      "/en/start-here/",
+      ...(await englishPosts(page)),
+    ]),
+  );
+  expect(english).not.toContain("/en/404/");
+  for (const pathname of english) {
+    const response = await page.request.get(pathname);
+    expect(response.status(), pathname).toBe(200);
+  }
 });
 
 test("E8 robots.txt [RF-10]", async ({ page }) => {

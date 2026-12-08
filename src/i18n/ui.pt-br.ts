@@ -16,6 +16,8 @@ type KindText = {
 
 export const uiPtBr = {
   skipToContent: "Pular para o conteúdo",
+  // O nome do idioma no seletor, que o lê do dicionário do destino (SPEC §3).
+  language: { code: "PT", name: "Português" },
   // A descrição da home e do RSS.
   bio: "Aprendizados e experimentos em IA",
   nav: { label: "Principal", startHere: "Comece aqui" },

@@ -101,15 +101,18 @@ describe("U4 postToRssItem", () => {
   const pubDate = new Date("2026-10-16T00:00:00.000Z");
 
   it("monta link, pubDate e categories", () => {
-    const item = postToRssItem({
-      id: "2026-10-por-que-este-blog",
-      data: {
-        title: "Por que este blog existe",
-        description: "Descrição do item.",
-        pubDate,
-        tags: ["meta", "astro"],
+    const item = postToRssItem(
+      {
+        id: "2026-10-por-que-este-blog",
+        data: {
+          title: "Por que este blog existe",
+          description: "Descrição do item.",
+          pubDate,
+          tags: ["meta", "astro"],
+        },
       },
-    });
+      "pt-br",
+    );
 
     expect(item.link).toBe("/blog/2026-10-por-que-este-blog/");
     expect(item.pubDate).toBe(pubDate);
@@ -119,15 +122,18 @@ describe("U4 postToRssItem", () => {
   });
 
   it("devolve categories vazio quando o post não tem tags", () => {
-    const item = postToRssItem({
-      id: "sem-tags",
-      data: {
-        title: "Sem tags",
-        description: "Descrição do item.",
-        pubDate,
-        tags: [],
+    const item = postToRssItem(
+      {
+        id: "sem-tags",
+        data: {
+          title: "Sem tags",
+          description: "Descrição do item.",
+          pubDate,
+          tags: [],
+        },
       },
-    });
+      "pt-br",
+    );
 
     expect(item.categories).toEqual([]);
     expect(item.link).toBe("/blog/sem-tags/");

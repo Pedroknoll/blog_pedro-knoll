@@ -85,3 +85,50 @@ export async function pagesForTheme(page: Page): Promise<string[]> {
   expect(paths.at(-1)).toBe("/blog/");
   return paths;
 }
+
+const englishPostHref = /^\/en\/blog\/[a-z0-9-]+\/$/;
+const englishTagHref = /^\/en\/tags\/[a-z0-9-]+\/$/;
+
+// As páginas em inglês que as checagens de qualidade percorrem (RNF-04,
+// RNF-06; T-189): a home, os posts traduzidos, a primeira tag deles, a Start
+// here, o /en/blog/ e a 404. Até a T-195, um build sem tradução não tem post
+// nem tag em inglês.
+// Os posts em inglês, pelos links de /en/blog/.
+export async function englishPosts(page: Page): Promise<string[]> {
+  const response = await page.goto("/en/blog/");
+  expect(response?.status()).toBe(200);
+  const links = page.getByRole("heading").getByRole("link");
+  return (
+    await links.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("href") ?? ""),
+    )
+  ).filter((href) => englishPostHref.test(href));
+}
+
+export async function englishPages(page: Page): Promise<string[]> {
+  const posts = await englishPosts(page);
+
+  let tag: string | undefined;
+  for (const post of posts) {
+    await page.goto(post);
+    const href = await page
+      .getByRole("list", { name: "Tags", exact: true })
+      .getByRole("link")
+      .first()
+      .getAttribute("href", { timeout: 1000 })
+      .catch(() => null);
+    if (href && englishTagHref.test(href)) {
+      tag = href;
+      break;
+    }
+  }
+
+  return [
+    "/en/",
+    ...posts,
+    ...(tag ? [tag] : []),
+    "/en/start-here/",
+    "/en/blog/",
+    "/en/404.html",
+  ];
+}

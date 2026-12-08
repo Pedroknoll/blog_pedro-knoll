@@ -16,6 +16,7 @@ Complementa o `.claude/CLAUDE.md` e prevalece no que for mais específico. Fonte
 - Faixa com filete em cima e embaixo (`border-y border-line`) e fundo `sheet` (BRAND §4, a faixa do caderno): o texto à esquerda e o botão à direita; numa tela estreita, o botão desce para baixo do texto.
 - Sem `gpu`: "Este caderno roda no navegador. Mude os parâmetros e anote o que acontecer." e o botão **Abrir no marimo**, fundo tinta e texto papel (`bg-ink text-surface`).
 - Com `gpu`: "Este caderno roda num servidor com GPU. Para rodar, é preciso uma conta no molab; a GPU se escolhe no painel Compute." e o botão **Abrir com GPU**, com borda tinta (`border border-ink text-ink`).
+- Na página em inglês, o texto e os botões vêm do dicionário `en` (`notebook`, BRAND §10) e avisam que o caderno está em português (RF-08); o link do molab é o mesmo.
 - Botões em IBM Plex Mono 12,5 px, cantos retos e 44 px de altura, com sublinhado no hover e no foco, como o link com cara de botão; o foco é o global (SPEC §3, Elementos comuns).
 
 ## O caderno

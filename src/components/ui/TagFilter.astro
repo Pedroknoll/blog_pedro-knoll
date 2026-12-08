@@ -2,7 +2,7 @@
 import { toLocale, useTranslations } from "~/i18n";
 import type { Noun } from "~/lib/kind";
 import { countLabel } from "~/lib/tag-filter";
-import { tagPath } from "~/lib/tags";
+import { tagPath } from "~/lib/routes";
 
 interface Props {
   tags: string[];
@@ -54,7 +54,7 @@ const linkClass =
       <ul class="flex flex-wrap gap-x-5">
         {tags.map((tag) => (
           <li>
-            <a class={linkClass} href={tagPath(tag)}>
+            <a class={linkClass} href={tagPath(tag, locale)}>
               {tag}
             </a>
           </li>

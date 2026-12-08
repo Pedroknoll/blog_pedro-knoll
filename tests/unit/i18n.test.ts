@@ -46,6 +46,60 @@ describe("LOCALE_META", () => {
       rss: "pt-br",
       giscus: "pt",
     });
+    expect(LOCALE_META.en).toEqual({
+      htmlLang: "en",
+      og: "en_US",
+      rss: "en",
+      giscus: "en",
+    });
+  });
+});
+
+describe("dicionário en (BRAND §10)", () => {
+  const t = useTranslations("en");
+  const ptBr = useTranslations("pt-br");
+
+  it("tem as mesmas chaves do pt-BR, sem cair nele", () => {
+    expect(Object.keys(t).sort()).toEqual(Object.keys(ptBr).sort());
+    expect(t.bio).toBe("Lessons and experiments in AI");
+    expect(t.nav.startHere).toBe("Start here");
+    expect(commonStrings("en").novo).toBe(t.novo);
+  });
+
+  it("meses, minutos e leitura", () => {
+    expect(t.months).toEqual([
+      "jan",
+      "feb",
+      "mar",
+      "apr",
+      "may",
+      "jun",
+      "jul",
+      "aug",
+      "sep",
+      "oct",
+      "nov",
+      "dec",
+    ]);
+    expect(t.minutes(1)).toBe("1 minute");
+    expect(t.minutes(11)).toBe("11 minutes");
+    expect(t.reading(11)).toBe("11-minute read");
+    expect(t.reading(1)).toBe("1-minute read");
+    expect(ptBr.reading(11)).toBe("11 minutos de leitura");
+  });
+
+  it("contagens e plurais", () => {
+    expect(t.voteWord(1)).toBe("vote");
+    expect(t.voteWord(0)).toBe("votes");
+    expect(t.count(2, 5, "articles")).toBe("2 of 5 articles");
+    expect(t.allLink(1, t.postNoun)).toBe("The only post");
+    expect(t.allLink(5, t.postNoun)).toBe("All 5 posts");
+    expect(t.heatmap.decimal).toBe(".");
+  });
+
+  it("os ids do apêndice e das citações", () => {
+    expect(t.appendix.id("a")).toBe("appendix-a");
+    expect(t.appendix.citationsId).toBe("citations");
   });
 });
 

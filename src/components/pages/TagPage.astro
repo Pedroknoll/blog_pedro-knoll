@@ -1,0 +1,35 @@
+---
+import ListPage from "~/components/ui/ListPage.astro";
+import PostList from "~/components/ui/PostList.astro";
+import { toLocale, useTranslations } from "~/i18n";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import type { TagPageProps } from "~/lib/page-paths";
+import { absoluteUrl, pageTitle } from "~/lib/seo";
+import { countLabel } from "~/lib/tag-filter";
+import { site } from "~/site.config";
+
+// A página de uma tag (RF-02): `/tags/<tag>/` e `/en/tags/<tag>/`.
+
+type Props = TagPageProps;
+
+const { tag, posts, alternate } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale);
+const heading = t.pages.tag.heading(tag);
+---
+
+<BaseLayout
+  title={pageTitle({ page: heading }, site)}
+  description={t.pages.tag.description(tag)}
+  canonical={absoluteUrl(Astro.url.pathname, Astro.site)}
+  ogTitle={heading}
+  ogType="website"
+  alternate={alternate}
+>
+  <ListPage
+    heading={heading}
+    count={countLabel(posts.length, posts.length, t.postNoun, locale)}
+  >
+    <PostList posts={posts} />
+  </ListPage>
+</BaseLayout>

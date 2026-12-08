@@ -3,7 +3,7 @@ title: "MDX fixture"
 
 description: "Test post in MDX with the figures, the explorables, the citations and the three callouts."
 
-sourceHash: "6202dd25b0f7f20da92ee6e74ef8540588704da19588d682204c7de92636fb87"
+sourceHash: "4c16433dc07e75f3d6041e813a552162b2d5eddddd99ef26b1184a66f9f977d6"
 
 citations:
   - key: gpt2
@@ -51,18 +51,11 @@ import Explorable from "~/components/viz/Explorable.svelte";
 import Figure from "~/components/viz/Figure.astro";
 import IslandProof from "~/components/viz/IslandProof.svelte";
 import Matrix from "~/components/viz/Matrix.svelte";
-import Stepper from "~/components/viz/Stepper.svelte";
 import Tensor from "~/components/viz/Tensor.svelte";
 import Vector from "~/components/viz/Vector.svelte";
 import { heatmapTable } from "~/lib/viz/heatmap";
-import { stepTable } from "~/lib/viz/steps";
 import attention from "./data/attention.json";
-
-export const stepperSteps = [
-  { label: "The highlight starts at the first cell.", highlight: [0, 0] },
-  { label: "The highlight moves one column.", highlight: [0, 1] },
-  { label: "The highlight moves down one row.", highlight: [1, 1] },
-];
+import Passos from "./figs/Passos.astro";
 
 The `unified` processor handles the Markdown [@astro-unified].
 
@@ -156,6 +149,7 @@ The same component renders as a static figure, without JavaScript, and as an exp
 
 <IslandProof
   client:visible
+  locale="en"
   controls
   rows={5}
   cols={5}
@@ -167,32 +161,17 @@ The same component renders as a static figure, without JavaScript, and as an exp
 
 A step-by-step figure moves the highlight with Previous and Next. The map does not recompute the model: the control only picks a row of the table that came ready.
 
-<Figure
-  island
-  number={3}
-  caption="Three steps move the highlight in a 4 × 4 matrix."
-  data={stepTable(stepperSteps)}
->
-  <Stepper
-    client:visible
-    name="t20-stepper"
-    title="A 4 by 4 matrix in three steps"
-    summary="A matrix of 4 by 4 cells; Previous and Next move the highlight."
-    rows={4}
-    cols={4}
-    dimension="[4, 4]"
-    steps={stepperSteps}
-  />
-</Figure>
+<Passos number={3} />
 
 <Figure
   island
   number={4}
   caption="The query picks the row; the largest weight in each row is in the live text."
-  data={heatmapTable(attention.tokens, attention.weights)}
+  data={heatmapTable(attention.tokens, attention.weights, "en")}
 >
   <Explorable
     client:visible
+    locale="en"
     name="t20-heatmap"
     title="Attention of the five tokens"
     summary="A 5 by 5 attention map; the query picks the outlined row."

@@ -1,5 +1,5 @@
 ---
-import type { CollectionEntry } from "astro:content";
+import type { PublishedPost } from "~/lib/getPublishedPosts";
 
 import Card from "~/components/ui/Card.astro";
 import VoteItems from "~/components/ui/VoteItems.astro";
@@ -9,7 +9,7 @@ import { listItemOf } from "~/lib/reading-minutes";
 // usam o PostList (T-131).
 
 interface Props {
-  posts: CollectionEntry<"posts">[];
+  posts: PublishedPost[];
   listLabel: string;
   layout: "recent" | "prototype";
   topBorder?: boolean;

@@ -1,6 +1,6 @@
 ---
 import { getImage } from "astro:assets";
-import type { CollectionEntry } from "astro:content";
+import type { PublishedPost } from "~/lib/getPublishedPosts";
 
 import "katex/dist/katex.min.css";
 import "~/styles/katex-metric.css";
@@ -19,16 +19,18 @@ import { LOCALE_META, toLocale } from "~/i18n/locales";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import type { PostAppendixModel } from "~/lib/citations";
 import { needsGeneratedOg, OG_HEIGHT, OG_WIDTH, ogImagePath } from "~/lib/og";
-import { absoluteUrl, blogPostingJsonLd, pageTitle, postPath } from "~/lib/seo";
+import { postPath } from "~/lib/routes";
+import { absoluteUrl, blogPostingJsonLd, pageTitle } from "~/lib/seo";
 import { site } from "~/site.config";
 
 interface Props {
-  post: CollectionEntry<"posts">;
+  post: PublishedPost;
   minutesRead?: number;
   hasCode?: boolean;
   appendix?: PostAppendixModel;
   tocHeadings?: TocHeading[];
-  related?: CollectionEntry<"posts">[];
+  related?: PublishedPost[];
+  alternate?: string;
 }
 
 const {
@@ -38,7 +40,9 @@ const {
   appendix,
   tocHeadings = [],
   related = [],
+  alternate,
 } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
 const {
   title,
   description,
@@ -49,7 +53,7 @@ const {
   coverAlt,
   kind,
 } = post.data;
-const postUrl = absoluteUrl(postPath(post.id), Astro.site);
+const postUrl = absoluteUrl(postPath(post.id, locale), Astro.site);
 const canonical = post.data.canonical ?? postUrl;
 
 let image:
@@ -84,7 +88,7 @@ const jsonLd = blogPostingJsonLd({
   authorName: site.author.name,
   canonical,
   image: image?.url,
-  inLanguage: LOCALE_META[toLocale(Astro.currentLocale)].htmlLang,
+  inLanguage: LOCALE_META[locale].htmlLang,
 });
 ---
 
@@ -99,6 +103,7 @@ const jsonLd = blogPostingJsonLd({
   tags={tags}
   image={image}
   jsonLd={jsonLd}
+  alternate={alternate}
 >
   <article class="mx-auto w-full max-w-site px-4 pt-14 pb-10 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-16">
     <PostHeader

@@ -1,6 +1,7 @@
 ---
 import Card from "~/components/ui/Card.astro";
 import { toLocale, useTranslations } from "~/i18n";
+import { pagePath } from "~/lib/routes";
 
 interface Props {
   catalogJson: string;
@@ -10,7 +11,8 @@ interface Props {
 }
 
 const { catalogJson, headingLevel, limit, layout = "ranked" } = Astro.props;
-const t = useTranslations(toLocale(Astro.currentLocale));
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale);
 const placeholder = {
   slug: "post",
   title: "Post",
@@ -30,7 +32,7 @@ const placeholder = {
       <Card
         item={placeholder}
         headingLevel={headingLevel}
-        href="/blog/"
+        href={pagePath("blog", locale)}
         layout={layout}
       />
     </li>

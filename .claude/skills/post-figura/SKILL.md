@@ -41,6 +41,15 @@ const { number } = Astro.props;
 </Figure>
 ```
 
+## Idioma
+
+A figura serve aos dois idiomas num arquivo só (SPEC §8). O desenho e os dados são um, e o `index.en.mdx` importa o mesmo `figs/<Nome>.astro`.
+
+- O texto do autor fica nos dois idiomas no próprio arquivo, escolhido com `byLocale({ "pt-br": {…}, en: {…} }, Astro.currentLocale)` de `~/i18n/locales`. Isso vale para `caption`, `title`, `summary`, os rótulos que não vêm dos dados e as colunas do "Ver dados".
+- O island recebe `locale={toLocale(Astro.currentLocale)}`, e o `stepTable` ou o `heatmapTable` recebe o mesmo `locale`.
+- Um rótulo que vem dos dados fica como está.
+- Modelo: `src/content/posts/fixture-mdx/figs/Passos.astro`.
+
 ## Limites
 
 - Até 1.000 elementos SVG por figura (`tests/e2e/viz.spec.ts`, em todo `[data-viz]` de post publicado).

@@ -1,46 +1,12 @@
 ---
-import { render, type CollectionEntry } from "astro:content";
+import PostPage from "~/components/pages/PostPage.astro";
+import { postStaticPaths, type PostPageProps } from "~/lib/page-paths";
 
-import { toLocale } from "~/i18n/locales";
-import PostLayout from "~/layouts/PostLayout.astro";
-import { getPublishedPosts } from "~/lib/getPublishedPosts";
-import { postAppendix } from "~/lib/citations";
-import { relatedPosts } from "~/lib/related";
-
-export async function getStaticPaths() {
-  const posts = await getPublishedPosts();
-  return posts.map((post) => ({
-    params: { slug: post.id },
-    props: { post, related: relatedPosts(post, posts) },
-  }));
+export function getStaticPaths() {
+  return postStaticPaths("pt-br");
 }
 
-interface Props {
-  post: CollectionEntry<"posts">;
-  related: CollectionEntry<"posts">[];
-}
-
-const { post, related } = Astro.props;
-const { Content, headings, remarkPluginFrontmatter } = await render(post);
-const { minutesRead, hasCode } = remarkPluginFrontmatter;
-// O índice (RF-26) lista só os h2 do texto; o apêndice fica fora do Content.
-const tocHeadings = headings
-  .filter((heading) => heading.depth === 2)
-  .map(({ slug, text }) => ({ slug, text }));
-const appendix = postAppendix(
-  post.data.citations,
-  post.data.appendices,
-  toLocale(Astro.currentLocale),
-);
+type Props = PostPageProps;
 ---
 
-<PostLayout
-  post={post}
-  minutesRead={typeof minutesRead === "number" ? minutesRead : undefined}
-  hasCode={hasCode === true}
-  appendix={appendix}
-  tocHeadings={tocHeadings}
-  related={related}
->
-  <Content />
-</PostLayout>
+<PostPage {...Astro.props} />

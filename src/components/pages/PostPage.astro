@@ -1,0 +1,37 @@
+---
+import { toLocale } from "~/i18n/locales";
+import PostLayout from "~/layouts/PostLayout.astro";
+import { postAppendix } from "~/lib/citations";
+import { renderPost } from "~/lib/getPublishedPosts";
+import type { PostPageProps } from "~/lib/page-paths";
+
+// A página do post (RF-04), nos dois idiomas: `src/pages/blog/[slug].astro`
+// e `src/pages/en/blog/[slug].astro`.
+
+type Props = PostPageProps;
+
+const { post, related, alternate } = Astro.props;
+const { Content, headings, remarkPluginFrontmatter } = await renderPost(post);
+const { minutesRead, hasCode } = remarkPluginFrontmatter;
+// O índice (RF-26) lista só os h2 do texto; o apêndice fica fora do Content.
+const tocHeadings = headings
+  .filter((heading) => heading.depth === 2)
+  .map(({ slug, text }) => ({ slug, text }));
+const appendix = postAppendix(
+  post.data.citations,
+  post.data.appendices,
+  toLocale(Astro.currentLocale),
+);
+---
+
+<PostLayout
+  post={post}
+  minutesRead={typeof minutesRead === "number" ? minutesRead : undefined}
+  hasCode={hasCode === true}
+  appendix={appendix}
+  tocHeadings={tocHeadings}
+  related={related}
+  alternate={alternate}
+>
+  <Content />
+</PostLayout>

@@ -1,33 +1,5 @@
 ---
-import ListPage from "~/components/ui/ListPage.astro";
-import PostList from "~/components/ui/PostList.astro";
-import TagFilter from "~/components/ui/TagFilter.astro";
-import { toLocale, useTranslations } from "~/i18n";
-import BaseLayout from "~/layouts/BaseLayout.astro";
-import { getPublishedPosts } from "~/lib/getPublishedPosts";
-import { absoluteUrl, pageTitle } from "~/lib/seo";
-import { collectTags } from "~/lib/tags";
-import { site } from "~/site.config";
-
-const posts = await getPublishedPosts();
-const t = useTranslations(toLocale(Astro.currentLocale));
-const heading = t.pages.blog.heading;
+import BlogPage from "~/components/pages/BlogPage.astro";
 ---
 
-<BaseLayout
-  title={pageTitle({ page: heading }, site)}
-  description={t.pages.blog.description}
-  canonical={absoluteUrl(Astro.url.pathname, Astro.site)}
-  ogTitle={heading}
-  ogType="website"
->
-  <ListPage heading={heading}>
-    <TagFilter
-      slot="aside"
-      tags={collectTags(posts)}
-      total={posts.length}
-      noun={t.postNoun}
-    />
-    <PostList posts={posts} />
-  </ListPage>
-</BaseLayout>
+<BlogPage />

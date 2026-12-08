@@ -20,7 +20,7 @@ export async function GET(context: APIContext) {
     xmlns: { atom: "http://www.w3.org/2005/Atom" },
     customData: `<language>${LOCALE_META[locale].rss}</language><atom:link href="${self}" rel="self" type="application/rss+xml"/>`,
     items: posts.map((post) => {
-      const item = postToRssItem(post);
+      const item = postToRssItem(post, locale);
       return { ...item, categories: [...item.categories] };
     }),
   });

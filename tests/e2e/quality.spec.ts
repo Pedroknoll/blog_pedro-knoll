@@ -4,7 +4,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 import type { PostTraits } from "../../scripts/lib/lighthouse-sample";
 import { fixtureFormulas, fixtureMdx } from "./fixtures";
-import { pagesForTheme, publishedPosts } from "./published-posts";
+import {
+  englishPages,
+  englishPosts,
+  pagesForTheme,
+  publishedPosts,
+} from "./published-posts";
 import { blockGiscus } from "./giscus";
 import { applyTheme, expectNoSeriousAxe, open } from "./page-helpers";
 
@@ -150,12 +155,21 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
       loadLighthouseConfig,
     );
     const posts = await publishedPosts(page);
+    const english = await englishPosts(page);
     const fromConfig = config.ci.collect.url.map(pathnameOf);
-    const fromSite = ["/", ...posts.map((post) => post.href)];
+    const fromSite = [
+      "/",
+      "/en/",
+      ...posts.map((post) => post.href),
+      ...english,
+    ];
 
+    // As duas homes, os posts em pt-BR e os traduzidos (T-189).
     expect([...fromConfig].sort()).toEqual([...fromSite].sort());
-    expect(fromConfig[0]).toBe("/");
-    expect(fromConfig.slice(1)).toEqual([...fromConfig.slice(1)].sort());
+    expect(fromConfig.slice(0, 2)).toEqual(["/", "/en/"]);
+    const ptBr = fromConfig.filter((href) => href.startsWith("/blog/"));
+    expect(ptBr).toEqual([...ptBr].sort());
+    expect(english.length).toBeGreaterThan(0);
     expect(config.ci.collect.numberOfRuns).toBe(5);
     expect(config.ci.collect.staticDistDir).toBe("./dist");
     expect(config.ci.assert.assertions).toEqual(plain.ci.assert.assertions);
@@ -186,8 +200,19 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
     }
 
     const fromConfig = config.ci.collect.url.map(pathnameOf);
-    const sampled = fromConfig.slice(1);
-    expect(fromConfig[0]).toBe("/");
+    const sampled = fromConfig.filter((href) => href.startsWith("/blog/"));
+    const sampledEnglish = fromConfig.filter((href) =>
+      href.startsWith("/en/blog/"),
+    );
+    expect(fromConfig.slice(0, 2)).toEqual(["/", "/en/"]);
+    expect(fromConfig).toEqual(["/", "/en/", ...sampled, ...sampledEnglish]);
+    // A amostra em inglês é a mesma, nos posts que têm tradução (T-189): até
+    // 10 URLs, ~10 min no job.
+    const english = new Set(await englishPosts(page));
+    expect(sampledEnglish).toEqual(
+      sampled.map((href) => `/en${href}`).filter((href) => english.has(href)),
+    );
+    expect(fromConfig.length).toBeLessThanOrEqual(10);
     expect(sampled).toEqual([...new Set(sampled)].sort());
     expect(sampled.length).toBeGreaterThan(0);
     expect(sampled.length).toBeLessThanOrEqual(4);
@@ -231,7 +256,13 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
       { LIGHTHOUSE_MODE: "posts", LIGHTHOUSE_POSTS: slug },
       loadLighthouseConfig,
     );
-    expect(one.ci.collect.url.map(pathnameOf)).toEqual(["/", href]);
+    // O post tocado nos dois idiomas, com as duas homes (T-189).
+    expect(one.ci.collect.url.map(pathnameOf)).toEqual([
+      "/",
+      "/en/",
+      href,
+      `/en${href}`,
+    ]);
     expect(one.ci.collect.numberOfRuns).toBe(5);
     expect(one.ci.collect.staticDistDir).toBe("./dist");
     expect(one.ci.assert.assertions).toEqual(plain.ci.assert.assertions);
@@ -240,13 +271,13 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
       { LIGHTHOUSE_MODE: "posts", LIGHTHOUSE_POSTS: "post-que-nao-existe" },
       loadLighthouseConfig,
     );
-    expect(missing.ci.collect.url.map(pathnameOf)).toEqual(["/"]);
+    expect(missing.ci.collect.url.map(pathnameOf)).toEqual(["/", "/en/"]);
 
     const empty = withLighthouseEnv(
       { LIGHTHOUSE_MODE: "posts", LIGHTHOUSE_POSTS: "" },
       loadLighthouseConfig,
     );
-    expect(empty.ci.collect.url.map(pathnameOf)).toEqual(["/"]);
+    expect(empty.ci.collect.url.map(pathnameOf)).toEqual(["/", "/en/"]);
 
     // `full` é o nome antigo do sample (T-137): reprova, e não vira o padrão.
     for (const mode of ["xyz", "full"]) {
@@ -269,9 +300,14 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
       .map((post) => post.href)
       .filter((href) => href.startsWith("/blog/fixture-"))
       .sort();
+    // E as fixtures traduzidas, em /en/ (T-189).
+    const english = (await englishPosts(page))
+      .filter((href) => href.startsWith("/en/blog/fixture-"))
+      .sort();
+    expect(english.length).toBeGreaterThan(0);
     const fromConfig = config.ci.collect.url.map(pathnameOf);
 
-    expect(fromConfig).toEqual(fixtures);
+    expect(fromConfig).toEqual([...fixtures, ...english]);
     expect(fromConfig).not.toContain("/");
     expect(config.ci.collect.numberOfRuns).toBe(5);
     expect(config.ci.collect.staticDistDir).toBe("./dist");
@@ -280,11 +316,14 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
 
   // Uma abertura por página, o axe no claro e depois no escuro, que troca a
   // paleta e o código para --shiki-dark.
-  test("axe sem violações serious nem critical em cada página publicada, nos dois temas", async ({
+  test("axe sem violações serious nem critical em cada página publicada, nos dois idiomas e nos dois temas", async ({
     page,
   }) => {
     test.setTimeout(60_000);
-    const paths = await pagesForTheme(page);
+    const paths = [
+      ...(await pagesForTheme(page)),
+      ...(await englishPages(page)),
+    ];
     test.setTimeout(60_000 + paths.length * 45_000);
 
     for (const path of paths) {

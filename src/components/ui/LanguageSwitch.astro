@@ -1,0 +1,30 @@
+---
+import { LOCALE_META, toLocale, useTranslations } from "~/i18n";
+import { otherLocale, switchTarget } from "~/lib/routes";
+
+// O seletor de idioma (SPEC §3, Elementos comuns; BRAND §10): um link para a
+// mesma página no outro idioma, sem JavaScript; sem par, a home dele. O texto
+// e o nome acessível vêm do dicionário do destino, com o `lang` dele.
+
+interface Props {
+  alternate?: string;
+  class: string;
+}
+
+const { alternate, class: className } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const target = otherLocale(locale);
+const { code, name } = useTranslations(target).language;
+const lang = LOCALE_META[target].htmlLang;
+---
+
+<a
+  class={className}
+  href={switchTarget(locale, alternate)}
+  lang={lang}
+  hreflang={lang}
+  aria-label={`${code}, ${name}`}
+  data-language-switch
+>
+  {code}
+</a>

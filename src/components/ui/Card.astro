@@ -6,7 +6,7 @@ import Vote from "~/assets/brand/icones/icone-voto.svg";
 import ReadingTime from "~/components/ui/ReadingTime.astro";
 import { toLocale, useTranslations } from "~/i18n";
 import { formatPubDate } from "~/lib/format-date";
-import { formatMinutes } from "~/lib/format-minutes";
+import { postPath } from "~/lib/routes";
 import { thumbnailOf } from "~/lib/home-lists";
 import {
   homeItemClass,
@@ -61,7 +61,7 @@ const showMeta =
 const formatted = showMeta ? formatPubDate(asDate(item.date), locale) : null;
 const text = formatted?.text ?? "";
 const datetime = formatted?.datetime ?? "";
-const href = hrefProp ?? `/blog/${item.slug}/`;
+const href = hrefProp ?? postPath(item.slug, locale);
 const Heading = headingLevel === 3 ? "h3" : "h2";
 // As classes do item da home e das listas inteiras estão em
 // `src/lib/ui-classes.ts`. Mais votados e Protótipos dividem a largura de
@@ -71,7 +71,6 @@ const columnTitleClass =
 // O `data-slug` do `<article>` identifica o item para os scripts dos votos e
 // do NOVO (`src/lib/votes-dom.ts`); quem renderiza a lista põe o
 // `VoteItems`, que os preenche.
-const minutesText = formatMinutes(item.minutes, locale);
 // A palavra dos votos antes do GET: a do plural, como com 0.
 const voteWordText = t.voteWord(0);
 const thumbnail = thumbnailOf(item.cover);
@@ -192,7 +191,7 @@ const listGrid = thumb
         ]}
       >
         <time datetime={datetime}>{text}</time>
-        <ReadingTime minutesText={minutesText} />
+        <ReadingTime minutes={item.minutes} />
       </p>
     </div>
     <p data-votes class="pointer-events-none flex flex-col items-end text-ink">
@@ -240,7 +239,7 @@ const listGrid = thumb
     {isRecent && (
       <ReadingTime
         as="p"
-        minutesText={minutesText}
+        minutes={item.minutes}
         class={`${homeMetaClass} pointer-events-none flex items-center gap-1.5 whitespace-nowrap sm:col-start-3 sm:row-start-1`}
       />
     )}
@@ -298,7 +297,7 @@ const listGrid = thumb
         "pointer-events-none mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 [grid-area:meta] sm:relative sm:mt-0 sm:block",
       ]}
     >
-      <ReadingTime minutesText={minutesText} />
+      <ReadingTime minutes={item.minutes} />
       <span
         data-votes
         data-votes-optional

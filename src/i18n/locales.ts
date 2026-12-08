@@ -45,3 +45,13 @@ export function documentLocale(): Locale {
 export function postFileLocale(filePath: string): Locale {
   return /(?:^|\/)index\.en\.mdx?$/.test(filePath) ? "en" : DEFAULT_LOCALE;
 }
+
+// O texto de uma figura de post nos dois idiomas, escolhido pelo idioma da
+// página (SPEC §8): no `figs/<Nome>.astro`,
+// `byLocale({ "pt-br": {...}, en: {...} }, Astro.currentLocale)`.
+export function byLocale<T>(
+  texts: Record<Locale, T>,
+  current: string | undefined,
+): T {
+  return texts[toLocale(current)];
+}

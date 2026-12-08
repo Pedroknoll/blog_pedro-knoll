@@ -1,0 +1,12 @@
+---
+import KindPage from "~/components/pages/KindPage.astro";
+import { kindStaticPaths, type KindPageProps } from "~/lib/page-paths";
+
+export function getStaticPaths() {
+  return kindStaticPaths("en");
+}
+
+type Props = KindPageProps;
+---
+
+<KindPage {...Astro.props} />

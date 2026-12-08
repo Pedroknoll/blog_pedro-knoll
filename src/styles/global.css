@@ -1,6 +1,7 @@
 @import "tailwindcss" source("..");
 @source not "../content/posts/*/notebooks/__marimo__";
 @source not "../content/posts/*/index.en.{md,mdx}";
+@source not "../i18n/*.en.ts";
 @plugin "@tailwindcss/typography";
 
 @theme static {

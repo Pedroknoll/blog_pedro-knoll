@@ -26,7 +26,3 @@ export function postsWithTag<T extends Tagged>(
 ): T[] {
   return posts.filter((post) => post.data.tags.includes(tag));
 }
-
-export function tagPath(tag: string): string {
-  return `/tags/${tag}/`;
-}

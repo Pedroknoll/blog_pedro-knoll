@@ -1,23 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  KINDS,
-  KIND_SLUGS,
-  kindCounts,
-  postsWithKind,
-  type Kind,
-} from "../../src/lib/kind";
+import { kindCounts, postsWithKind, type Kind } from "../../src/lib/kind";
 import { selectPublished } from "../../src/lib/published";
 
-const slugPattern = /^[a-z0-9-]+$/;
-
 describe("kind", () => {
-  it("slugs únicos e no padrão", () => {
-    const slugs = KINDS.map((kind) => KIND_SLUGS[kind]);
-    expect(new Set(slugs).size).toBe(slugs.length);
-    for (const slug of slugs) expect(slug).toMatch(slugPattern);
-  });
-
   it("contagem na ordem de KINDS e sem o tipo vazio", () => {
     const posts = [
       { data: { kind: "prototype" as Kind } },

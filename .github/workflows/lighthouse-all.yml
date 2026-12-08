@@ -24,8 +24,8 @@ jobs:
   lighthouse-all:
     name: lighthouse-all
     runs-on: ubuntu-latest
-    # ~55 s por URL (5 execuções): 120 min cabem ~120 posts. Passou disso,
-    # dividir os posts numa matriz.
+    # ~55 s por URL (5 execuções): 120 min cabem ~120 URLs, ~60 posts nos dois
+    # idiomas. Passou disso, dividir os posts numa matriz.
     timeout-minutes: 120
     steps:
       - name: Checkout

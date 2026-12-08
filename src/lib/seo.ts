@@ -1,3 +1,6 @@
+import type { Locale } from "../i18n/locales";
+import { postPath } from "./routes";
+
 export type SeoSite = {
   title: string;
   author: {
@@ -69,10 +72,6 @@ export function absoluteUrl(
   return new URL(path, site).href;
 }
 
-export function postPath(id: string): string {
-  return `/blog/${id}/`;
-}
-
 export function blogPostingJsonLd(input: BlogPostingInput): BlogPostingJsonLd {
   const obj: BlogPostingJsonLd = {
     "@context": "https://schema.org",
@@ -94,12 +93,12 @@ export function jsonLdScript(obj: unknown): string {
   return JSON.stringify(obj).replaceAll("<", "\\u003c");
 }
 
-export function postToRssItem(post: RssPost): RssItem {
+export function postToRssItem(post: RssPost, locale: Locale): RssItem {
   return {
     title: post.data.title,
     description: post.data.description,
     pubDate: post.data.pubDate,
-    link: postPath(post.id),
+    link: postPath(post.id, locale),
     categories: post.data.tags,
   };
 }

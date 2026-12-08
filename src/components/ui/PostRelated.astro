@@ -1,5 +1,5 @@
 ---
-import type { CollectionEntry } from "astro:content";
+import type { PublishedPost } from "~/lib/getPublishedPosts";
 
 import Card from "~/components/ui/Card.astro";
 import PostColumn from "~/components/ui/PostColumn.astro";
@@ -13,7 +13,7 @@ import { listItemOf } from "~/lib/reading-minutes";
 // renderiza a seção sem post.
 
 interface Props {
-  posts: CollectionEntry<"posts">[];
+  posts: PublishedPost[];
 }
 
 const { posts } = Astro.props;

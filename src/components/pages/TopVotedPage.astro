@@ -1,0 +1,49 @@
+---
+import ListPage from "~/components/ui/ListPage.astro";
+import ListSection from "~/components/ui/ListSection.astro";
+import TagFilter from "~/components/ui/TagFilter.astro";
+import TopVoted from "~/components/ui/TopVoted.astro";
+import { toLocale, useTranslations } from "~/i18n";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import { getPublishedPosts } from "~/lib/getPublishedPosts";
+import { pageCatalog } from "~/lib/page-catalog";
+import { otherLocale, pagePath } from "~/lib/routes";
+import { absoluteUrl, pageTitle } from "~/lib/seo";
+import { collectTags } from "~/lib/tags";
+import { site } from "~/site.config";
+
+// `/mais-votados/` e `/en/most-voted/` (RF-02, RF-25): o ranking.
+
+const locale = toLocale(Astro.currentLocale);
+const posts = await getPublishedPosts(locale);
+const catalogJson = await pageCatalog(posts);
+const t = useTranslations(locale);
+const text = t.pages.topVoted;
+const heading = text.heading;
+---
+
+<BaseLayout
+  title={pageTitle({ page: heading }, site)}
+  description={text.description}
+  canonical={absoluteUrl(Astro.url.pathname, Astro.site)}
+  ogTitle={heading}
+  ogType="website"
+  alternate={pagePath("topVoted", otherLocale(locale))}
+>
+  <ListPage heading={heading} icon="fire" intro={text.intro}>
+    <TagFilter
+      slot="aside"
+      tags={collectTags(posts)}
+      total={posts.length}
+      noun={t.postNoun}
+      pending
+    />
+    <ListSection label={t.list.ranking}>
+      <TopVoted
+        catalogJson={catalogJson}
+        headingLevel={3}
+        layout="leaderboard"
+      />
+    </ListSection>
+  </ListPage>
+</BaseLayout>

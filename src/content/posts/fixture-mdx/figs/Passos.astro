@@ -1,0 +1,67 @@
+---
+import { byLocale, toLocale } from "~/i18n/locales";
+import Figure from "~/components/viz/Figure.astro";
+import Stepper from "~/components/viz/Stepper.svelte";
+import { stepTable } from "~/lib/viz/steps";
+
+// A figura em passos nos dois idiomas, num arquivo só (SPEC §8): o desenho e
+// os dados são um, e o texto sai do idioma da página.
+
+const { number } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const text = byLocale(
+  {
+    "pt-br": {
+      caption: "Três passos movem o destaque numa matriz 4 × 4.",
+      title: "Matriz 4 por 4 em três passos",
+      summary:
+        "Matriz de 4 por 4 células; Anterior e Próximo movem o destaque.",
+      steps: [
+        "O destaque começa na primeira casa.",
+        "O destaque anda uma coluna.",
+        "O destaque desce uma linha.",
+      ],
+    },
+    en: {
+      caption: "Three steps move the highlight in a 4 × 4 matrix.",
+      title: "A 4 by 4 matrix in three steps",
+      summary:
+        "A matrix of 4 by 4 cells; Previous and Next move the highlight.",
+      steps: [
+        "The highlight starts at the first cell.",
+        "The highlight moves one column.",
+        "The highlight moves down one row.",
+      ],
+    },
+  },
+  Astro.currentLocale,
+);
+const highlights: [number, number][] = [
+  [0, 0],
+  [0, 1],
+  [1, 1],
+];
+const steps = highlights.map((highlight, index) => ({
+  label: text.steps[index] ?? "",
+  highlight,
+}));
+---
+
+<Figure
+  island
+  number={number}
+  caption={text.caption}
+  data={stepTable(steps, locale)}
+>
+  <Stepper
+    client:visible
+    name="t20-stepper"
+    title={text.title}
+    summary={text.summary}
+    rows={4}
+    cols={4}
+    dimension="[4, 4]"
+    steps={steps}
+    locale={locale}
+  />
+</Figure>

@@ -1,0 +1,91 @@
+---
+import Greeting from "~/components/ui/Greeting.astro";
+import HomeColumns from "~/components/ui/HomeColumns.astro";
+import HomeSection from "~/components/ui/HomeSection.astro";
+import Listing from "~/components/ui/Listing.astro";
+import Newsletter from "~/components/ui/Newsletter.astro";
+import TopVoted from "~/components/ui/TopVoted.astro";
+import { toLocale, useTranslations } from "~/i18n";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import { getPublishedPosts } from "~/lib/getPublishedPosts";
+import { homeLinks, homeLists } from "~/lib/home-lists";
+import { pageCatalog } from "~/lib/page-catalog";
+import { homePath, kindPath, otherLocale, pagePath } from "~/lib/routes";
+import { absoluteUrl, pageTitle } from "~/lib/seo";
+import { site } from "~/site.config";
+
+// A home (RF-01): `/` e `/en/`.
+
+const locale = toLocale(Astro.currentLocale);
+const posts = await getPublishedPosts(locale);
+const { recent, prototypes, totals } = homeLists(posts);
+const catalogJson = await pageCatalog(posts);
+const t = useTranslations(locale);
+const links = homeLinks(totals, locale);
+const paired = prototypes.length > 0;
+---
+
+<BaseLayout
+  title={pageTitle({}, site)}
+  description={t.bio}
+  canonical={absoluteUrl(Astro.url.pathname, Astro.site)}
+  ogTitle={site.title}
+  ogType="website"
+  alternate={homePath(otherLocale(locale))}
+>
+  <HomeColumns>
+    <Greeting slot="greeting" />
+    <HomeSection
+      label={t.home.recent}
+      href={pagePath("blog", locale)}
+      link={links.posts}
+      compact
+    >
+      <Listing
+        posts={recent}
+        listLabel={t.list.posts}
+        layout="recent"
+        topBorder={false}
+      />
+    </HomeSection>
+    <div
+      class:list={[
+        "mt-4 px-4 pb-16 sm:mt-10",
+        paired && "lg:grid lg:grid-cols-2 lg:gap-x-16",
+      ]}
+    >
+      <HomeSection
+        label={t.home.topVoted}
+        href={pagePath("topVoted", locale)}
+        link={links.ranking}
+        padded={false}
+        compact
+      >
+        <TopVoted
+          catalogJson={catalogJson}
+          headingLevel={3}
+          limit={10}
+          layout="ranked"
+        />
+      </HomeSection>
+      {paired && (
+        <HomeSection
+          label={t.home.prototypes}
+          href={kindPath("prototype", locale)}
+          link={links.prototypes}
+          padded={false}
+          compact
+        >
+          <Listing
+            posts={prototypes}
+            listLabel={t.list.posts}
+            layout="prototype"
+          />
+        </HomeSection>
+      )}
+    </div>
+    <div class="px-4 pb-10">
+      <Newsletter class="mx-auto max-w-[52rem]" />
+    </div>
+  </HomeColumns>
+</BaseLayout>

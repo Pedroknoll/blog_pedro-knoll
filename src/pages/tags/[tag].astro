@@ -1,51 +1,12 @@
 ---
-import type { CollectionEntry } from "astro:content";
+import TagPage from "~/components/pages/TagPage.astro";
+import { tagStaticPaths, type TagPageProps } from "~/lib/page-paths";
 
-import ListPage from "~/components/ui/ListPage.astro";
-import PostList from "~/components/ui/PostList.astro";
-import { toLocale, useTranslations } from "~/i18n";
-import BaseLayout from "~/layouts/BaseLayout.astro";
-import { getPublishedPosts } from "~/lib/getPublishedPosts";
-import { absoluteUrl, pageTitle } from "~/lib/seo";
-import { countLabel } from "~/lib/tag-filter";
-import { collectTags, postsWithTag } from "~/lib/tags";
-import { site } from "~/site.config";
-
-export async function getStaticPaths() {
-  const posts = await getPublishedPosts();
-  return collectTags(posts).map((tag) => ({
-    params: { tag },
-    props: { posts: postsWithTag(posts, tag) },
-  }));
+export function getStaticPaths() {
+  return tagStaticPaths("pt-br");
 }
 
-interface Props {
-  posts: CollectionEntry<"posts">[];
-}
-
-const { posts } = Astro.props;
-const tag = Astro.params.tag;
-
-if (!tag) {
-  throw new Error("Tag ausente.");
-}
-
-const locale = toLocale(Astro.currentLocale);
-const t = useTranslations(locale);
-const heading = t.pages.tag.heading(tag);
+type Props = TagPageProps;
 ---
 
-<BaseLayout
-  title={pageTitle({ page: heading }, site)}
-  description={t.pages.tag.description(tag)}
-  canonical={absoluteUrl(Astro.url.pathname, Astro.site)}
-  ogTitle={heading}
-  ogType="website"
->
-  <ListPage
-    heading={heading}
-    count={countLabel(posts.length, posts.length, t.postNoun, locale)}
-  >
-    <PostList posts={posts} />
-  </ListPage>
-</BaseLayout>
+<TagPage {...Astro.props} />
