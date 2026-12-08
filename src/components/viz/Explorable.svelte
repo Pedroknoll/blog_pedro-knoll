@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
+  import { commonStrings } from "~/i18n/common";
+  import { DEFAULT_LOCALE } from "~/i18n/locales";
   import Grid from "./Grid.svelte";
   import Heatmap from "./Heatmap.svelte";
   import { assertHeatmap, heatmapFrame, queryText } from "~/lib/viz/heatmap";
@@ -14,6 +16,10 @@
   };
 
   let { name, title, summary, tokens, weights }: Props = $props();
+
+  // O idioma ainda é o padrão: como ele chega à figura de um post em inglês é
+  // da T-189 (a viz está congelada, sem prop nova).
+  const text = commonStrings(DEFAULT_LOCALE).heatmap;
 
   let row = $state(0);
   let hydrated = $state(false);
@@ -45,7 +51,7 @@
   <Heatmap x={0} y={0} {tokens} {weights} {row} />
 </svg>
 <div class="mt-4 flex flex-wrap items-center gap-3">
-  <label for={uid} class="font-mono text-xs text-ink">Consulta</label>
+  <label for={uid} class="font-mono text-xs text-ink">{text.query}</label>
   <input
     id={uid}
     type="range"

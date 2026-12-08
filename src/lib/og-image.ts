@@ -7,6 +7,7 @@ import sharp from "sharp";
 import articleIcon from "../assets/brand/icones/icone-artigo.svg?raw";
 import prototypeIcon from "../assets/brand/icones/icone-prototipo.svg?raw";
 import { OG_COLORS } from "../assets/brand/og-ficha";
+import type { Locale } from "../i18n/locales";
 import type { Kind } from "./kind";
 import {
   assertFontLoaded,
@@ -25,7 +26,12 @@ import {
 
 export type OgFonts = { display: Uint8Array; mono: Uint8Array };
 
-export type OgPost = { title: string; kind: Kind; domain: string };
+export type OgPost = {
+  title: string;
+  kind: Kind;
+  domain: string;
+  locale: Locale;
+};
 
 const DISPLAY = "IBM Plex Sans Condensed SemiBold";
 const MONO = "IBM Plex Mono";
@@ -189,7 +195,7 @@ export async function renderOgImage(
 
   const layers: Layer[] = [
     await textLine(
-      `${span(MONO, LABEL_SIZE, ` foreground="${OG_COLORS.ink}" letter_spacing="${tracking}"`)}${escapeMarkup(ogKindLabel(post.kind))}</span>`,
+      `${span(MONO, LABEL_SIZE, ` foreground="${OG_COLORS.ink}" letter_spacing="${tracking}"`)}${escapeMarkup(ogKindLabel(post.kind, post.locale))}</span>`,
       label,
       labelBaseline,
       MARGIN + ICON_SIZE + 12,

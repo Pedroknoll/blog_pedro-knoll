@@ -2,6 +2,8 @@
 // nasce quando a seção se aproxima da tela, por um IntersectionObserver: antes
 // disso, nada vai para giscus.app. A altura vem do resizeHeight do widget, e o
 // tema acompanha o data-theme da raiz (RF-17).
+import { commonStrings } from "~/i18n/common";
+import { documentLocale } from "~/i18n/locales";
 import {
   GISCUS_ORIGIN,
   SESSION_KEY,
@@ -87,7 +89,7 @@ export function initPostComments(): void {
 
   function mount(): void {
     frame = document.createElement("iframe");
-    frame.title = "Comentários";
+    frame.title = commonStrings(documentLocale()).commentsFrame;
     // color-scheme normal, como no default.css do giscus: com o site no
     // escuro e o widget noutro esquema, o Chrome pinta o iframe de branco.
     frame.className =

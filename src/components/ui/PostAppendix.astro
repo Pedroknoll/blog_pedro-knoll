@@ -1,5 +1,6 @@
 ---
 import PostColumn from "~/components/ui/PostColumn.astro";
+import { toLocale, useTranslations } from "~/i18n";
 import type { PostAppendixModel } from "~/lib/citations";
 import { appendixLabelClass } from "~/lib/ui-classes";
 
@@ -8,6 +9,7 @@ interface Props {
 }
 
 const { appendix } = Astro.props;
+const t = useTranslations(toLocale(Astro.currentLocale));
 
 // Rótulo do apêndice, em grafite (SPEC RF-04).
 const label = `block ${appendixLabelClass} text-muted`;
@@ -15,7 +17,7 @@ const copy = "text-[0.9375rem] leading-[1.6]";
 ---
 
 <PostColumn
-  aria-label="Apêndice"
+  aria-label={t.appendix.region}
   bodyClass="space-y-14"
   body={{ "data-appendix-body": "" }}
 >

@@ -5,6 +5,7 @@ import HomeSection from "~/components/ui/HomeSection.astro";
 import Listing from "~/components/ui/Listing.astro";
 import Newsletter from "~/components/ui/Newsletter.astro";
 import TopVoted from "~/components/ui/TopVoted.astro";
+import { toLocale, useTranslations } from "~/i18n";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import { getPublishedPosts } from "~/lib/getPublishedPosts";
 import { homeLinks, homeLists } from "~/lib/home-lists";
@@ -15,23 +16,25 @@ import { site } from "~/site.config";
 const posts = await getPublishedPosts();
 const { recent, prototypes, totals } = homeLists(posts);
 const catalogJson = await pageCatalog(posts);
-const links = homeLinks(totals);
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale);
+const links = homeLinks(totals, locale);
 const paired = prototypes.length > 0;
 ---
 
 <BaseLayout
   title={pageTitle({}, site)}
-  description={site.author.bio}
+  description={t.bio}
   canonical={absoluteUrl(Astro.url.pathname, Astro.site)}
   ogTitle={site.title}
   ogType="website"
 >
   <HomeColumns>
     <Greeting slot="greeting" />
-    <HomeSection label="/ RECENTES" href="/blog/" link={links.posts} compact>
+    <HomeSection label={t.home.recent} href="/blog/" link={links.posts} compact>
       <Listing
         posts={recent}
-        listLabel="Posts"
+        listLabel={t.list.posts}
         layout="recent"
         topBorder={false}
       />
@@ -43,7 +46,7 @@ const paired = prototypes.length > 0;
       ]}
     >
       <HomeSection
-        label="/ MAIS VOTADOS"
+        label={t.home.topVoted}
         href="/mais-votados/"
         link={links.ranking}
         padded={false}
@@ -58,13 +61,17 @@ const paired = prototypes.length > 0;
       </HomeSection>
       {paired && (
         <HomeSection
-          label="/ PROTÓTIPOS"
+          label={t.home.prototypes}
           href="/prototipos/"
           link={links.prototypes}
           padded={false}
           compact
         >
-          <Listing posts={prototypes} listLabel="Posts" layout="prototype" />
+          <Listing
+            posts={prototypes}
+            listLabel={t.list.posts}
+            layout="prototype"
+          />
         </HomeSection>
       )}
     </div>

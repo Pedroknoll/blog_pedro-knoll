@@ -6,7 +6,7 @@ const startHere = { href: "/comece-aqui/", label: "Comece aqui" };
 
 describe("headerLinks", () => {
   it("só artigos dá Artigos", () => {
-    expect(headerLinks([{ data: { kind: "article" } }])).toEqual([
+    expect(headerLinks([{ data: { kind: "article" } }], "pt-br")).toEqual([
       startHere,
       { href: "/artigos/", label: "Artigos" },
     ]);
@@ -14,10 +14,10 @@ describe("headerLinks", () => {
 
   it("artigos e protótipos, na ordem de KINDS", () => {
     expect(
-      headerLinks([
-        { data: { kind: "prototype" } },
-        { data: { kind: "article" } },
-      ]),
+      headerLinks(
+        [{ data: { kind: "prototype" } }, { data: { kind: "article" } }],
+        "pt-br",
+      ),
     ).toEqual([
       startHere,
       { href: "/artigos/", label: "Artigos" },

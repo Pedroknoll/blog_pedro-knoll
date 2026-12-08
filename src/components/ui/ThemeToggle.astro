@@ -1,6 +1,9 @@
 ---
 import MoonIcon from "~/assets/brand/icones/icone-lua.svg";
 import SunIcon from "~/assets/brand/icones/icone-sol.svg";
+import { toLocale, useTranslations } from "~/i18n";
+
+const t = useTranslations(toLocale(Astro.currentLocale)).theme;
 
 // SPEC RF-17 (T-24). O grupo nasce invisível, como o botão de busca: o script
 // marca o aria-pressed pelo data-theme da raiz e só então o mostra. Sem
@@ -13,14 +16,14 @@ const buttonClass =
 
 <div
   role="group"
-  aria-label="Tema"
+  aria-label={t.label}
   class="invisible inline-flex shrink-0 divide-x divide-line rounded-md border border-line"
   data-theme-control
 >
   <button
     type="button"
     class={buttonClass}
-    aria-label="Claro"
+    aria-label={t.light}
     aria-pressed="false"
     data-theme-option="light"
   >
@@ -29,7 +32,7 @@ const buttonClass =
   <button
     type="button"
     class={buttonClass}
-    aria-label="Escuro"
+    aria-label={t.dark}
     aria-pressed="false"
     data-theme-option="dark"
   >

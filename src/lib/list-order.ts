@@ -6,11 +6,19 @@ import { paramFrom } from "./search-param";
 
 export type Order = "antigos" | "votados";
 
-export const ORDERS: readonly { value: Order | ""; label: string }[] = [
-  { value: "", label: "Mais recentes" },
-  { value: "antigos", label: "Mais antigos" },
-  { value: "votados", label: "Mais votados" },
-];
+// As opções do select, na ordem; o valor vazio é o padrão. Os nomes vêm do
+// dicionário (`list.orders`): este módulo vai para o script do cliente.
+export function listOrders(orders: {
+  newest: string;
+  oldest: string;
+  voted: string;
+}): { value: Order | ""; label: string }[] {
+  return [
+    { value: "", label: orders.newest },
+    { value: "antigos", label: orders.oldest },
+    { value: "votados", label: orders.voted },
+  ];
+}
 
 export const ORDER_PARAM = "ordem";
 

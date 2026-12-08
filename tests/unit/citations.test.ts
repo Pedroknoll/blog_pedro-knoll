@@ -103,6 +103,7 @@ describe("applyCitations", () => {
       tree,
       [citation("a", "video"), citation("b", "paper")],
       file,
+      "pt-br",
     );
 
     expect(tree.children[0]?.children).toEqual([
@@ -147,7 +148,7 @@ describe("applyCitations", () => {
       ],
     };
 
-    applyCitations(tree, [citation("chave")], file);
+    applyCitations(tree, [citation("chave")], file, "pt-br");
 
     expect(tree.children[0]?.children).toEqual([
       { type: "text", value: "veja " },
@@ -183,7 +184,7 @@ describe("applyCitations", () => {
       ],
     };
 
-    applyCitations(tree, [citation("chave")], file);
+    applyCitations(tree, [citation("chave")], file, "pt-br");
 
     expect(tree.children[0]).toEqual({ type, value: "veja [@chave]" });
     expect(tree.children[1]?.children).toEqual([
@@ -195,7 +196,12 @@ describe("applyCitations", () => {
   it("chave citada sem citação", () => {
     expect(
       thrownMessage(() =>
-        applyCitations(root("Veja [@ausente]."), [citation("outra")], file),
+        applyCitations(
+          root("Veja [@ausente]."),
+          [citation("outra")],
+          file,
+          "pt-br",
+        ),
       ),
     ).toBe("Chave citada sem citação: @ausente em arquivo.md");
   });
@@ -208,6 +214,7 @@ describe("applyCitations", () => {
         tree,
         [citation("indireta", "model"), citation("usada")],
         file,
+        "pt-br",
       ),
     ).not.toThrow();
     expect(tree.children[0]?.children?.[1]).toEqual(cite(2, "usada"));
@@ -226,7 +233,9 @@ describe("applyCitations", () => {
       };
 
       expect(
-        thrownMessage(() => applyCitations(tree, [citation("chave")], file)),
+        thrownMessage(() =>
+          applyCitations(tree, [citation("chave")], file, "pt-br"),
+        ),
         type,
       ).toBe("Citação dentro de link: @chave em arquivo.md");
     }
@@ -237,7 +246,7 @@ describe("applyCitations", () => {
       const tree = root("Texto sem marcador.");
       const before = structuredClone(tree);
 
-      expect(applyCitations(tree, citations, file)).toBe(tree);
+      expect(applyCitations(tree, citations, file, "pt-br")).toBe(tree);
       expect(tree).toEqual(before);
     }
   });
@@ -256,6 +265,7 @@ describe("postAppendix", () => {
         { title: "Primeiro", paragraphs: ["Parágrafo do primeiro."] },
         { title: "Segundo", paragraphs: ["Parágrafo do segundo."] },
       ],
+      "pt-br",
     );
 
     expect(model).toBeDefined();
@@ -315,6 +325,7 @@ describe("postAppendix", () => {
     const model = postAppendix(
       [],
       [{ title: "Notas", paragraphs: ["Texto."] }],
+      "pt-br",
     );
     expect(model?.appendices.map((section) => section.id)).toEqual([
       "apendice-a",
@@ -323,14 +334,14 @@ describe("postAppendix", () => {
   });
 
   it("só citações não traz apêndice", () => {
-    const model = postAppendix([citation("obra")], []);
+    const model = postAppendix([citation("obra")], [], "pt-br");
     expect(model?.appendices).toEqual([]);
     expect(model?.citations?.groups).toHaveLength(1);
   });
 
   it("sem campos devolve undefined", () => {
-    expect(postAppendix()).toBeUndefined();
-    expect(postAppendix(undefined, undefined)).toBeUndefined();
-    expect(postAppendix([], [])).toBeUndefined();
+    expect(postAppendix(undefined, undefined, "pt-br")).toBeUndefined();
+    expect(postAppendix(undefined, undefined, "pt-br")).toBeUndefined();
+    expect(postAppendix([], [], "pt-br")).toBeUndefined();
   });
 });

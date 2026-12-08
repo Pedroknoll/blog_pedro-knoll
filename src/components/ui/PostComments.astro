@@ -1,5 +1,6 @@
 ---
 import PostColumn from "~/components/ui/PostColumn.astro";
+import { LOCALE_META, toLocale, useTranslations } from "~/i18n";
 import { site } from "~/site.config";
 
 // Comentários pelo Giscus (RF-19, T-28): na coluna do
@@ -15,7 +16,9 @@ interface Props {
 }
 
 const { slug, description, url } = Astro.props;
-const { repo, repoId, category, categoryId, lang, discussions } = site.comments;
+const { repo, repoId, category, categoryId, discussions } = site.comments;
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale);
 ---
 
 <PostColumn
@@ -24,16 +27,16 @@ const { repo, repoId, category, categoryId, lang, discussions } = site.comments;
   data-repo-id={repoId}
   data-category={category}
   data-category-id={categoryId}
-  data-lang={lang}
+  data-lang={LOCALE_META[locale].giscus}
   data-term={slug}
   data-description={description}
   data-back-link={url}
   aria-labelledby="comentarios"
-  label={{ id: "comentarios", text: "/ COMENTÁRIOS" }}
+  label={{ id: "comentarios", text: t.post.comments }}
 >
   <div data-comments-frame class="mt-6 min-h-48 noscript:min-h-0">
     <p class="hidden text-base text-muted noscript:block">
-      Os comentários precisam de JavaScript. Você também pode comentar no{" "}
+      {t.post.commentsNoScript}{" "}
       <a class="text-accent underline" href={discussions}>
         GitHub Discussions
       </a>

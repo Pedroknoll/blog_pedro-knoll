@@ -6,6 +6,7 @@ import {
   fontData,
 } from "astro:assets";
 
+import { toLocale } from "~/i18n/locales";
 import { getPublishedPosts } from "~/lib/getPublishedPosts";
 import { needsGeneratedOg } from "~/lib/og";
 import { renderOgImage, type OgFonts } from "~/lib/og-image";
@@ -31,7 +32,7 @@ async function fontFile(cssVariable: CssVariable, requestUrl: URL) {
 
 let fonts: Promise<OgFonts> | undefined;
 
-export const GET: APIRoute = async ({ props, url, site }) => {
+export const GET: APIRoute = async ({ props, url, site, currentLocale }) => {
   const { post } = props as { post: CollectionEntry<"posts"> };
   if (site === undefined) throw new Error("Imagem OG: site indefinido");
   fonts ??= Promise.all([
@@ -39,7 +40,12 @@ export const GET: APIRoute = async ({ props, url, site }) => {
     fontFile("--font-og-mono", url),
   ]).then(([display, mono]) => ({ display, mono }));
   const png = await renderOgImage(
-    { title: post.data.title, kind: post.data.kind, domain: site.host },
+    {
+      title: post.data.title,
+      kind: post.data.kind,
+      domain: site.host,
+      locale: toLocale(currentLocale),
+    },
     await fonts,
   );
   return new Response(new Uint8Array(png), {

@@ -1,6 +1,7 @@
 ---
 import { render, type CollectionEntry } from "astro:content";
 
+import { toLocale } from "~/i18n/locales";
 import PostLayout from "~/layouts/PostLayout.astro";
 import { getPublishedPosts } from "~/lib/getPublishedPosts";
 import { postAppendix } from "~/lib/citations";
@@ -26,7 +27,11 @@ const { minutesRead, hasCode } = remarkPluginFrontmatter;
 const tocHeadings = headings
   .filter((heading) => heading.depth === 2)
   .map(({ slug, text }) => ({ slug, text }));
-const appendix = postAppendix(post.data.citations, post.data.appendices);
+const appendix = postAppendix(
+  post.data.citations,
+  post.data.appendices,
+  toLocale(Astro.currentLocale),
+);
 ---
 
 <PostLayout

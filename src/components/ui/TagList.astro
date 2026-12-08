@@ -1,4 +1,5 @@
 ---
+import { toLocale, useTranslations } from "~/i18n";
 import { tagPath } from "~/lib/tags";
 
 interface Props {
@@ -12,7 +13,10 @@ const linkClass =
 ---
 
 {tags.length > 0 && (
-  <ul class={className} aria-label="Tags">
+  <ul
+    class={className}
+    aria-label={useTranslations(toLocale(Astro.currentLocale)).tags}
+  >
     {tags.map((tag) => (
       <li>
         <a class={linkClass} href={tagPath(tag)}>

@@ -8,19 +8,19 @@ import {
 
 describe("highlightTitle", () => {
   it("marca a palavra do título que contém o termo", () => {
-    expect(highlightTitle("Fixture de Markdown", "fixture")).toBe(
+    expect(highlightTitle("Fixture de Markdown", "fixture", "pt-BR")).toBe(
       "<mark>Fixture</mark> de Markdown",
     );
-    expect(highlightTitle("Fixture de Markdown", "Fixtures")).toBe(
+    expect(highlightTitle("Fixture de Markdown", "Fixtures", "pt-BR")).toBe(
       "<mark>Fixture</mark> de Markdown",
     );
   });
 
   it("não marca termo curto nem escapa o resto", () => {
-    expect(highlightTitle("Fixture sem títulos", "se")).toBe(
+    expect(highlightTitle("Fixture sem títulos", "se", "pt-BR")).toBe(
       "Fixture sem títulos",
     );
-    expect(highlightTitle("a < b", "fixture")).toBe("a &lt; b");
+    expect(highlightTitle("a < b", "fixture", "pt-BR")).toBe("a &lt; b");
   });
 });
 

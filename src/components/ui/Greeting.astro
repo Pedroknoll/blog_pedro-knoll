@@ -1,7 +1,10 @@
 ---
 import { getImage } from "astro:assets";
 import Aceno from "~/assets/brand/icones/aceno.svg";
+import { toLocale, useTranslations } from "~/i18n";
 import { site } from "~/site.config";
+
+const t = useTranslations(toLocale(Astro.currentLocale)).greeting;
 
 const linkClass =
   "inline-flex min-h-11 items-center font-mono text-sm whitespace-nowrap text-ink hover:text-accent focus-visible:text-accent";
@@ -17,17 +20,17 @@ const photo = await getImage({ src: site.author.avatar, width: 176 });
 <div class="mx-auto w-full max-w-[52rem] px-4 pt-10">
   <img
     src={photo.src}
-    alt="Foto de Pedro Knoll"
+    alt={t.photoAlt}
     width="88"
     height="88"
     class="mb-6 block size-18 rounded-full border border-line lg:size-22"
   />
   <h1 class="font-sans text-[clamp(2.4rem,4.4vw,3.5rem)] leading-[1.1] font-normal text-balance not-italic text-ink lg:text-[2.25rem]">
     <span class="block" data-greeting-line>
-      Olá, eu sou
+      {t.hello}
     </span>{" "}
     <span class="block" data-greeting-line>
-      o{" "}
+      {t.article}{" "}
       <span data-greeting-name class="font-display font-semibold not-italic">
         Pedro
       </span>
@@ -39,10 +42,9 @@ const photo = await getImage({ src: site.author.avatar, width: 176 });
     </span>
   </h1>
   <p class="mt-4 max-w-[46ch] font-sans text-[1.125rem] leading-[1.55] font-normal text-muted">
-    Aqui documento meus aprendizados e experimentos sobre Inteligência
-    Artificial.
+    {t.intro}
   </p>
-  <ul aria-label="Links do autor" class="mt-4 flex flex-wrap gap-x-3">
+  <ul aria-label={t.links} class="mt-4 flex flex-wrap gap-x-3">
     <li>
       <a class={linkClass} href={site.author.github}>
         GitHub

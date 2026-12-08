@@ -4,7 +4,8 @@ import type { CollectionEntry } from "astro:content";
 import Card from "~/components/ui/Card.astro";
 import ListSection from "~/components/ui/ListSection.astro";
 import VoteItems from "~/components/ui/VoteItems.astro";
-import { formatPubDate } from "~/lib/format-date";
+import { toLocale, useTranslations } from "~/i18n";
+import { isoDay } from "~/lib/format-date";
 import { listItemOf } from "~/lib/reading-minutes";
 
 // Lista inteira sob o rótulo `/ LISTAGEM` (T-131, SPEC RF-02), por data;
@@ -18,19 +19,17 @@ interface Props {
 
 const { posts, thumb = false } = Astro.props;
 const items = await Promise.all(posts.map(listItemOf));
+const t = useTranslations(toLocale(Astro.currentLocale));
 ---
 
 <ListSection order>
   <ul
     class="divide-y divide-line border-b border-line"
-    aria-label="Posts"
+    aria-label={t.list.posts}
     data-listing
   >
     {items.map((item) => (
-      <li
-        data-tags={item.tags.join(" ")}
-        data-date={formatPubDate(item.date).datetime}
-      >
+      <li data-tags={item.tags.join(" ")} data-date={isoDay(item.date)}>
         <Card item={item} headingLevel={3} layout="list" thumb={thumb} />
       </li>
     ))}

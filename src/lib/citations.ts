@@ -1,5 +1,8 @@
 import { z } from "astro/zod";
 
+import { useTranslations } from "../i18n";
+import type { Locale } from "../i18n/locales";
+
 export type CitationNode = {
   type: string;
   value?: string;
@@ -21,16 +24,6 @@ export const CITATION_TYPES = [
 ] as const;
 
 export type CitationType = (typeof CITATION_TYPES)[number];
-
-// `article` é "Textos" para não colidir com o tipo de post "Artigo".
-export const CITATION_TYPE_LABELS: Record<CitationType, string> = {
-  model: "Modelos",
-  dataset: "Datasets",
-  paper: "Papers",
-  article: "Textos",
-  course: "Cursos",
-  video: "Vídeos",
-};
 
 export type Citation = {
   key: string;
@@ -75,8 +68,8 @@ export type CitationGroup = {
 export type PostAppendixModel = {
   appendices: AppendixSection[];
   citations?: {
-    id: "citacoes";
-    text: "Citações";
+    id: string;
+    text: string;
     groups: CitationGroup[];
   };
 };
@@ -170,11 +163,18 @@ function numbersOf(citations: readonly { key: string; type?: unknown }[]) {
   return numbers;
 }
 
+// O que o percurso da árvore carrega: o número de cada chave, o arquivo (para
+// a mensagem de erro) e o nome acessível do marcador, no idioma do arquivo.
+type WalkContext = {
+  numbers: Map<string, number>;
+  filePath: string;
+  label: (n: number) => string;
+};
+
 function splitText(
   value: string,
   inLink: boolean,
-  numbers: Map<string, number>,
-  filePath: string,
+  context: WalkContext,
 ): CitationNode[] | undefined {
   const matches = [...value.matchAll(/\[@([^\]\s]+)\]/g)];
   if (matches.length === 0) return undefined;
@@ -186,11 +186,13 @@ function splitText(
     const start = match.index;
     if (key === undefined || start === undefined) continue;
     if (inLink) {
-      throw new Error(`Citação dentro de link: @${key} em ${filePath}`);
+      throw new Error(`Citação dentro de link: @${key} em ${context.filePath}`);
     }
-    const n = numbers.get(key);
+    const n = context.numbers.get(key);
     if (n === undefined) {
-      throw new Error(`Chave citada sem citação: @${key} em ${filePath}`);
+      throw new Error(
+        `Chave citada sem citação: @${key} em ${context.filePath}`,
+      );
     }
     if (start > cursor) {
       parts.push({ type: "text", value: value.slice(cursor, start) });
@@ -198,7 +200,7 @@ function splitText(
     parts.push({
       type: "link",
       url: `#cit-${key}`,
-      data: { hProperties: { "aria-label": `Citação ${n}` } },
+      data: { hProperties: { "aria-label": context.label(n) } },
       children: [{ type: "text", value: `[${n}]` }],
     });
     cursor = start + match[0].length;
@@ -209,24 +211,17 @@ function splitText(
   return parts;
 }
 
-function walk(
-  node: CitationNode,
-  inLink: boolean,
-  numbers: Map<string, number>,
-  filePath: string,
-) {
+function walk(node: CitationNode, inLink: boolean, context: WalkContext) {
   if (skipped.has(node.type) || !node.children) return;
   const inside =
     inLink || node.type === "link" || node.type === "linkReference";
   const next: CitationNode[] = [];
   for (const child of node.children) {
     if (child.type === "text" && child.value !== undefined) {
-      next.push(
-        ...(splitText(child.value, inside, numbers, filePath) ?? [child]),
-      );
+      next.push(...(splitText(child.value, inside, context) ?? [child]));
       continue;
     }
-    walk(child, inside, numbers, filePath);
+    walk(child, inside, context);
     next.push(child);
   }
   node.children = next;
@@ -236,22 +231,32 @@ export function applyCitations(
   tree: CitationNode,
   citations: readonly { key: string; type?: unknown }[] | undefined,
   filePath: string,
+  locale: Locale,
 ): CitationNode {
   if (!hasMarker(tree)) return tree;
-  walk(tree, false, numbersOf(citations ?? []), filePath);
+  walk(tree, false, {
+    numbers: numbersOf(citations ?? []),
+    filePath,
+    label: useTranslations(locale).appendix.citation,
+  });
   return tree;
 }
 
-export function formatAuthors(authors: readonly string[]): string {
+export function formatAuthors(
+  authors: readonly string[],
+  locale: Locale,
+): string {
   if (authors.length <= 1) return authors[0] ?? "";
   const head = authors.slice(0, -1).join(", ");
-  return `${head} e ${authors.at(-1)}`;
+  return `${head}${useTranslations(locale).appendix.and}${authors.at(-1)}`;
 }
 
 export function postAppendix(
-  citations?: readonly Citation[],
-  appendices?: readonly Appendix[],
+  citations: readonly Citation[] | undefined,
+  appendices: readonly Appendix[] | undefined,
+  locale: Locale,
 ): PostAppendixModel | undefined {
+  const text = useTranslations(locale).appendix;
   const list = citations ?? [];
   const notes = appendices ?? [];
   if (list.length === 0 && notes.length === 0) return undefined;
@@ -259,8 +264,8 @@ export function postAppendix(
   const sections = notes.map((note, index) => {
     const letter = String.fromCharCode(65 + index);
     return {
-      id: `apendice-${letter.toLowerCase()}`,
-      label: `Apêndice ${letter}`,
+      id: text.id(letter.toLowerCase()),
+      label: text.label(letter),
       title: note.title,
       paragraphs: [...note.paragraphs],
     };
@@ -274,7 +279,7 @@ export function postAppendix(
     if (group?.type !== citation.type) {
       group = {
         type: citation.type,
-        label: CITATION_TYPE_LABELS[citation.type],
+        label: text.types[citation.type],
         count: 0,
         start: index + 1,
         items: [],
@@ -285,7 +290,7 @@ export function postAppendix(
     group.items.push({
       id: `cit-${citation.key}`,
       n: index + 1,
-      authors: formatAuthors(citation.authors),
+      authors: formatAuthors(citation.authors, locale),
       year: citation.year,
       title: citation.title,
       url: citation.url,
@@ -295,6 +300,6 @@ export function postAppendix(
 
   return {
     appendices: sections,
-    citations: { id: "citacoes", text: "Citações", groups },
+    citations: { id: text.citationsId, text: text.citations, groups },
   };
 }

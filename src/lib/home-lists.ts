@@ -1,4 +1,6 @@
-import { KIND_NOUNS, type Kind } from "./kind";
+import { useTranslations } from "../i18n";
+import type { Locale } from "../i18n/locales";
+import type { Kind } from "./kind";
 import { allLinkName } from "./tag-filter";
 
 const LIMIT = 5;
@@ -30,15 +32,21 @@ function bandLink(name: string): BandLink {
 }
 
 // Links das faixas da home (SPEC RF-01): o nome acessível é o texto sem a seta.
-export function homeLinks(totals: { posts: number; prototypes: number }): {
+export function homeLinks(
+  totals: { posts: number; prototypes: number },
+  locale: Locale,
+): {
   posts: BandLink;
   prototypes: BandLink;
   ranking: BandLink;
 } {
+  const t = useTranslations(locale);
   return {
-    posts: bandLink(allLinkName(totals.posts, { one: "post", many: "posts" })),
-    prototypes: bandLink(allLinkName(totals.prototypes, KIND_NOUNS.prototype)),
-    ranking: bandLink("Ver ranking"),
+    posts: bandLink(allLinkName(totals.posts, t.postNoun, locale)),
+    prototypes: bandLink(
+      allLinkName(totals.prototypes, t.kinds.prototype.noun, locale),
+    ),
+    ranking: bandLink(t.home.ranking),
   };
 }
 

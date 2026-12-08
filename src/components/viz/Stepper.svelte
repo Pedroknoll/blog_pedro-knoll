@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
+  import { commonStrings } from "~/i18n/common";
+  import { DEFAULT_LOCALE } from "~/i18n/locales";
   import {
     assertHighlight,
     clampIndex,
@@ -22,6 +24,10 @@
   };
 
   let { name, title, summary, rows, cols, dimension, steps }: Props = $props();
+
+  // O idioma ainda é o padrão: como ele chega à figura de um post em inglês é
+  // da T-189 (a viz está congelada, sem prop nova).
+  const text = commonStrings(DEFAULT_LOCALE).stepper;
 
   let index = $state(0);
   let hydrated = $state(false);
@@ -68,7 +74,7 @@
     disabled={!hydrated || index === 0}
     onclick={() => {
       index = clampIndex(index - 1, steps.length);
-    }}>Anterior</button
+    }}>{text.previous}</button
   >
   <button
     type="button"
@@ -76,7 +82,7 @@
     disabled={!hydrated || index === steps.length - 1}
     onclick={() => {
       index = clampIndex(index + 1, steps.length);
-    }}>Próximo</button
+    }}>{text.next}</button
   >
   <p aria-live="polite" class="font-mono text-xs text-muted">{live}</p>
 </div>

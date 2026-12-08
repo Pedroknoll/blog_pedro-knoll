@@ -1,5 +1,6 @@
 ---
 import Clock from "~/assets/brand/icones/icone-relogio.svg";
+import { toLocale, useTranslations } from "~/i18n";
 
 // Tempo de leitura do item e do cabeçalho do post: o relógio, os minutos e, só para o
 // leitor de tela, "de leitura". `class` troca o padrão inteiro.
@@ -15,9 +16,10 @@ const {
   as: Tag = "span",
   class: className = "inline-flex items-center gap-1.5 whitespace-nowrap",
 } = Astro.props;
+const t = useTranslations(toLocale(Astro.currentLocale));
 ---
 
-<Tag data-reading="" title={`${minutesText} de leitura`} class={className}>
+<Tag data-reading="" title={t.reading(minutesText)} class={className}>
   <Clock
     aria-hidden="true"
     width={12}
@@ -25,5 +27,5 @@ const {
     class="inline-block shrink-0"
   />
   <span>{minutesText}</span>
-  <span class="sr-only">{" de leitura"}</span>
+  <span class="sr-only">{t.readingSuffix}</span>
 </Tag>

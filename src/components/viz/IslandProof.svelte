@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
+  import { commonStrings } from "~/i18n/common";
+  import { DEFAULT_LOCALE } from "~/i18n/locales";
   import { cellRects, gridSize } from "~/lib/viz/cells";
 
   type Props = {
@@ -24,6 +26,10 @@
     controls = false,
     start = 0,
   }: Props = $props();
+
+  // O idioma ainda é o padrão: como ele chega à figura de um post em inglês é
+  // da T-189 (a viz está congelada, sem prop nova).
+  const text = commonStrings(DEFAULT_LOCALE).stepper;
 
   let offset = $state(0);
   let hydrated = $state(false);
@@ -69,16 +75,16 @@
         type="button"
         class="min-h-8 rounded border border-ink px-3 font-mono text-xs text-ink disabled:opacity-60"
         disabled={!hydrated}
-        onclick={() => move(-1)}>Anterior</button
+        onclick={() => move(-1)}>{text.previous}</button
       >
       <button
         type="button"
         class="min-h-8 rounded border border-ink px-3 font-mono text-xs text-ink disabled:opacity-60"
         disabled={!hydrated}
-        onclick={() => move(1)}>Próximo</button
+        onclick={() => move(1)}>{text.next}</button
       >
       <p aria-live="polite" class="font-mono text-xs text-muted">
-        Célula {active + 1} de {total}
+        {text.cell(active + 1, total)}
       </p>
     </div>
   {/if}

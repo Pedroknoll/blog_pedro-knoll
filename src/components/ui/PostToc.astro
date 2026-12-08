@@ -3,6 +3,7 @@
 // lateral, e só com 2 h2 ou mais (quem decide é o PostRail). Sem JavaScript,
 // os links funcionam, sem progresso e sem seção ativa.
 import Clock from "~/assets/brand/icones/icone-relogio.svg";
+import { toLocale, useTranslations } from "~/i18n";
 import { formatMinutes } from "~/lib/format-minutes";
 
 export interface TocHeading {
@@ -16,18 +17,22 @@ interface Props {
 }
 
 const { headings, minutesRead } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale);
 const minutesText =
-  typeof minutesRead === "number" ? formatMinutes(minutesRead) : undefined;
+  typeof minutesRead === "number"
+    ? formatMinutes(minutesRead, locale)
+    : undefined;
 ---
 
-<nav aria-label="Neste artigo" data-post-toc class="font-sans text-ink">
+<nav aria-label={t.post.toc} data-post-toc class="font-sans text-ink">
   <div class="flex items-baseline justify-between gap-x-4 pb-2">
     <span
       data-toc-label
       aria-hidden="true"
       class="font-mono text-xs tracking-widest text-ink uppercase"
     >
-      / NESTE ARTIGO
+      {t.post.tocLabel}
     </span>
     <span
       data-toc-percent
@@ -87,7 +92,7 @@ const minutesText =
         height={12}
         class="inline-block shrink-0"
       />
-      <span data-toc-minutes>{`${minutesText} de leitura`}</span>
+      <span data-toc-minutes>{t.reading(minutesText)}</span>
     </p>
   )}
 </nav>

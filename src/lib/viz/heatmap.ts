@@ -1,3 +1,5 @@
+import { commonStrings } from "../../i18n/common";
+import { DEFAULT_LOCALE, type Locale } from "../../i18n/locales";
 import { cellRects, gridSize } from "./cells";
 import { dimension as dimensionOf, type Dimension } from "./geometry";
 
@@ -79,8 +81,12 @@ export function heatOpacity(step: number): number {
   return opacity;
 }
 
-export function formatWeight(value: number): string {
-  return value.toFixed(3).replace(".", ",");
+// O `locale` tem padrão porque o MDX do post chama estas funções direto.
+export function formatWeight(
+  value: number,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  return value.toFixed(3).replace(".", commonStrings(locale).heatmap.decimal);
 }
 
 export function rowPeak(
@@ -106,22 +112,28 @@ export function queryText(
   tokens: readonly string[],
   weights: readonly (readonly number[])[],
   row: number,
+  locale: Locale = DEFAULT_LOCALE,
 ): string {
   const token = tokens[row] ?? "";
   const peak = rowPeak(tokens, weights[row] ?? []);
-  return `Consulta: ${token} · maior peso: ${peak.token} (${formatWeight(peak.value)})`;
+  return commonStrings(locale).heatmap.queryText(
+    token,
+    peak.token,
+    formatWeight(peak.value, locale),
+  );
 }
 
 export function heatmapTable(
   tokens: readonly string[],
   weights: readonly (readonly number[])[],
+  locale: Locale = DEFAULT_LOCALE,
 ): WeightTable {
   assertHeatmap(tokens, weights);
   return {
-    columns: ["Consulta", ...tokens],
+    columns: [commonStrings(locale).heatmap.query, ...tokens],
     rows: tokens.map((token, index) => [
       token,
-      ...(weights[index] ?? []).map((value) => formatWeight(value)),
+      ...(weights[index] ?? []).map((value) => formatWeight(value, locale)),
     ]),
   };
 }

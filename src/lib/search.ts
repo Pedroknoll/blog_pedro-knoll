@@ -7,11 +7,8 @@ type ShortcutTarget = {
   isContentEditable?: boolean;
 };
 
-function fold(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("pt-BR");
+function fold(value: string, lang: string): string {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(lang);
 }
 
 function escapeHtml(value: string): string {
@@ -22,17 +19,22 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
-export function highlightTitle(title: string, term: string): string {
+// `lang` é o do `<html>` (`pt-BR`, `en`), que dá a regra da caixa baixa.
+export function highlightTitle(
+  title: string,
+  term: string,
+  lang: string,
+): string {
   const queries = term
     .trim()
     .split(/\s+/)
-    .map(fold)
+    .map((word) => fold(word, lang))
     .filter((word) => [...word].length >= 3);
   return title
     .split(wordPattern)
     .map((part) => {
       const safe = escapeHtml(part);
-      const folded = fold(part);
+      const folded = fold(part, lang);
       if ([...folded].length < 3) return safe;
       const hit = queries.some(
         (query) => folded.startsWith(query) || query.startsWith(folded),

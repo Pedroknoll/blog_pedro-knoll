@@ -3,13 +3,10 @@
 // texto entra nela, por um IntersectionObserver, sem ouvir o scroll; o CSS
 // faz o resto (só opacity e transform). O botão Copiar link só existe com
 // JavaScript e clipboard.
+import { commonStrings } from "~/i18n/common";
+import { documentLocale } from "~/i18n/locales";
 import { appendStatus, bindCopy, clipboardWriter } from "~/lib/copy-button";
 import { isPastHeader } from "~/lib/share";
-
-const COPY_TEXT = "Copiar link";
-// Na tela, só Copiado: Link copiado quebrava a linha dos links na lateral.
-// O nome acessível e o aviso dizem o que foi copiado.
-const COPIED = { text: "Copiado", label: "Link copiado" };
 
 function addCopyButton(
   block: HTMLElement,
@@ -28,8 +25,7 @@ function addCopyButton(
     writeText,
     read: () => url,
     status,
-    idle: { text: COPY_TEXT, label: COPY_TEXT },
-    done: COPIED,
+    ...commonStrings(documentLocale()).copyLink,
   });
   list.append(button);
 }

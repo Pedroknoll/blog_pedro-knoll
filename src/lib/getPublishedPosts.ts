@@ -1,7 +1,8 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 
+import type { Locale } from "../i18n/locales";
 import { selectPublished, shouldShowDrafts } from "./published";
-import { localizePost, pairTranslations, type Locale } from "./translations";
+import { localizePost, pairTranslations } from "./translations";
 
 export type LocalizedPost = Omit<CollectionEntry<"translations">, "data"> & {
   data: CollectionEntry<"posts">["data"];

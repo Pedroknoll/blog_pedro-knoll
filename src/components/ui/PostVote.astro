@@ -1,5 +1,6 @@
 ---
 import Vote from "~/assets/brand/icones/icone-voto.svg";
+import { toLocale, useTranslations } from "~/i18n";
 
 interface Props {
   slug: string;
@@ -7,12 +8,13 @@ interface Props {
 }
 
 const { slug, class: className } = Astro.props;
+const t = useTranslations(toLocale(Astro.currentLocale));
 ---
 
 <div class:list={["min-w-0", className]} data-post-vote={slug}>
   <div data-vote-line class="flex h-9 items-center">
     <p data-vote-notice class="text-sm text-ink">
-      O voto precisa de JavaScript.
+      {t.post.voteNeedsJs}
     </p>
     <button
       type="button"
@@ -27,7 +29,7 @@ const { slug, class: className } = Astro.props;
         class="inline-block h-2 w-2.5 shrink-0"
       />
       <span data-vote-label class="font-semibold">
-        Votar
+        {t.vote.idle}
       </span>
       <span
         data-vote-count
@@ -36,15 +38,20 @@ const { slug, class: className } = Astro.props;
         <span data-vote-value>–</span>
         <span data-vote-unit class="sr-only">
           {" "}
-          votos
+          {t.voteWord(0)}
         </span>
       </span>
     </button>
   </div>
   <script>
+    import { commonStrings } from "~/i18n/common";
+    import { documentLocale } from "~/i18n/locales";
     import { loadVotes, sendVote } from "~/lib/votes-client";
     import { POST_VOTE, VOTE_VALUE } from "~/lib/votes-dom";
     import { voteWord } from "~/lib/votes-format";
+
+    const locale = documentLocale();
+    const text = commonStrings(locale);
 
     type Block = {
       notice: HTMLElement;
@@ -76,7 +83,7 @@ const { slug, class: className } = Astro.props;
       const node = count.querySelector(VOTE_VALUE);
       if (node) node.textContent = String(value);
       const unit = count.querySelector("[data-vote-unit]");
-      if (unit) unit.textContent = ` ${voteWord(value)}`;
+      if (unit) unit.textContent = ` ${voteWord(value, locale)}`;
     }
 
     function showReady(block: Block) {
@@ -91,13 +98,13 @@ const { slug, class: className } = Astro.props;
 
     function showVoted(block: Block) {
       const label = labelOf(block);
-      if (label) label.textContent = "Votado";
+      if (label) label.textContent = text.vote.done;
       block.button.disabled = true;
     }
 
     function showVote(block: Block) {
       const label = labelOf(block);
-      if (label) label.textContent = "Votar";
+      if (label) label.textContent = text.vote.idle;
       block.button.disabled = false;
     }
 

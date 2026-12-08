@@ -1,34 +1,32 @@
 ---
 import Symbol404 from "~/assets/brand/pklog-simbolo-404.svg";
+import { toLocale, useTranslations } from "~/i18n";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import { pageTitle } from "~/lib/seo";
 import { site } from "~/site.config";
 
-const description = "Esta página foi arrancada do caderno.";
+const t = useTranslations(toLocale(Astro.currentLocale)).pages.notFound;
 ---
 
 <BaseLayout
-  title={pageTitle({ page: "Página não encontrada" }, site)}
-  description={description}
-  ogTitle="Página não encontrada"
+  title={pageTitle({ page: t.title }, site)}
+  description={t.heading}
+  ogTitle={t.title}
   ogType="website"
 >
   <meta slot="head" name="robots" content="noindex" />
   <div class="mx-auto w-full max-w-[52rem] px-4 py-10 md:grid md:grid-cols-[minmax(0,1fr)_17.5rem] md:items-center md:gap-12">
     <div>
       <h1 class="font-display text-4xl font-semibold leading-tight text-balance text-ink sm:text-[2.75rem]">
-        Esta página foi arrancada do caderno.
+        {t.heading}
       </h1>
-      <p class="mt-4 text-[1.0625rem] leading-[1.65] text-muted">
-        O endereço pode ter mudado, ou esta página ainda não foi escrita. O
-        resto do caderno continua aqui.
-      </p>
+      <p class="mt-4 text-[1.0625rem] leading-[1.65] text-muted">{t.text}</p>
       <p class="mt-8">
         <a
           class="inline-flex min-h-11 items-center bg-ink px-5 font-mono text-sm text-surface hover:underline focus-visible:underline underline-offset-3"
           href="/"
         >
-          Voltar ao início
+          {t.back}
         </a>
       </p>
     </div>

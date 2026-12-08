@@ -1,4 +1,6 @@
 ---
+import { toLocale, useTranslations } from "~/i18n";
+
 import Grid from "./Grid.svelte";
 
 type Data = {
@@ -27,6 +29,7 @@ type Props =
 
 const props = Astro.props;
 const staticProps = props.island === true ? null : props;
+const t = useTranslations(toLocale(Astro.currentLocale)).figure;
 ---
 
 <div class="not-prose my-8">
@@ -50,14 +53,14 @@ const staticProps = props.island === true ? null : props;
     )}
     <figcaption class="mt-3 text-base text-muted">
       <span class="font-mono text-xs uppercase tracking-widest text-ink">
-        Figura {props.number}
+        {t.label} {props.number}
       </span>{" "}
       {props.caption}
     </figcaption>
   </figure>
   <details class="mt-2">
     <summary class="cursor-pointer py-1.5 font-mono text-xs uppercase tracking-widest text-muted">
-      Ver dados
+      {t.data}
     </summary>
     <div class="overflow-x-auto">
       <table class="mt-2 border-collapse text-sm">

@@ -1,12 +1,15 @@
 ---
 import SearchIcon from "~/assets/brand/icones/icone-busca.svg";
+import { toLocale, useTranslations } from "~/i18n";
+
+const t = useTranslations(toLocale(Astro.currentLocale));
 ---
 
 <button
   type="button"
   class="invisible inline-flex h-11 shrink-0 cursor-pointer items-center gap-1 border-0 bg-transparent px-2 text-muted hover:text-accent focus-visible:text-accent"
   aria-keyshortcuts="Meta+K Control+K"
-  aria-label="Buscar ⌘K"
+  aria-label={t.search("⌘K")}
   data-search-button
 >
   <SearchIcon
@@ -26,7 +29,7 @@ import SearchIcon from "~/assets/brand/icones/icone-busca.svg";
 <template data-search-template>
   <pagefind-modal>
     <pagefind-modal-header>
-      <pagefind-input placeholder="Buscar"></pagefind-input>
+      <pagefind-input placeholder={t.searchPlaceholder}></pagefind-input>
     </pagefind-modal-header>
     <pagefind-modal-body>
       <pagefind-summary></pagefind-summary>
@@ -59,11 +62,15 @@ import SearchIcon from "~/assets/brand/icones/icone-busca.svg";
     template instanceof HTMLTemplateElement
   ) {
     const searchButton = button;
+    const lang = document.documentElement.lang;
     const searchTemplate = template;
     const shortcut = searchButton.querySelector("[data-search-shortcut]");
     const shortcutText = shortcutLabel(navigator.platform);
     if (shortcut) shortcut.textContent = shortcutText;
-    searchButton.setAttribute("aria-label", `Buscar ${shortcutText}`);
+    // O nome acessível sai do build, no idioma da página, com `⌘K`; aqui só o
+    // atalho troca. Sem importar o dicionário, o script segue inline no HTML.
+    const label = searchButton.getAttribute("aria-label") ?? "";
+    searchButton.setAttribute("aria-label", label.replace("⌘K", shortcutText));
 
     type SearchModal = HTMLElement & {
       open: () => void;
@@ -117,7 +124,7 @@ import SearchIcon from "~/assets/brand/icones/icone-busca.svg";
             const original =
               link.dataset.searchOriginal ?? link.textContent ?? "";
             link.dataset.searchOriginal = original;
-            const html = highlightTitle(original, term);
+            const html = highlightTitle(original, term, lang);
             if (link.innerHTML !== html) link.innerHTML = html;
           }
         } finally {

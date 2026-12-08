@@ -1,3 +1,5 @@
+import { commonStrings } from "../i18n/common";
+import type { Locale } from "../i18n/locales";
 import { formatPubDate } from "./format-date";
 import { formatMinutes } from "./format-minutes";
 import { isNew } from "./novo";
@@ -56,9 +58,14 @@ export function rankItemText(
   count: number,
   index: number,
   now: Date,
+  locale: Locale,
 ): RankItemText {
-  const formatted = formatPubDate(new Date(`${post.date}T00:00:00.000Z`));
-  const minutes = formatMinutes(post.minutes);
+  const text = commonStrings(locale);
+  const formatted = formatPubDate(
+    new Date(`${post.date}T00:00:00.000Z`),
+    locale,
+  );
+  const minutes = formatMinutes(post.minutes, locale);
   return {
     slug: post.slug,
     position: String(index + 1).padStart(2, "0"),
@@ -68,9 +75,9 @@ export function rankItemText(
     tags: post.tags.join(" "),
     datetime: formatted.datetime,
     date: formatted.text,
-    novo: isNew(post.date, now) ? "NOVO" : "",
+    novo: isNew(post.date, now) ? text.novo : "",
     minutes,
-    readingTitle: `${minutes} de leitura`,
-    votes: voteDisplay(count),
+    readingTitle: text.reading(minutes),
+    votes: voteDisplay(count, locale),
   };
 }

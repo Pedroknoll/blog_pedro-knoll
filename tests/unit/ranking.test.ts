@@ -87,7 +87,13 @@ describe("rankItemText", () => {
   const item = { ...post("novo", "2026-06-01", "Novo"), minutes: 11 };
 
   it("dá a posição com dois dígitos, o link, a data e as tags", () => {
-    const text = rankItemText(item, 5, 0, new Date("2026-12-01T12:00:00Z"));
+    const text = rankItemText(
+      item,
+      5,
+      0,
+      new Date("2026-12-01T12:00:00Z"),
+      "pt-br",
+    );
     expect(text).toMatchObject({
       slug: "novo",
       position: "01",
@@ -98,22 +104,22 @@ describe("rankItemText", () => {
       datetime: "2026-06-01",
       date: "01.jun.2026",
     });
-    expect(rankItemText(item, 5, 11, new Date()).position).toBe("12");
+    expect(rankItemText(item, 5, 11, new Date(), "pt-br").position).toBe("12");
   });
 
   it("dá os votos no plural certo e esconde com menos de 1", () => {
     const now = new Date();
-    expect(rankItemText(item, 1, 0, now).votes).toEqual({
+    expect(rankItemText(item, 1, 0, now, "pt-br").votes).toEqual({
       value: "1",
       word: "voto",
       hidden: false,
     });
-    expect(rankItemText(item, 4, 0, now).votes).toEqual({
+    expect(rankItemText(item, 4, 0, now, "pt-br").votes).toEqual({
       value: "4",
       word: "votos",
       hidden: false,
     });
-    expect(rankItemText(item, 0, 0, now).votes).toEqual({
+    expect(rankItemText(item, 0, 0, now, "pt-br").votes).toEqual({
       value: "0",
       word: "votos",
       hidden: true,

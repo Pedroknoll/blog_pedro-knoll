@@ -6,8 +6,16 @@ export interface ShareLink {
   href: string;
 }
 
-/** X, LinkedIn e e-mail, nessa ordem. O LinkedIn só lê a URL (o título vem do Open Graph). */
-export function shareLinks(title: string, url: string): ShareLink[] {
+/**
+ * X, LinkedIn e e-mail, nessa ordem. O LinkedIn só lê a URL (o título vem do
+ * Open Graph). O nome do e-mail vem do dicionário: este módulo vai para o
+ * script do cliente.
+ */
+export function shareLinks(
+  title: string,
+  url: string,
+  emailLabel: string,
+): ShareLink[] {
   const text = encodeURIComponent(title);
   const link = encodeURIComponent(url);
   return [
@@ -19,7 +27,10 @@ export function shareLinks(title: string, url: string): ShareLink[] {
       label: "LinkedIn",
       href: `https://www.linkedin.com/sharing/share-offsite/?url=${link}`,
     },
-    { label: "E-mail", href: `mailto:?subject=${text}&body=${link}` },
+    {
+      label: emailLabel,
+      href: `mailto:?subject=${text}&body=${link}`,
+    },
   ];
 }
 

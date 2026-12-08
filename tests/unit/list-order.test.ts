@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { ORDERS, orderFromSearch, sortRows } from "../../src/lib/list-order";
+import { useTranslations } from "../../src/i18n";
+import {
+  listOrders,
+  orderFromSearch,
+  sortRows,
+} from "../../src/lib/list-order";
 
 const rows = [
   { index: 0, slug: "d", date: "2026-11-20" },
@@ -13,9 +18,14 @@ function slugs(list: readonly { slug: string }[]) {
   return list.map((row) => row.slug);
 }
 
-describe("ORDERS", () => {
+describe("listOrders", () => {
   it("tem o padrão sem valor e as duas ordens da URL", () => {
-    expect(ORDERS.map((order) => [order.value, order.label])).toEqual([
+    expect(
+      listOrders(useTranslations("pt-br").list.orders).map((order) => [
+        order.value,
+        order.label,
+      ]),
+    ).toEqual([
       ["", "Mais recentes"],
       ["antigos", "Mais antigos"],
       ["votados", "Mais votados"],
