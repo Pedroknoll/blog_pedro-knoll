@@ -89,6 +89,34 @@ test.describe("comentários [RF-19]", () => {
   });
 });
 
+// Em inglês (T-192): o widget de giscus.app/en/widget, com o mesmo termo do
+// pt-BR, para os dois idiomas caírem na mesma discussão.
+test.describe("comentários em inglês [RF-19]", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/votes", (route) => route.abort());
+    await page.setViewportSize({ width: 1280, height: 800 });
+  });
+
+  test("o iframe vem de giscus.app/en/widget, com o slug do post como termo", async ({
+    page,
+  }) => {
+    await stubGiscus(page);
+    await page.goto(fixtureMdx.enHref);
+    const section = comments(page);
+    await expect(
+      section.getByRole("heading", { level: 2, name: "/ COMMENTS" }),
+    ).toBeAttached();
+    await section.scrollIntoViewIfNeeded();
+
+    await expect(frame(page)).toHaveCount(1);
+    await expect(frame(page)).toHaveAttribute("title", "Comments");
+    const src = new URL((await frame(page).getAttribute("src")) ?? "");
+    expect(src.origin).toBe("https://giscus.app");
+    expect(src.pathname).toBe("/en/widget");
+    expect(src.searchParams.get("term")).toBe(fixtureMdx.slug);
+  });
+});
+
 test.describe("comentários sem JavaScript [RF-19]", () => {
   test.use({ javaScriptEnabled: false });
 

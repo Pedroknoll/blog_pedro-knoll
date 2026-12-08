@@ -36,14 +36,16 @@ describe("caminhos por idioma", () => {
     expect(pagePath("topVoted", "en")).toBe("/en/most-voted/");
     expect(pagePath("startHere", "pt-br")).toBe("/comece-aqui/");
     expect(pagePath("startHere", "en")).toBe("/en/start-here/");
+    expect(pagePath("confirmed", "pt-br")).toBe("/inscricao-confirmada/");
+    expect(pagePath("confirmed", "en")).toBe("/en/subscription-confirmed/");
   });
 
   it("segmentos únicos em cada idioma, sem colidir com en", () => {
     for (const locale of ["pt-br", "en"] as const) {
       const kinds = KINDS.map((kind) => kindPath(kind, locale));
-      const pages = (["blog", "topVoted", "startHere"] as const).map((key) =>
-        pagePath(key, locale),
-      );
+      const pages = (
+        ["blog", "topVoted", "startHere", "confirmed"] as const
+      ).map((key) => pagePath(key, locale));
       const all = [...kinds, ...pages];
       expect(new Set(all).size).toBe(all.length);
     }
@@ -77,6 +79,7 @@ describe("feed e pares do sitemap [RF-10]", () => {
       ["/prototipos/", "/en/prototypes/"],
       ["/mais-votados/", "/en/most-voted/"],
       ["/comece-aqui/", "/en/start-here/"],
+      ["/inscricao-confirmada/", "/en/subscription-confirmed/"],
     ]);
   });
 });
