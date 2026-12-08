@@ -1,8 +1,10 @@
+// O id do original (`pasta/index.md(x)`) e o da tradução
+// (`pasta/index.en.md(x)`) são o nome da pasta: o par se monta pelo id.
 export function postIdFromEntry(entry: string): string {
   const segments = entry.split("/");
   if (segments.length !== 2) {
     throw new Error(
-      `Entrada de post inválida: "${entry}" precisa ter exatamente dois segmentos (pasta/index.md ou pasta/index.mdx).`,
+      `Entrada de post inválida: "${entry}" precisa ter exatamente dois segmentos (pasta/index.md, pasta/index.mdx ou, na tradução, pasta/index.en.md e pasta/index.en.mdx).`,
     );
   }
 

@@ -5,6 +5,7 @@ import {
   selectPublished,
   shouldShowDrafts,
   shouldShowFixtures,
+  translationsGlobPattern,
 } from "../../src/lib/published";
 
 type Entry = { id: string; data: { draft: boolean; pubDate: Date } };
@@ -37,6 +38,19 @@ describe("postsGlobPattern", () => {
   it("sem a flag, nega fixture-*", () => {
     expect(postsGlobPattern(false)).toEqual([
       "**/index.{md,mdx}",
+      "!fixture-*/**",
+    ]);
+  });
+});
+
+describe("translationsGlobPattern", () => {
+  it("com a flag, inclui todas as pastas", () => {
+    expect(translationsGlobPattern(true)).toBe("**/index.en.{md,mdx}");
+  });
+
+  it("sem a flag, nega fixture-*", () => {
+    expect(translationsGlobPattern(false)).toEqual([
+      "**/index.en.{md,mdx}",
       "!fixture-*/**",
     ]);
   });

@@ -44,6 +44,9 @@ jobs:
       - name: Marimo check
         run: uv run marimo check --strict src/content/posts/*/notebooks/*.py
 
+      - name: Translations check
+        run: pnpm check:translations
+
   test:
     name: test
     runs-on: ubuntu-latest
