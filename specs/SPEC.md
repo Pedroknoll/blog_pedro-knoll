@@ -820,7 +820,7 @@ Funcionalidade: Votos nos dois idiomas [RF-25]
 | Voto e compartilhar (RF-23) | `fixture-mdx` e `fixture-sem-titulos` (post curto) | `tests/e2e/post-actions.spec.ts` |
 | Post nos dois idiomas | `fixture-mdx` e o `index.en.mdx` dela | `tests/e2e/languages.spec.ts` (`lang`, `hreflang` e seletor); o head de cada página nos dois idiomas, em `tests/e2e/seo.spec.ts` |
 | Tradução obrigatória e desatualizada | — | Vitest: a obrigatória na T-195, a desatualizada na T-186 |
-| Busca por idioma | `fixture-mdx` e o `index.en.mdx` dela | API, sob a CSP efetiva, escrito na T-191 |
+| Busca por idioma | `fixture-mdx` e o `index.en.mdx` dela | `tests/api/search-csp.spec.ts`, sob a CSP efetiva, com o mesmo termo buscado em `/` e em `/en/` |
 | Votos nos dois idiomas | `fixture-mdx` | API, escrito na T-192 |
 
 ### Fixtures

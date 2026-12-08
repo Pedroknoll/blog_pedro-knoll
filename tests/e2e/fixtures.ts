@@ -1,9 +1,14 @@
-// O slug é o nome da pasta da fixture; o href sai dele.
+// O slug é o nome da pasta da fixture; o href de cada idioma sai dele.
 function fixture<Slug extends string, Rest extends object>(
   slug: Slug,
   rest: Rest,
 ) {
-  return { slug, href: `/blog/${slug}/` as const, ...rest };
+  return {
+    slug,
+    href: `/blog/${slug}/` as const,
+    enHref: `/en/blog/${slug}/` as const,
+    ...rest,
+  };
 }
 
 export const fixtureMd = fixture("fixture-md", {
@@ -31,6 +36,8 @@ export const fixtureMdx = fixture("fixture-mdx", {
   keys: ["gpt2", "distill-multimodal", "astro-unified"],
   groups: ["Modelos · 1", "Papers · 1", "Textos · 1"],
   appendixHeading: "Apêndice A · Como as citações funcionam",
+  // No corpo dos dois idiomas: "modelo do Distill" e "Distill model" (RF-15).
+  bothLanguagesTerm: "Distill",
   notebook:
     "https://molab.marimo.io/github/Pedroknoll/blog_pedro-knoll/blob/main/src/content/posts/fixture-mdx/notebooks/prova.py",
 } as const);
