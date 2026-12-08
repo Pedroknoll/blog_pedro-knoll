@@ -1,10 +1,11 @@
-// A amostra de posts que o job `lighthouse` mede no modo `full` (T-137): um
+// A amostra de posts que o job `lighthouse` mede no modo `sample` (T-137): um
 // post por traço, o que tem mais dele (o pior caso). Todos os posts passam
 // pelo Lighthouse no workflow semanal `lighthouse-all.yml`.
 //
-// Tamanho: a home e no máximo 4 posts. No CI, uma execução custa ~11 s, e
-// uma URL (5 execuções) ~55 s (T-137, run 48125392968 da main): 5 URLs
-// ≈ 4,5 min. O `/en/` (T-189) dobra a conta e não pode passar de ~10 min.
+// Tamanho: a home e no máximo 4 posts. No CI, uma URL (5 execuções) custa
+// de 52 a 59 s, ~55 s (T-137, runs 48137569567 e 48137569746 do PR #187):
+// 5 URLs ≈ 4,5 min. O `/en/` (T-189) dobra a conta e não pode passar de
+// ~10 min no job.
 
 export type Traits = {
   math: number;

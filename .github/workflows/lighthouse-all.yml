@@ -1,7 +1,7 @@
 name: lighthouse-all
 
 # O Lighthouse de todos os posts publicados (RNF-01, RNF-14). O PR no modo
-# full mede só a amostra por traço (T-137); este passe, fora do PR e do
+# sample mede só a amostra por traço (T-137); este passe, fora do PR e do
 # deploy, mede cada post. Num PR, só roda quando muda o que ele mede.
 on:
   schedule:

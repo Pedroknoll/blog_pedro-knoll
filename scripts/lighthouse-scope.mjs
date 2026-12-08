@@ -1,5 +1,5 @@
 // Decide o que o job `lighthouse` mede (T-86): lê o diff entre BASE_SHA e
-// HEAD e grava `mode` e `posts` no $GITHUB_OUTPUT. Qualquer erro mede tudo.
+// HEAD e grava `mode` e `posts` no $GITHUB_OUTPUT. Qualquer erro dá sample.
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
@@ -15,14 +15,14 @@ function changedFiles(base) {
   return output.split("\n").filter(Boolean);
 }
 
-let scope = { mode: "full", posts: [] };
+let scope = { mode: "sample", posts: [] };
 try {
   const files = changedFiles(process.env.BASE_SHA);
   console.log(`Arquivos no diff (${files.length}):`);
   for (const file of files) console.log(`  ${file}`);
   scope = lighthouseScope(files);
 } catch (error) {
-  console.log(`Mede tudo: ${error instanceof Error ? error.message : error}`);
+  console.log(`Modo sample: ${error instanceof Error ? error.message : error}`);
 }
 
 const posts = scope.posts.join(" ");

@@ -62,7 +62,7 @@ function sampledSlugs(distDir, slugs) {
   for (const { slug, reasons } of sample) {
     console.log(`  ${slug}: ${reasons.join(", ")}`);
   }
-  return sample.map(({ slug }) => slug);
+  return sample.map(({ slug }) => slug).sort();
 }
 
 function configFor(staticDistDir, urls, outputDir) {
@@ -102,13 +102,13 @@ if (scope === undefined) {
   }
 
   // T-86: no modo posts, só a home e os posts tocados que estão no dist/.
-  // T-137: no full (sem a variável ou vazia), a home e a amostra por traço;
-  // no all, que só o workflow semanal usa, a home e todos os posts.
-  const mode = process.env.LIGHTHOUSE_MODE || "full";
+  // T-137: no sample (sem a variável ou vazia), a home e a amostra por
+  // traço; no all, que só o workflow semanal usa, a home e todos os posts.
+  const mode = process.env.LIGHTHOUSE_MODE || "sample";
   let measured;
   if (mode === "all") {
     measured = slugs;
-  } else if (mode === "full") {
+  } else if (mode === "sample") {
     measured = sampledSlugs(distDir, slugs);
   } else if (mode === "posts") {
     const touched = new Set(
@@ -117,7 +117,7 @@ if (scope === undefined) {
     measured = slugs.filter((slug) => touched.has(slug));
   } else {
     throw new Error(
-      `LIGHTHOUSE_MODE=${mode} não é um modo do Lighthouse. Os modos são full, posts e all.`,
+      `LIGHTHOUSE_MODE=${mode} não é um modo do Lighthouse. Os modos são sample, posts e all.`,
     );
   }
 
