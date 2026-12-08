@@ -47,14 +47,35 @@ test.beforeEach(async ({ page }) => {
   await blockGiscus(page);
 });
 
+// O `hreflang` de cada idioma, com o x-default no pt-BR (RF-12, T-190): só o
+// caminho, porque a origem é a do SITE_URL do build.
+async function hreflangPaths(page: Page): Promise<[string, string][]> {
+  return page
+    .locator('link[rel="alternate"][hreflang]')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => [
+        node.getAttribute("hreflang") ?? "",
+        new URL(node.getAttribute("href") ?? "").pathname,
+      ]),
+    );
+}
+
 test.describe("Dois idiomas [P5, RF-12, RNF-09]", () => {
-  test("post nos dois idiomas: lang e seletor", async ({ page }) => {
+  test("post nos dois idiomas: lang, hreflang e seletor", async ({ page }) => {
+    const hreflang = [
+      ["pt-BR", fixtureMdx.href],
+      ["en", en(fixtureMdx.href)],
+      ["x-default", fixtureMdx.href],
+    ];
+
     await open(page, fixtureMdx.href);
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+    expect(await hreflangPaths(page)).toEqual(hreflang);
     await expectSwitch(page, "en", en(fixtureMdx.href));
 
     await open(page, en(fixtureMdx.href));
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    expect(await hreflangPaths(page)).toEqual(hreflang);
     await expectSwitch(page, "pt-BR", fixtureMdx.href);
   });
 
@@ -63,11 +84,28 @@ test.describe("Dois idiomas [P5, RF-12, RNF-09]", () => {
     // existe nela.
     await open(page, fixtureFormulas.href);
     await expectSwitch(page, "en", "/en/");
+    expect(await hreflangPaths(page)).toEqual([]);
     const response = await page.goto(en(fixtureFormulas.href));
     expect(response?.status()).toBe(404);
 
     await open(page, `/tags/${fixtureTagMath}/`);
     await expectSwitch(page, "en", "/en/");
+    expect(await hreflangPaths(page)).toEqual([]);
+  });
+
+  test("a 404 e a inscrição confirmada não têm hreflang", async ({ page }) => {
+    for (const path of [
+      "/404.html",
+      "/en/404.html",
+      "/inscricao-confirmada/",
+    ]) {
+      await page.goto(path);
+      expect(await hreflangPaths(page), path).toEqual([]);
+      await expect(
+        page.locator('meta[property="og:locale:alternate"]'),
+        path,
+      ).toHaveCount(0);
+    }
   });
 
   test("as páginas fixas e as listas têm par", async ({ page }) => {

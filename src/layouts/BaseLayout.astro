@@ -6,7 +6,8 @@ import Seo from "~/components/ui/Seo.astro";
 import Footer from "~/components/ui/Footer.astro";
 import Header from "~/components/ui/Header.astro";
 import { LOCALE_META, toLocale, useTranslations } from "~/i18n";
-import { absoluteUrl } from "~/lib/seo";
+import { rssPath } from "~/lib/routes";
+import { absoluteUrl, languageAlternates } from "~/lib/seo";
 import { site } from "~/site.config";
 
 interface Props {
@@ -45,7 +46,15 @@ const {
 } = Astro.props;
 const locale = toLocale(Astro.currentLocale);
 const t = useTranslations(locale);
-const rssHref = absoluteUrl("/rss.xml", Astro.site);
+const rssHref = absoluteUrl(rssPath(locale), Astro.site);
+const alternates = languageAlternates({
+  path: Astro.url.pathname,
+  alternate,
+  locale,
+}).map(({ hreflang, path }) => ({
+  hreflang,
+  href: absoluteUrl(path, Astro.site),
+}));
 // O script inline do <head> aplica o tema antes da primeira pintura (RF-17,
 // T-24). Repete o resolveTheme de src/lib/theme.ts, porque não importa nada.
 ---
@@ -91,6 +100,7 @@ const rssHref = absoluteUrl("/rss.xml", Astro.site);
       tags={tags}
       image={image}
       jsonLd={jsonLd}
+      alternates={alternates}
     />
     <slot name="head" />
   </head>

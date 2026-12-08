@@ -58,6 +58,23 @@ export function tagPath(tag: string, locale: Locale): string {
   return `${prefix(locale)}/tags/${tag}/`;
 }
 
+// O feed de cada idioma (RF-10).
+export function rssPath(locale: Locale): string {
+  return `${prefix(locale)}/rss.xml`;
+}
+
+// As páginas fixas cujo segmento muda com o idioma, em pares `[pt-BR, en]`:
+// a opção `i18n` do sitemap só junta caminhos iguais depois do prefixo.
+export function translatedSegmentPairs(): [string, string][] {
+  const keys = Object.keys(SEGMENTS["pt-br"]) as (keyof Segments)[];
+  return keys
+    .filter((key) => SEGMENTS["pt-br"][key] !== SEGMENTS.en[key])
+    .map((key) => [
+      `${prefix("pt-br")}/${SEGMENTS["pt-br"][key]}/`,
+      `${prefix("en")}/${SEGMENTS.en[key]}/`,
+    ]);
+}
+
 // O destino do seletor de idioma (SPEC §3): a mesma página no outro idioma
 // quando ela existe; sem par, a home do outro idioma, como na 404.
 export function switchTarget(

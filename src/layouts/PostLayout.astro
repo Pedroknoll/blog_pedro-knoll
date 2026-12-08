@@ -54,7 +54,10 @@ const {
   kind,
 } = post.data;
 const postUrl = absoluteUrl(postPath(post.id, locale), Astro.site);
-const canonical = post.data.canonical ?? postUrl;
+// O `canonical` do frontmatter é do original: em inglês, a canonical é a
+// própria página (RF-12).
+const canonical =
+  locale === "pt-br" ? (post.data.canonical ?? postUrl) : postUrl;
 
 let image:
   { url: string; width: number; height: number; alt: string } | undefined;
@@ -73,7 +76,7 @@ if (cover && coverAlt) {
 } else if (needsGeneratedOg(post.data)) {
   // Sem capa, a ficha gerada no build (RF-16, T-23).
   image = {
-    url: absoluteUrl(ogImagePath(post.id), Astro.site),
+    url: absoluteUrl(ogImagePath(post.id, locale), Astro.site),
     width: OG_WIDTH,
     height: OG_HEIGHT,
     alt: title,

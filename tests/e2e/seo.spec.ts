@@ -2,7 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { diskPosts, tagsOf } from "./disk-posts";
 import { fixtureMd, fixtureMdx } from "./fixtures";
-import { englishPosts, isPostPath, publishedPosts } from "./published-posts";
+import {
+  englishPosts,
+  isEnglishPostPath,
+  isPostPath,
+  publishedPosts,
+} from "./published-posts";
 import { authorName, homeTitle, titled } from "./site-literals";
 
 function normalize(text: string | null) {
@@ -14,7 +19,34 @@ async function visit(page: Page, path: string) {
   expect(response?.status(), path).toBe(200);
 }
 
-// Toda página do site: a home, os posts, as tags (lidas do disco) e as listas.
+// O par de cada página no outro idioma (RF-12, T-190), lido do disco: as
+// páginas fixas, as listas de tipo com post traduzido, os posts com
+// `index.en.md(x)` e as tags deles. Nos dois sentidos.
+function languagePairs(): Map<string, string> {
+  const translated = diskPosts().filter((post) => post.translated);
+  const pairs = new Map<string, string>();
+  const pair = (pt: string, en: string) => {
+    pairs.set(pt, en);
+    pairs.set(en, pt);
+  };
+  pair("/", "/en/");
+  pair("/blog/", "/en/blog/");
+  pair("/mais-votados/", "/en/most-voted/");
+  pair("/comece-aqui/", "/en/start-here/");
+  const kinds = new Set(translated.map((post) => post.kind));
+  if (kinds.has("article")) pair("/artigos/", "/en/articles/");
+  if (kinds.has("prototype")) pair("/prototipos/", "/en/prototypes/");
+  for (const post of translated) {
+    pair(`/blog/${post.slug}/`, `/en/blog/${post.slug}/`);
+  }
+  for (const tag of tagsOf(translated)) {
+    pair(`/tags/${tag}/`, `/en/tags/${tag}/`);
+  }
+  return pairs;
+}
+
+// Toda página do site: a home, os posts, as tags (lidas do disco) e as listas,
+// e as páginas em inglês, que são as que têm par.
 async function discover(page: Page) {
   const posts = await publishedPosts(page);
   const tags = tagsOf(diskPosts()).map((tag) => `/tags/${tag}/`);
@@ -27,7 +59,45 @@ async function discover(page: Page) {
     "/mais-votados/",
   ];
   const paths = ["/", ...posts.map((post) => post.href), ...tags, ...lists];
-  return { posts, paths };
+  const pairs = languagePairs();
+  const english = [...pairs.keys()].filter(isEnglish).sort();
+  return { posts, paths, english, pairs };
+}
+
+function isEnglish(path: string) {
+  return path.startsWith("/en/");
+}
+
+const htmlLang = (path: string) => (isEnglish(path) ? "en" : "pt-BR");
+const ogLocale = (path: string) => (isEnglish(path) ? "en_US" : "pt_BR");
+const rssPath = (path: string) =>
+  isEnglish(path) ? "/en/rss.xml" : "/rss.xml";
+
+// hreflang pt-BR, en e x-default (o pt-BR) na página com par; nenhum sem par
+// (RF-12).
+async function expectLanguageAlternates(
+  page: Page,
+  path: string,
+  pair: string | undefined,
+  origin: string,
+) {
+  const links = page.locator('link[rel="alternate"][hreflang]');
+  if (pair === undefined) {
+    await expect(links, path).toHaveCount(0);
+    return;
+  }
+  const [ptPath, enPath] = isEnglish(path) ? [pair, path] : [path, pair];
+  const found = await links.evaluateAll((nodes) =>
+    nodes.map((node) => [
+      node.getAttribute("hreflang"),
+      node.getAttribute("href"),
+    ]),
+  );
+  expect(found, path).toEqual([
+    ["pt-BR", `${origin}${ptPath}`],
+    ["en", `${origin}${enPath}`],
+    ["x-default", `${origin}${ptPath}`],
+  ]);
 }
 
 async function canonicalHref(page: Page) {
@@ -113,8 +183,29 @@ async function locsOf(page: Page, source: string) {
   }, source);
 }
 
+type SitemapEntry = { loc: string; links: [string, string][] };
+
+// Cada `<url>` do sitemap com os `xhtml:link` dele (RF-10).
+async function entriesOf(page: Page, source: string): Promise<SitemapEntry[]> {
+  return page.evaluate((xml) => {
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    return [...doc.getElementsByTagName("url")].map((url) => ({
+      loc: (url.getElementsByTagName("loc")[0]?.textContent ?? "").trim(),
+      links: [
+        ...url.getElementsByTagNameNS("http://www.w3.org/1999/xhtml", "link"),
+      ].map(
+        (link) =>
+          [
+            link.getAttribute("hreflang") ?? "",
+            link.getAttribute("href") ?? "",
+          ] as [string, string],
+      ),
+    }));
+  }, source);
+}
+
 async function expectTitle(page: Page, path: string) {
-  if (path === "/") {
+  if (path === "/" || path === "/en/") {
     await expect(page).toHaveTitle(homeTitle);
     return;
   }
@@ -134,21 +225,26 @@ async function expectCanonical(page: Page, path: string, origin: string) {
   );
 }
 
-// RSS e sitemap no head (RF-10).
-async function expectFeedLinks(page: Page, origin: string) {
+// RSS do idioma e sitemap no head (RF-10).
+async function expectFeedLinks(page: Page, path: string, origin: string) {
   const alternate = page.locator(
     'link[rel="alternate"][type="application/rss+xml"]',
   );
   await expect(alternate).toHaveCount(1);
   const href = await alternate.getAttribute("href");
-  expect(sharedOrigin(href ?? "", origin).pathname).toBe("/rss.xml");
+  expect(sharedOrigin(href ?? "", origin).pathname).toBe(rssPath(path));
   await expect(page.locator('link[rel="sitemap"]')).toHaveAttribute(
     "href",
     "/sitemap-index.xml",
   );
 }
 
-async function expectOpenGraph(page: Page, isPost: boolean) {
+async function expectOpenGraph(
+  page: Page,
+  path: string,
+  isPost: boolean,
+  pair: string | undefined,
+) {
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute(
     "content",
     isPost ? "article" : "website",
@@ -158,8 +254,15 @@ async function expectOpenGraph(page: Page, isPost: boolean) {
   await metaContent(page, "og:site_name");
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
     "content",
-    "pt_BR",
+    ogLocale(path),
   );
+  // O outro idioma, só na página com par (RF-12).
+  const alternate = page.locator('meta[property="og:locale:alternate"]');
+  if (pair === undefined) {
+    await expect(alternate, path).toHaveCount(0);
+  } else {
+    await expect(alternate, path).toHaveAttribute("content", ogLocale(pair));
+  }
   if (!isPost) {
     await expect(page.locator('meta[property="og:image"]')).toHaveCount(0);
   }
@@ -202,15 +305,17 @@ type PostData = {
   author?: { name?: string };
   dateModified?: string;
   image?: string[];
+  inLanguage?: string;
 };
 
 // JSON-LD (E4) e a imagem do Open Graph do post (E3): a capa ou a ficha
 // gerada (RF-16).
-async function expectPostData(page: Page): Promise<PostData> {
+async function expectPostData(page: Page, path: string): Promise<PostData> {
   const script = page.locator('script[type="application/ld+json"]');
   await expect(script).toHaveCount(1);
   const data = JSON.parse((await script.textContent()) ?? "") as PostData;
   expect(data["@type"]).toBe("BlogPosting");
+  expect(data.inLanguage).toBe(htmlLang(path));
   expect(data.headline).toBe(normalize(await page.locator("h1").innerText()));
   expect(data.url).toBe(await canonicalHref(page));
   const datetime = await page
@@ -247,27 +352,33 @@ async function expectPostData(page: Page): Promise<PostData> {
 test("E1-E4, E6, E11 o head de cada página [RF-10, RF-12]", async ({
   page,
 }) => {
-  const { paths } = await discover(page);
+  const { paths, english, pairs } = await discover(page);
   await visit(page, "/");
   const origin = new URL(await canonicalHref(page)).origin;
   const modified = { with: 0, without: 0 };
 
-  for (const path of paths) {
+  for (const path of [...paths, ...english]) {
     await test.step(path, async () => {
       await visit(page, path);
-      const isPost = isPostPath(path);
+      const isPost = isPostPath(path) || isEnglishPostPath(path);
+      const pair = pairs.get(path);
+      await expect(page.locator("html")).toHaveAttribute(
+        "lang",
+        htmlLang(path),
+      );
       await expect(page.locator("main")).toHaveCount(1);
       await expectTitle(page, path);
       await expectCanonical(page, path, origin);
-      await expectFeedLinks(page, origin);
-      await expectOpenGraph(page, isPost);
+      await expectLanguageAlternates(page, path, pair, origin);
+      await expectFeedLinks(page, path, origin);
+      await expectOpenGraph(page, path, isPost, pair);
       await expectTwitter(page, path, isPost);
       const script = page.locator('script[type="application/ld+json"]');
       if (!isPost) {
         await expect(script).toHaveCount(0);
         return;
       }
-      const data = await expectPostData(page);
+      const data = await expectPostData(page, path);
       if ("dateModified" in data) modified.with += 1;
       else modified.without += 1;
     });
@@ -284,26 +395,47 @@ function pngSize(body: Buffer) {
   return { width: body.readUInt32BE(16), height: body.readUInt32BE(20) };
 }
 
-test("E9 imagem OG gerada sem capa [RF-16]", async ({ page }) => {
-  await visit(page, fixtureMdx.href);
-  const ogUrl = await metaContent(page, "og:image");
-  const url = sharedOrigin(ogUrl, new URL(await canonicalHref(page)).origin);
-  expect(url.pathname).toBe(`${fixtureMdx.href}og.png`);
-  expect(await metaContent(page, "og:image:width")).toBe("1200");
-  expect(await metaContent(page, "og:image:height")).toBe("630");
-  expect(await metaContent(page, "og:image:alt")).toBe(fixtureMdx.title);
+// O título e o coverAlt em inglês das fixtures, como no `index.en.md(x)`
+// delas (T-193 junta os literais em inglês num módulo).
+const fixtureMdxEnglishTitle = "MDX fixture";
+const fixtureMdEnglishCoverAlt = "Black background with text";
 
-  const script = page.locator('script[type="application/ld+json"]');
-  const data = JSON.parse((await script.textContent()) ?? "") as {
-    image?: string[];
-  };
-  expect(data.image).toEqual([ogUrl]);
+const en = (path: string) => `/en${path}`;
 
-  const response = await page.request.get(url.pathname);
-  expect(response.status()).toBe(200);
-  expect(response.headers()["content-type"] ?? "").toContain("image/png");
-  expect(pngSize(await response.body())).toEqual({ width: 1200, height: 630 });
-});
+// Sem capa, a ficha de cada idioma, ao lado do post: em inglês, com o título
+// em inglês (RF-16).
+const generated: [string, string][] = [
+  [fixtureMdx.href, fixtureMdx.title],
+  [en(fixtureMdx.href), fixtureMdxEnglishTitle],
+];
+
+for (const [postHref, alt] of generated) {
+  test(`E9 imagem OG gerada sem capa, ${postHref} [RF-16]`, async ({
+    page,
+  }) => {
+    await visit(page, postHref);
+    const ogUrl = await metaContent(page, "og:image");
+    const url = sharedOrigin(ogUrl, new URL(await canonicalHref(page)).origin);
+    expect(url.pathname).toBe(`${postHref}og.png`);
+    expect(await metaContent(page, "og:image:width")).toBe("1200");
+    expect(await metaContent(page, "og:image:height")).toBe("630");
+    expect(await metaContent(page, "og:image:alt")).toBe(alt);
+
+    const script = page.locator('script[type="application/ld+json"]');
+    const data = JSON.parse((await script.textContent()) ?? "") as {
+      image?: string[];
+    };
+    expect(data.image).toEqual([ogUrl]);
+
+    const response = await page.request.get(url.pathname);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"] ?? "").toContain("image/png");
+    expect(pngSize(await response.body())).toEqual({
+      width: 1200,
+      height: 630,
+    });
+  });
+}
 
 test("E10 com capa, a capa ganha [RF-16]", async ({ page }) => {
   await visit(page, fixtureMd.href);
@@ -313,77 +445,105 @@ test("E10 com capa, a capa ganha [RF-16]", async ({ page }) => {
 
   const response = await page.request.get(`${fixtureMd.href}og.png`);
   expect(response.status()).toBe(404);
-});
 
-test("E5 RSS [RF-10]", async ({ page }) => {
-  const response = await page.request.get("/rss.xml");
-  expect(response.status()).toBe(200);
-  expect(response.headers()["content-type"] ?? "").toContain("xml");
-
-  const { posts } = await discover(page);
-  await visit(page, "/");
-  const homeCanonical = await canonicalHref(page);
-
-  const feed = await readFeed(page, await response.text());
-  expect(feed.parserError).toBe(false);
-  expect(feed.items).toHaveLength(posts.length);
-  expect(feed.channelLink).toBe(homeCanonical);
-  expect(feed.language).toBe("pt-br");
-  expect(feed.atomSelf.some((href) => href.endsWith("/rss.xml"))).toBe(true);
-
-  // O link de cada item é o canonical do post: a origem do site mais o
-  // caminho, que o teste do head confere página a página.
-  const origin = new URL(homeCanonical).origin;
-  for (const item of feed.items) {
-    expect(item.guid).toBe(item.link);
-  }
-  expect(feed.items.map((item) => item.link).sort()).toEqual(
-    posts.map((post) => `${origin}${post.href}`).sort(),
+  // Em inglês, a mesma capa, com o coverAlt em inglês.
+  await visit(page, en(fixtureMd.href));
+  expect(await metaContent(page, "og:image")).toBe(ogUrl);
+  expect(await metaContent(page, "og:image:alt")).toBe(
+    fixtureMdEnglishCoverAlt,
   );
+  const english = await page.request.get(`${en(fixtureMd.href)}og.png`);
+  expect(english.status()).toBe(404);
 });
+
+// Um feed por idioma, cada um com os posts do seu idioma (RF-10).
+const feeds = [
+  { feed: "/rss.xml", language: "pt-br", home: "/" },
+  { feed: "/en/rss.xml", language: "en", home: "/en/" },
+] as const;
+
+for (const { feed: feedPath, language, home } of feeds) {
+  test(`E5 RSS ${feedPath} [RF-10]`, async ({ page }) => {
+    const response = await page.request.get(feedPath);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"] ?? "").toContain("xml");
+
+    const hrefs =
+      language === "en"
+        ? await englishPosts(page)
+        : (await publishedPosts(page)).map((post) => post.href);
+    expect(hrefs.length).toBeGreaterThan(0);
+    await visit(page, home);
+    const homeCanonical = await canonicalHref(page);
+
+    const feed = await readFeed(page, await response.text());
+    expect(feed.parserError).toBe(false);
+    expect(feed.items).toHaveLength(hrefs.length);
+    expect(feed.channelLink).toBe(homeCanonical);
+    expect(feed.language).toBe(language);
+    expect(feed.atomSelf).toEqual([
+      `${new URL(homeCanonical).origin}${feedPath}`,
+    ]);
+
+    // O link de cada item é o canonical do post: a origem do site mais o
+    // caminho, que o teste do head confere página a página.
+    const origin = new URL(homeCanonical).origin;
+    for (const item of feed.items) {
+      expect(item.guid).toBe(item.link);
+    }
+    expect(feed.items.map((item) => item.link).sort()).toEqual(
+      hrefs.map((href) => `${origin}${href}`).sort(),
+    );
+  });
+}
 
 test("E7 sitemap [RF-10]", async ({ page }) => {
   const index = await page.request.get("/sitemap-index.xml");
   expect(index.status()).toBe(200);
 
-  const { paths } = await discover(page);
+  const { paths, english, pairs } = await discover(page);
   await visit(page, "/");
   const origin = new URL(await canonicalHref(page)).origin;
   const indexLocs = await locsOf(page, await index.text());
   expect(indexLocs.length).toBeGreaterThan(0);
 
-  const found = new Set<string>();
+  const entries = new Map<string, [string, string][]>();
   for (const loc of indexLocs) {
     const indexUrl = sharedOrigin(loc, origin);
     const child = await page.request.get(indexUrl.pathname);
     expect(child.status()).toBe(200);
-    for (const childLoc of await locsOf(page, await child.text())) {
-      found.add(sharedOrigin(childLoc, origin).pathname);
+    for (const entry of await entriesOf(page, await child.text())) {
+      entries.set(sharedOrigin(entry.loc, origin).pathname, entry.links);
     }
   }
 
-  // Em pt-BR, as mesmas páginas do teste do head, que abre cada uma e confere
-  // o canonical.
-  const ptBr = [...found].filter((pathname) => !pathname.startsWith("/en/"));
-  expect(ptBr.sort()).toEqual([...paths].sort());
-
-  // Os dois idiomas (RF-10, T-189): o /en/, as listas e cada post traduzido,
-  // e toda URL em inglês abre. Os alternativos de cada URL são da T-190.
-  const english = [...found].filter((pathname) => pathname.startsWith("/en/"));
-  expect(english).toEqual(
-    expect.arrayContaining([
-      "/en/",
-      "/en/blog/",
-      "/en/most-voted/",
-      "/en/start-here/",
-      ...(await englishPosts(page)),
-    ]),
+  // Os dois idiomas: as mesmas páginas do teste do head, que abre cada uma e
+  // confere o canonical. A 404 em inglês fica fora.
+  const found = [...entries.keys()];
+  expect(found.filter((pathname) => !isEnglish(pathname)).sort()).toEqual(
+    [...paths].sort(),
   );
-  expect(english).not.toContain("/en/404/");
-  for (const pathname of english) {
-    const response = await page.request.get(pathname);
-    expect(response.status(), pathname).toBe(200);
+  expect(found.filter(isEnglish).sort()).toEqual(english);
+
+  // Cada URL com par traz os dois idiomas em xhtml:link, inclusive as de
+  // segmento traduzido (/artigos/ e /en/articles/); sem par, nenhum.
+  for (const [pathname, links] of entries) {
+    const pair = pairs.get(pathname);
+    if (pair === undefined) {
+      expect(links, pathname).toEqual([]);
+      continue;
+    }
+    const [ptPath, enPath] = isEnglish(pathname)
+      ? [pair, pathname]
+      : [pathname, pair];
+    // A ordem dos links segue a dos URLs no sitemap: compara ordenado.
+    expect([...links].sort(), pathname).toEqual([
+      ["en", `${origin}${enPath}`],
+      ["pt-BR", `${origin}${ptPath}`],
+    ]);
   }
+  expect(pairs.get("/comece-aqui/")).toBe("/en/start-here/");
+  expect(entries.get("/comece-aqui/")?.length).toBe(2);
 });
 
 test("E8 robots.txt [RF-10]", async ({ page }) => {

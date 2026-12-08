@@ -378,6 +378,23 @@ test.describe("header e footer", () => {
       narrowName.y + narrowName.height - 1,
     );
   });
+
+  test("HF10 o RSS do rodapé leva ao feed do idioma [RF-10]", async ({
+    page,
+  }) => {
+    for (const [path, feed] of [
+      ["/", "/rss.xml"],
+      ["/en/", "/en/rss.xml"],
+    ]) {
+      await open(page, path, 1280);
+      await expect(
+        page
+          .getByRole("contentinfo")
+          .getByRole("link", { name: "RSS", exact: true }),
+        path,
+      ).toHaveAttribute("href", feed);
+    }
+  });
 });
 
 test.describe("header sem JavaScript", () => {

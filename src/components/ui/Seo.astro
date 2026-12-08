@@ -1,5 +1,6 @@
 ---
 import { LOCALE_META, toLocale } from "~/i18n/locales";
+import { otherLocale } from "~/lib/routes";
 import { jsonLdScript } from "~/lib/seo";
 
 interface Props {
@@ -21,6 +22,9 @@ interface Props {
     alt: string;
   };
   jsonLd?: unknown;
+  // Os `hreflang` da página com par (RF-12), com o href absoluto; sem par,
+  // vazio, e sem o `og:locale:alternate`.
+  alternates?: { hreflang: string; href: string }[];
 }
 
 const {
@@ -37,18 +41,28 @@ const {
   tags,
   image,
   jsonLd,
+  alternates = [],
 } = Astro.props;
-const ogLocale = LOCALE_META[toLocale(Astro.currentLocale)].og;
+const locale = toLocale(Astro.currentLocale);
+const ogLocale = LOCALE_META[locale].og;
+const ogLocaleAlternate =
+  alternates.length > 0 ? LOCALE_META[otherLocale(locale)].og : undefined;
 ---
 
 <title>{title}</title>
 <meta name="description" content={description} />
 {canonical && <link rel="canonical" href={canonical} />}
+{alternates.map(({ hreflang, href }) => (
+  <link rel="alternate" hreflang={hreflang} href={href} />
+))}
 <meta property="og:title" content={ogTitle} />
 <meta property="og:description" content={description} />
 {canonical && <meta property="og:url" content={canonical} />}
 <meta property="og:site_name" content={ogSiteName} />
 <meta property="og:locale" content={ogLocale} />
+{ogLocaleAlternate && (
+  <meta property="og:locale:alternate" content={ogLocaleAlternate} />
+)}
 <meta property="og:type" content={ogType} />
 <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
 {publishedTime && (

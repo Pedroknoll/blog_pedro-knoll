@@ -7,7 +7,9 @@ import {
   otherLocale,
   pagePath,
   postPath,
+  rssPath,
   switchTarget,
+  translatedSegmentPairs,
   tagPath,
 } from "../../src/lib/routes";
 
@@ -60,5 +62,21 @@ describe("seletor de idioma", () => {
     expect(switchTarget("pt-br", undefined)).toBe("/en/");
     expect(switchTarget("en", "/blog/a/")).toBe("/blog/a/");
     expect(switchTarget("en", undefined)).toBe("/");
+  });
+});
+
+describe("feed e pares do sitemap [RF-10]", () => {
+  it("o feed de cada idioma", () => {
+    expect(rssPath("pt-br")).toBe("/rss.xml");
+    expect(rssPath("en")).toBe("/en/rss.xml");
+  });
+
+  it("as páginas fixas com segmento traduzido", () => {
+    expect(translatedSegmentPairs()).toEqual([
+      ["/artigos/", "/en/articles/"],
+      ["/prototipos/", "/en/prototypes/"],
+      ["/mais-votados/", "/en/most-voted/"],
+      ["/comece-aqui/", "/en/start-here/"],
+    ]);
   });
 });
