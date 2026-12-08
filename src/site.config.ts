@@ -6,7 +6,6 @@ export const site = {
     name: "Pedro Knoll",
     // Importada: o astro:assets gera a variante de cada uso (T-134).
     avatar,
-    bio: "Aprendizados e experimentos em IA",
     github: "https://github.com/Pedroknoll",
     linkedin: "https://www.linkedin.com/in/pedro-henrique-knoll-giacometo/",
     youtube: "https://www.youtube.com/@pklog",
@@ -19,7 +18,6 @@ export const site = {
     repoId: "R_kgDOVH1vrw",
     category: "Comentários",
     categoryId: "DIC_kwDOVH1vr84DMI1M",
-    lang: "pt",
     discussions:
       "https://github.com/Pedroknoll/blog_pedro-knoll/discussions/categories/coment%C3%A1rios",
   },

@@ -19,7 +19,7 @@ export type BlogPostingJsonLd = {
   url: string;
   mainEntityOfPage: string;
   image?: string[];
-  inLanguage: "pt-BR";
+  inLanguage: string;
 };
 
 export type BlogPostingInput = {
@@ -30,6 +30,8 @@ export type BlogPostingInput = {
   authorName: string;
   canonical: string;
   image?: string;
+  // O idioma da página, como no `<html lang>`.
+  inLanguage: string;
 };
 
 export type RssPost = {
@@ -81,7 +83,7 @@ export function blogPostingJsonLd(input: BlogPostingInput): BlogPostingJsonLd {
     author: { "@type": "Person", name: input.authorName },
     url: input.canonical,
     mainEntityOfPage: input.canonical,
-    inLanguage: "pt-BR",
+    inLanguage: input.inLanguage,
   };
   if (input.updatedDate) obj.dateModified = input.updatedDate.toISOString();
   if (input.image) obj.image = [input.image];

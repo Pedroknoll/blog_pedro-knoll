@@ -45,7 +45,7 @@ describe("homeLists", () => {
 
 describe("homeLinks", () => {
   it("traz o número no plural e a seta só no texto visível", () => {
-    expect(homeLinks({ posts: 12, prototypes: 3 })).toEqual({
+    expect(homeLinks({ posts: 12, prototypes: 3 }, "pt-br")).toEqual({
       posts: { text: "Todos os 12 posts →", name: "Todos os 12 posts" },
       prototypes: {
         text: "Todos os 3 protótipos →",

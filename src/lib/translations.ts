@@ -1,7 +1,5 @@
 import { extname } from "node:path";
 
-export type Locale = "pt-br" | "en";
-
 type OriginalEntry = {
   id: string;
   filePath?: string;

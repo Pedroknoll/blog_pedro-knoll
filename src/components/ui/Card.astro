@@ -4,6 +4,7 @@ import { Image } from "astro:assets";
 
 import Vote from "~/assets/brand/icones/icone-voto.svg";
 import ReadingTime from "~/components/ui/ReadingTime.astro";
+import { toLocale, useTranslations } from "~/i18n";
 import { formatPubDate } from "~/lib/format-date";
 import { formatMinutes } from "~/lib/format-minutes";
 import { thumbnailOf } from "~/lib/home-lists";
@@ -40,6 +41,8 @@ const {
   layout = "list",
   thumb = false,
 } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale);
 
 function asDate(value: Date | string): Date {
   if (value instanceof Date) return value;
@@ -55,7 +58,7 @@ const showMeta =
   isRecent ||
   layout === "related" ||
   layout === "leaderboard";
-const formatted = showMeta ? formatPubDate(asDate(item.date)) : null;
+const formatted = showMeta ? formatPubDate(asDate(item.date), locale) : null;
 const text = formatted?.text ?? "";
 const datetime = formatted?.datetime ?? "";
 const href = hrefProp ?? `/blog/${item.slug}/`;
@@ -68,7 +71,9 @@ const columnTitleClass =
 // O `data-slug` do `<article>` identifica o item para os scripts dos votos e
 // do NOVO (`src/lib/votes-dom.ts`); quem renderiza a lista põe o
 // `VoteItems`, que os preenche.
-const minutesText = formatMinutes(item.minutes);
+const minutesText = formatMinutes(item.minutes, locale);
+// A palavra dos votos antes do GET: a do plural, como com 0.
+const voteWordText = t.voteWord(0);
 const thumbnail = thumbnailOf(item.cover);
 
 // Item das listas inteiras (T-131, RF-02). Abaixo de `sm`, empilhado: a data
@@ -154,7 +159,7 @@ const listGrid = thumb
       <span data-vote-value class="inline-block w-[3ch] text-right">
         –
       </span>{" "}
-      <span data-vote-word>votos</span>
+      <span data-vote-word>{voteWordText}</span>
     </p>
   </article>
 ) : layout === "leaderboard" ? (
@@ -207,7 +212,7 @@ const listGrid = thumb
         data-vote-word
         class="mt-1 font-mono text-[0.625rem] tracking-[0.12em] text-pencil uppercase group-focus-within:text-muted group-hover:text-muted"
       >
-        votos
+        {voteWordText}
       </span>
     </p>
   </article>
@@ -311,7 +316,8 @@ const listGrid = thumb
             class="inline-block h-2 w-2.5"
           />
           <span>
-            <span data-vote-value>–</span> <span data-vote-word>votos</span>
+            <span data-vote-value>–</span>{" "}
+            <span data-vote-word>{voteWordText}</span>
           </span>
         </span>
       </span>

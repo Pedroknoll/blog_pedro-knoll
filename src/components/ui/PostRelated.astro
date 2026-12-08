@@ -3,6 +3,7 @@ import type { CollectionEntry } from "astro:content";
 
 import Card from "~/components/ui/Card.astro";
 import PostColumn from "~/components/ui/PostColumn.astro";
+import { toLocale, useTranslations } from "~/i18n";
 import { listItemOf } from "~/lib/reading-minutes";
 
 // Posts relacionados pelas tags (RF-18, T-26): na coluna do
@@ -17,12 +18,13 @@ interface Props {
 
 const { posts } = Astro.props;
 const items = await Promise.all(posts.map(listItemOf));
+const t = useTranslations(toLocale(Astro.currentLocale));
 ---
 
 <PostColumn
   data-post-related=""
   aria-labelledby="posts-relacionados"
-  label={{ id: "posts-relacionados", text: "/ POSTS RELACIONADOS" }}
+  label={{ id: "posts-relacionados", text: t.post.related }}
 >
   <ul class="divide-y divide-line border-b border-line">
     {items.map((item) => (

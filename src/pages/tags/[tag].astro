@@ -3,6 +3,7 @@ import type { CollectionEntry } from "astro:content";
 
 import ListPage from "~/components/ui/ListPage.astro";
 import PostList from "~/components/ui/PostList.astro";
+import { toLocale, useTranslations } from "~/i18n";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import { getPublishedPosts } from "~/lib/getPublishedPosts";
 import { absoluteUrl, pageTitle } from "~/lib/seo";
@@ -29,22 +30,21 @@ if (!tag) {
   throw new Error("Tag ausente.");
 }
 
-const heading = `Tag: ${tag}`;
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale);
+const heading = t.pages.tag.heading(tag);
 ---
 
 <BaseLayout
   title={pageTitle({ page: heading }, site)}
-  description={`Posts com a tag ${tag}.`}
+  description={t.pages.tag.description(tag)}
   canonical={absoluteUrl(Astro.url.pathname, Astro.site)}
   ogTitle={heading}
   ogType="website"
 >
   <ListPage
     heading={heading}
-    count={countLabel(posts.length, posts.length, {
-      one: "post",
-      many: "posts",
-    })}
+    count={countLabel(posts.length, posts.length, t.postNoun, locale)}
   >
     <PostList posts={posts} />
   </ListPage>

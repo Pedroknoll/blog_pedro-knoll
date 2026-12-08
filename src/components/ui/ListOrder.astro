@@ -1,5 +1,8 @@
 ---
-import { ORDERS } from "~/lib/list-order";
+import { toLocale, useTranslations } from "~/i18n";
+import { listOrders } from "~/lib/list-order";
+
+const t = useTranslations(toLocale(Astro.currentLocale));
 
 // Ordenação das listas inteiras (T-133, RF-02): um select nativo
 // à direita do rótulo `/ LISTAGEM`, sem caixa: o rótulo em mono 12 px, como o
@@ -15,7 +18,7 @@ import { ORDERS } from "~/lib/list-order";
     class="font-mono text-xs whitespace-nowrap text-ink max-sm:sr-only"
     for="ordem-lista"
   >
-    Ordenar por
+    {t.list.orderBy}
   </label>
   <span class="relative inline-flex items-baseline">
     <select
@@ -23,7 +26,7 @@ import { ORDERS } from "~/lib/list-order";
       class="box-border h-11 cursor-pointer appearance-none rounded-none border-0 bg-transparent py-0 pr-4 pl-0 font-mono text-base text-accent underline-offset-3 hover:underline disabled:cursor-default disabled:no-underline sm:text-xs"
       disabled
     >
-      {ORDERS.map((order) => (
+      {listOrders(t.list.orders).map((order) => (
         <option value={order.value} selected={order.value === ""}>
           {order.label}
         </option>

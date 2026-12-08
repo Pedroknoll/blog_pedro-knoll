@@ -1,6 +1,7 @@
 ---
 import ListOrder from "~/components/ui/ListOrder.astro";
 import SectionHeader from "~/components/ui/SectionHeader.astro";
+import { toLocale, useTranslations } from "~/i18n";
 
 // Rótulo das listas inteiras (T-131, SPEC RF-02): `/ LISTAGEM` no
 // cabeçalho das faixas da home (`SectionHeader`). Com `order`, a ordenação
@@ -12,7 +13,8 @@ interface Props {
   label?: string;
 }
 
-const { order = false, label = "/ LISTAGEM" } = Astro.props;
+const t = useTranslations(toLocale(Astro.currentLocale));
+const { order = false, label = t.list.label } = Astro.props;
 ---
 
 <section data-list-section>

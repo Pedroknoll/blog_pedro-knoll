@@ -8,7 +8,6 @@ import {
   fixtureSemTitulos,
   fixtureTag,
 } from "./fixtures";
-import { KIND_LABELS } from "../../src/lib/kind";
 import {
   dateLabel,
   firstFamily,
@@ -19,7 +18,9 @@ import {
   WIDTHS,
 } from "./page-helpers";
 
-const KIND = new RegExp(`^(${Object.values(KIND_LABELS).join("|")})$`);
+// O rótulo do tipo no item, escrito no teste (T-193): o dicionário fica em
+// `src/i18n/`.
+const KIND = /^(Artigo|Protótipo)$/;
 
 // Listas inteiras (T-131, SPEC RF-02): lateral com o h1, a contagem e o
 // filtro; a lista sob o rótulo `/ LISTAGEM`; o item com a data, o título, a

@@ -1,3 +1,6 @@
-export function formatMinutes(minutes: number): string {
-  return `${minutes} ${minutes === 1 ? "minuto" : "minutos"}`;
+import { commonStrings } from "../i18n/common";
+import type { Locale } from "../i18n/locales";
+
+export function formatMinutes(minutes: number, locale: Locale): string {
+  return commonStrings(locale).minutes(minutes);
 }

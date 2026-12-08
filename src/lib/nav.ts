@@ -1,17 +1,19 @@
-import { KIND_PLURALS, kindCounts, kindPath, type Kind } from "./kind";
+import { useTranslations } from "../i18n";
+import type { Locale } from "../i18n/locales";
+import { kindCounts, kindPath, type Kind } from "./kind";
 
 type WithKind = { data: { kind: Kind } };
 
-const startHere = { href: "/comece-aqui/", label: "Comece aqui" };
-
 export function headerLinks<T extends WithKind>(
   posts: readonly T[],
+  locale: Locale,
 ): { href: string; label: string }[] {
+  const t = useTranslations(locale);
   return [
-    startHere,
+    { href: "/comece-aqui/", label: t.nav.startHere },
     ...kindCounts(posts).map(({ kind }) => ({
       href: kindPath(kind),
-      label: KIND_PLURALS[kind],
+      label: t.kinds[kind].plural,
     })),
   ];
 }

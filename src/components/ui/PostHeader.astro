@@ -2,9 +2,10 @@
 import { getImage } from "astro:assets";
 import ReadingTime from "~/components/ui/ReadingTime.astro";
 import TagList from "~/components/ui/TagList.astro";
+import { toLocale, useTranslations } from "~/i18n";
 import { formatPubDate } from "~/lib/format-date";
 import { formatMinutes } from "~/lib/format-minutes";
-import { KIND_LABELS, type Kind } from "~/lib/kind";
+import type { Kind } from "~/lib/kind";
 import { site } from "~/site.config";
 
 interface Props {
@@ -17,9 +18,13 @@ interface Props {
 }
 
 const { title, description, pubDate, minutesRead, kind, tags } = Astro.props;
-const published = formatPubDate(pubDate);
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale);
+const published = formatPubDate(pubDate, locale);
 const minutesText =
-  typeof minutesRead === "number" ? formatMinutes(minutesRead) : undefined;
+  typeof minutesRead === "number"
+    ? formatMinutes(minutesRead, locale)
+    : undefined;
 // Uma variante, no dobro do maior tamanho mostrado; o <img> guarda a
 // largura e a altura de exibição e fica sem lazy (T-134).
 const photo = await getImage({ src: site.author.avatar, width: 56 });
@@ -67,7 +72,7 @@ const photo = await getImage({ src: site.author.avatar, width: 56 });
         </>
       )}
       <span aria-hidden="true">·</span>
-      <span data-post-kind>{KIND_LABELS[kind]}</span>
+      <span data-post-kind>{t.kinds[kind].label}</span>
     </span>
   </div>
   <TagList class="mt-4 flex flex-wrap gap-2" tags={tags} />

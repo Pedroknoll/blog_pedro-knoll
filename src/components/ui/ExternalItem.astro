@@ -1,4 +1,5 @@
 ---
+import { toLocale, useTranslations } from "~/i18n";
 import {
   homeItemClass,
   homeLinkClass,
@@ -16,6 +17,7 @@ interface Props {
 
 const { href, title, source, headingLevel = 3 } = Astro.props;
 const Heading = headingLevel === 3 ? "h3" : "h2";
+const t = useTranslations(toLocale(Astro.currentLocale));
 
 // O item de Recentes (`Card`, layout `recent`), com as mesmas classes: a
 // fonte no lugar da data e `↗` no lugar do tempo (SPEC RF-14).
@@ -26,7 +28,7 @@ const Heading = headingLevel === 3 ? "h3" : "h2";
   <Heading class:list={[homeTitleClass, "sm:col-start-2 sm:row-start-1"]}>
     <a class={homeLinkClass} href={href}>
       {title}
-      <span class="sr-only"> (site externo)</span>
+      <span class="sr-only">{t.list.external}</span>
     </a>
   </Heading>
   <p

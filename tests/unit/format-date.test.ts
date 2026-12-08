@@ -18,14 +18,14 @@ describe("formatPubDate", () => {
   });
 
   it("formata 2026-10-20 no calendário UTC", () => {
-    expect(formatPubDate(new Date("2026-10-20"))).toEqual({
+    expect(formatPubDate(new Date("2026-10-20"), "pt-br")).toEqual({
       text: "20.out.2026",
       datetime: "2026-10-20",
     });
   });
 
   it("formata 2026-01-05 no calendário UTC", () => {
-    expect(formatPubDate(new Date("2026-01-05"))).toEqual({
+    expect(formatPubDate(new Date("2026-01-05"), "pt-br")).toEqual({
       text: "05.jan.2026",
       datetime: "2026-01-05",
     });

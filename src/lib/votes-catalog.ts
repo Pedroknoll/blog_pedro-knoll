@@ -1,4 +1,4 @@
-import { formatPubDate } from "./format-date";
+import { isoDay } from "./format-date";
 import type { Kind } from "./kind";
 import { selectPublished } from "./published";
 
@@ -41,7 +41,7 @@ export function listCatalog(
       slug: post.id,
       title: post.data.title,
       description: post.data.description,
-      date: formatPubDate(post.data.pubDate).datetime,
+      date: isoDay(post.data.pubDate),
       kind: post.data.kind,
       minutes: post.minutes,
       tags: [...post.data.tags],

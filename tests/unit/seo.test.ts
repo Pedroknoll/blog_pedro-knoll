@@ -62,6 +62,7 @@ describe("U3 blogPostingJsonLd", () => {
       authorName,
       canonical,
       image: "https://blog.exemplo.com/capa.jpg",
+      inLanguage: "pt-BR",
     });
 
     expect(obj["@context"]).toBe("https://schema.org");
@@ -84,6 +85,7 @@ describe("U3 blogPostingJsonLd", () => {
       pubDate,
       authorName,
       canonical,
+      inLanguage: "pt-BR",
     });
 
     expect("image" in obj).toBe(false);

@@ -1,5 +1,6 @@
 ---
 import Card from "~/components/ui/Card.astro";
+import { toLocale, useTranslations } from "~/i18n";
 
 interface Props {
   catalogJson: string;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 const { catalogJson, headingLevel, limit, layout = "ranked" } = Astro.props;
+const t = useTranslations(toLocale(Astro.currentLocale));
 const placeholder = {
   slug: "post",
   title: "Post",
@@ -20,7 +22,7 @@ const placeholder = {
 
 <div data-top-voted data-limit={limit} data-layout={layout}>
   <p data-ranking-notice class="font-sans text-base text-ink">
-    O ranking precisa de JavaScript.
+    {t.list.rankingNeedsJs}
   </p>
   <script is:inline type="application/json" set:html={catalogJson} />
   <template>
@@ -37,6 +39,8 @@ const placeholder = {
 </div>
 
 <script>
+  import { commonStrings } from "~/i18n/common";
+  import { documentLocale } from "~/i18n/locales";
   import { rankItemText, rankPosts, type RankItemText } from "~/lib/ranking";
   import { sortedTags } from "~/lib/tags";
   import type { CatalogEntry } from "~/lib/votes-catalog";
@@ -104,6 +108,8 @@ const placeholder = {
     }
   }
 
+  const locale = documentLocale();
+
   function render(root: HTMLElement, raw: string, votes: VoteMap) {
     const template = root.querySelector("template");
     const list = root.querySelector("[data-ranking]");
@@ -118,7 +124,7 @@ const placeholder = {
         ? rankedAll.slice(0, limit)
         : rankedAll;
     if (ranked.length === 0) {
-      notice.textContent = "Nenhum voto ainda.";
+      notice.textContent = commonStrings(locale).noVotes;
       return;
     }
     notice.remove();
@@ -131,7 +137,7 @@ const placeholder = {
       const fragment = template.content.cloneNode(true) as DocumentFragment;
       writeItem(
         fragment,
-        rankItemText(post, votes[post.slug] ?? 0, index, now),
+        rankItemText(post, votes[post.slug] ?? 0, index, now, locale),
       );
       list.append(fragment);
     }

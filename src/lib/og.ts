@@ -1,4 +1,6 @@
-import { KIND_LABELS, type Kind } from "./kind";
+import { useTranslations } from "../i18n";
+import { LOCALE_META, type Locale } from "../i18n/locales";
+import type { Kind } from "./kind";
 
 // Imagem OG do post sem capa (RF-16). Aqui só a parte pura; o
 // desenho com o sharp fica em og-image.ts.
@@ -15,8 +17,10 @@ export function needsGeneratedOg(data: { cover?: unknown }): boolean {
   return !data.cover;
 }
 
-export function ogKindLabel(kind: Kind): string {
-  return KIND_LABELS[kind].toLocaleUpperCase("pt-BR");
+export function ogKindLabel(kind: Kind, locale: Locale): string {
+  return useTranslations(locale).kinds[kind].label.toLocaleUpperCase(
+    LOCALE_META[locale].htmlLang,
+  );
 }
 
 const ELLIPSIS = "…";

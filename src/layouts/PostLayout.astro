@@ -15,6 +15,7 @@ import PostHeader from "~/components/ui/PostHeader.astro";
 import PostRail from "~/components/ui/PostRail.astro";
 import PostRelated from "~/components/ui/PostRelated.astro";
 import type { TocHeading } from "~/components/ui/PostToc.astro";
+import { LOCALE_META, toLocale } from "~/i18n/locales";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import type { PostAppendixModel } from "~/lib/citations";
 import { needsGeneratedOg, OG_HEIGHT, OG_WIDTH, ogImagePath } from "~/lib/og";
@@ -83,6 +84,7 @@ const jsonLd = blogPostingJsonLd({
   authorName: site.author.name,
   canonical,
   image: image?.url,
+  inLanguage: LOCALE_META[toLocale(Astro.currentLocale)].htmlLang,
 });
 ---
 

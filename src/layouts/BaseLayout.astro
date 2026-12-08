@@ -5,6 +5,7 @@ import "~/styles/global.css";
 import Seo from "~/components/ui/Seo.astro";
 import Footer from "~/components/ui/Footer.astro";
 import Header from "~/components/ui/Header.astro";
+import { LOCALE_META, toLocale, useTranslations } from "~/i18n";
 import { absoluteUrl } from "~/lib/seo";
 import { site } from "~/site.config";
 
@@ -38,12 +39,14 @@ const {
   image,
   jsonLd,
 } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale);
 const rssHref = absoluteUrl("/rss.xml", Astro.site);
 // O script inline do <head> aplica o tema antes da primeira pintura (RF-17,
 // T-24). Repete o resolveTheme de src/lib/theme.ts, porque não importa nada.
 ---
 
-<html lang="pt-BR">
+<html lang={LOCALE_META[locale].htmlLang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
@@ -92,7 +95,7 @@ const rssHref = absoluteUrl("/rss.xml", Astro.site);
       class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-10 focus:bg-ink focus:px-3 focus:py-2 focus:text-surface"
       href="#conteudo"
     >
-      Pular para o conteúdo
+      {t.skipToContent}
     </a>
     <Header />
     <main id="conteudo">

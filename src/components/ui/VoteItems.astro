@@ -5,7 +5,8 @@
 ---
 
 <script>
+  import { documentLocale } from "~/i18n/locales";
   import { fillItems } from "~/lib/votes-dom";
 
-  fillItems(document, new Date());
+  fillItems(document, new Date(), documentLocale());
 </script>

@@ -4,6 +4,7 @@
 // aparecendo quando o filete do cabeçalho sai da tela; `end`, no fim do texto
 // abaixo de `lg`, parado. Sem JavaScript, o aviso do voto e os três links.
 import PostVote from "~/components/ui/PostVote.astro";
+import { toLocale, useTranslations } from "~/i18n";
 import { shareLinks } from "~/lib/share";
 
 interface Props {
@@ -15,7 +16,8 @@ interface Props {
 }
 
 const { slug, title, url, variant, class: className } = Astro.props;
-const links = shareLinks(title, url);
+const t = useTranslations(toLocale(Astro.currentLocale));
+const links = shareLinks(title, url, t.post.shareEmail);
 // Em caixa normal (T-130). Abaixo de `sm`, um por linha, cada um com o `└`
 // em lápis; de `sm` em diante, os quatro numa linha (T-174). O `/ ""` tira o
 // `└` do nome acessível. O botão Copiar link, criado pelo script, lê a mesma
@@ -32,7 +34,7 @@ const itemClass =
 >
   <PostVote slug={slug} />
   <p data-share-label class="mt-5 font-mono text-xs text-muted">
-    Compartilhar
+    {t.post.share}
   </p>
   <div
     data-share-links

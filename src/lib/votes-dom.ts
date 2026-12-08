@@ -1,3 +1,5 @@
+import { commonStrings } from "../i18n/common";
+import type { Locale } from "../i18n/locales";
 import { isNew } from "./novo";
 import { rankPositions } from "./ranking";
 import { loadVotes, type VoteMap } from "./votes-client";
@@ -48,25 +50,26 @@ export function writeRankPositions(
   }
 }
 
-function markNew(root: ParentNode, now: Date): void {
+function markNew(root: ParentNode, now: Date, locale: Locale): void {
+  const novo = commonStrings(locale).novo;
   for (const label of root.querySelectorAll<HTMLElement>(`${ITEM} ${NOVO}`)) {
     const datetime = label.closest(ITEM)?.querySelector("time")?.dateTime ?? "";
-    if (isNew(datetime, now)) label.textContent = "NOVO";
+    if (isNew(datetime, now)) label.textContent = novo;
   }
 }
 
-function fillVotes(root: ParentNode, votes: VoteMap): void {
+function fillVotes(root: ParentNode, votes: VoteMap, locale: Locale): void {
   for (const item of root.querySelectorAll<HTMLElement>(ITEM)) {
     const slug = item.getAttribute(ITEM_ATTR) ?? "";
     if (!Object.hasOwn(votes, slug)) continue;
-    writeItemVotes(item, voteDisplay(votes[slug] ?? 0));
+    writeItemVotes(item, voteDisplay(votes[slug] ?? 0, locale));
   }
 }
 
 // Os itens das listas: o NOVO na hora e os votos quando o GET responde.
-export function fillItems(root: ParentNode, now: Date): void {
-  markNew(root, now);
+export function fillItems(root: ParentNode, now: Date, locale: Locale): void {
+  markNew(root, now, locale);
   void loadVotes().then((votes) => {
-    if (votes) fillVotes(root, votes);
+    if (votes) fillVotes(root, votes, locale);
   });
 }

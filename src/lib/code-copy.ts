@@ -1,5 +1,7 @@
 // Botão Copiar na barra de cada bloco de código do post (RF-06). Só existe
 // com JavaScript e clipboard.
+import { commonStrings } from "~/i18n/common";
+import { documentLocale } from "~/i18n/locales";
 import { appendStatus, bindCopy, clipboardWriter } from "~/lib/copy-button";
 
 export function initCodeCopy(): void {
@@ -8,6 +10,7 @@ export function initCodeCopy(): void {
   if (!writeText || !article) return;
 
   const status = appendStatus(article);
+  const copy = commonStrings(documentLocale()).copyCode;
   for (const pre of article.querySelectorAll("pre")) {
     const frame = pre.parentElement;
     if (!frame?.classList.contains("code-frame")) continue;
@@ -21,8 +24,7 @@ export function initCodeCopy(): void {
       writeText,
       read: () => pre.querySelector("code")?.textContent ?? "",
       status,
-      idle: { text: "Copiar", label: "Copiar código" },
-      done: { text: "Copiado", label: "Código copiado" },
+      ...copy,
     });
     bar.append(button);
   }

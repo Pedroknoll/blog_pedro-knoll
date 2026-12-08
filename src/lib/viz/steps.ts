@@ -1,3 +1,5 @@
+import { commonStrings } from "../../i18n/common";
+import { DEFAULT_LOCALE, type Locale } from "../../i18n/locales";
 import { gridSize } from "./cells";
 import { dimension } from "./geometry";
 
@@ -27,15 +29,27 @@ export function clampIndex(index: number, count: number): number {
   return Math.min(Math.max(index, 0), count - 1);
 }
 
-export function stepText(index: number, steps: readonly Step[]): string {
+// O `locale` tem padrão porque o MDX do post chama estas funções direto.
+export function stepText(
+  index: number,
+  steps: readonly Step[],
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   const clamped = clampIndex(index, steps.length);
   const step = steps[clamped];
-  return `Passo ${clamped + 1} de ${steps.length}: ${step?.label ?? ""}`;
+  return commonStrings(locale).stepper.step(
+    clamped + 1,
+    steps.length,
+    step?.label ?? "",
+  );
 }
 
-export function stepTable(steps: readonly Step[]): StepTable {
+export function stepTable(
+  steps: readonly Step[],
+  locale: Locale = DEFAULT_LOCALE,
+): StepTable {
   return {
-    columns: ["Passo", "Descrição"],
+    columns: [...commonStrings(locale).stepper.columns],
     rows: steps.map((step, index) => [String(index + 1), step.label]),
   };
 }

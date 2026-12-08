@@ -1,4 +1,5 @@
 ---
+import { toLocale, useTranslations } from "~/i18n";
 import type { Noun } from "~/lib/kind";
 import { countLabel } from "~/lib/tag-filter";
 import { tagPath } from "~/lib/tags";
@@ -14,7 +15,9 @@ interface Props {
 // abaixo dela, o filtro. A página de tag tem só a contagem, sem este
 // componente (ListPage, `count`).
 const { tags, total, noun, pending = false } = Astro.props;
-const count = pending ? "" : countLabel(total, total, noun);
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale);
+const count = pending ? "" : countLabel(total, total, noun, locale);
 const linkClass =
   "inline-flex min-h-11 items-center font-mono text-xs tracking-[0.12em] whitespace-nowrap text-muted uppercase hover:text-accent focus-visible:text-accent";
 ---
@@ -34,14 +37,14 @@ const linkClass =
     {count}
   </p>
   <label class="row-start-2 mt-5 font-sans text-base text-ink" for="filtro-tag">
-    Filtrar por
+    {t.list.filterBy}
   </label>
   <select
     id="filtro-tag"
     class="row-start-3 mt-2 box-border h-11 w-full rounded-md border border-line bg-surface px-3 font-mono text-base text-ink"
     disabled
   >
-    <option value="">Todas as tags</option>
+    <option value="">{t.list.allTags}</option>
     {tags.map((tag) => (
       <option value={tag}>{tag}</option>
     ))}
@@ -62,6 +65,7 @@ const linkClass =
 </div>
 
 <script>
+  import { documentLocale } from "~/i18n/locales";
   import { replaceSearch } from "~/lib/search-param";
   import { countLabel, searchWith, selectedTag } from "~/lib/tag-filter";
   import { writeRankPositions } from "~/lib/votes-dom";
@@ -98,7 +102,12 @@ const linkClass =
       if (root.dataset.pending === "1") {
         writeRankPositions(rows.filter((row) => !row.hidden));
       }
-      output.textContent = countLabel(shown, rows.length, noun);
+      output.textContent = countLabel(
+        shown,
+        rows.length,
+        noun,
+        documentLocale(),
+      );
     }
 
     function allowed() {
