@@ -1,5 +1,10 @@
-import type { Locale } from "../i18n/locales";
-import { postPath } from "./routes";
+import {
+  DEFAULT_LOCALE,
+  LOCALE_META,
+  LOCALES,
+  type Locale,
+} from "../i18n/locales";
+import { otherLocale, postPath } from "./routes";
 
 export type SeoSite = {
   title: string;
@@ -101,4 +106,30 @@ export function postToRssItem(post: RssPost, locale: Locale): RssItem {
     link: postPath(post.id, locale),
     categories: post.data.tags,
   };
+}
+
+export type LanguageAlternate = {
+  hreflang: string;
+  path: string;
+};
+
+// Os `link rel="alternate"` de idioma (RF-12): na página com par, um por
+// idioma e o `x-default` no pt-BR; sem par, nenhum.
+export function languageAlternates(input: {
+  path: string;
+  alternate: string | undefined;
+  locale: Locale;
+}): LanguageAlternate[] {
+  if (input.alternate === undefined) return [];
+  const paths: Record<Locale, string> = {
+    [input.locale]: input.path,
+    [otherLocale(input.locale)]: input.alternate,
+  } as Record<Locale, string>;
+  return [
+    ...LOCALES.map((locale) => ({
+      hreflang: LOCALE_META[locale].htmlLang,
+      path: paths[locale],
+    })),
+    { hreflang: "x-default", path: paths[DEFAULT_LOCALE] },
+  ];
 }

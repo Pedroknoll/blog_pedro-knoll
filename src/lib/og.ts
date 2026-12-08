@@ -1,6 +1,7 @@
 import { useTranslations } from "../i18n";
 import { LOCALE_META, type Locale } from "../i18n/locales";
 import type { Kind } from "./kind";
+import { postPath } from "./routes";
 
 // Imagem OG do post sem capa (RF-16). Aqui só a parte pura; o
 // desenho com o sharp fica em og-image.ts.
@@ -8,8 +9,10 @@ import type { Kind } from "./kind";
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
 
-export function ogImagePath(id: string): string {
-  return `/blog/${id}/og.png`;
+// A ficha fica ao lado do post, em cada idioma: `/blog/<slug>/og.png` e
+// `/en/blog/<slug>/og.png`.
+export function ogImagePath(id: string, locale: Locale): string {
+  return `${postPath(id, locale)}og.png`;
 }
 
 /** Com capa, a capa ganha; sem capa, o build gera a ficha. */

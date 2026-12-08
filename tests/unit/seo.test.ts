@@ -4,6 +4,7 @@ import {
   absoluteUrl,
   blogPostingJsonLd,
   jsonLdScript,
+  languageAlternates,
   pageTitle,
   postToRssItem,
 } from "../../src/lib/seo";
@@ -146,5 +147,39 @@ describe("U5 jsonLdScript", () => {
 
     expect(raw).not.toContain("</script");
     expect(JSON.parse(raw)).toEqual({ headline: "a</script><b>" });
+  });
+});
+
+describe("U6 languageAlternates [RF-12]", () => {
+  it("com par, um link por idioma e o x-default no pt-BR", () => {
+    const expected = [
+      { hreflang: "pt-BR", path: "/artigos/" },
+      { hreflang: "en", path: "/en/articles/" },
+      { hreflang: "x-default", path: "/artigos/" },
+    ];
+    expect(
+      languageAlternates({
+        path: "/artigos/",
+        alternate: "/en/articles/",
+        locale: "pt-br",
+      }),
+    ).toEqual(expected);
+    expect(
+      languageAlternates({
+        path: "/en/articles/",
+        alternate: "/artigos/",
+        locale: "en",
+      }),
+    ).toEqual(expected);
+  });
+
+  it("sem par, nenhum", () => {
+    expect(
+      languageAlternates({
+        path: "/blog/so-em-pt/",
+        alternate: undefined,
+        locale: "pt-br",
+      }),
+    ).toEqual([]);
   });
 });

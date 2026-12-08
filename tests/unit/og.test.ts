@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { assertFontLoaded, escapeMarkup, wrapTitle } from "../../src/lib/og";
+import {
+  assertFontLoaded,
+  escapeMarkup,
+  ogImagePath,
+  wrapTitle,
+} from "../../src/lib/og";
 
 // Largura falsa: 10 px por caractere.
 const measure = (text: string) => text.length * 10;
@@ -70,5 +75,12 @@ describe("U5 escapeMarkup [RF-16]", () => {
     expect(escapeMarkup(`A & B <c> "d" 'e'`)).toBe(
       "A &amp; B &lt;c&gt; &quot;d&quot; &apos;e&apos;",
     );
+  });
+});
+
+describe("U6 ogImagePath [RF-16]", () => {
+  it("a ficha de cada idioma fica ao lado do post", () => {
+    expect(ogImagePath("um-post", "pt-br")).toBe("/blog/um-post/og.png");
+    expect(ogImagePath("um-post", "en")).toBe("/en/blog/um-post/og.png");
   });
 });

@@ -6,7 +6,7 @@ paths:
   - "src/layouts/**"
   - "src/components/**/*.{astro,svelte}"
   - "src/pages/**/*.astro"
-  - "src/pages/blog/*/og.png.ts"
+  - "src/lib/og-route.ts"
   - "tests/e2e/font*.spec.ts"
   - "tests/e2e/katex-metric.ts"
   - "tests/e2e/quality.spec.ts"
@@ -23,7 +23,7 @@ As famílias e os pesos estão na BRAND §5; os tetos, na SPEC §9. Aqui, como e
 - Fonts API do Astro, `fontProviders.local()` com os arquivos de `src/assets/fonts/` (os bytes do Fontsource; nome pelo hash do conteúdo). Sem pacote `@fontsource`, sem provedor remoto (o nome viria da URL, e o `cache.spec.ts` reprova) e sem Google Fonts.
 - Componente e página usam os tokens `--font-display`, `--font-sans` e `--font-mono`. A Plex Sans entra no texto e a Plex Mono no código pela troca de `--font-sans` e `--font-mono`.
 - As variáveis de família (`--font-plex-condensed`, `--font-plex-sans`, `--font-plex-mono`) só aparecem no `astro.config.mjs`, no `BaseLayout.astro`, no `@theme inline` do `global.css` e nos testes E2E, que leem a família pela variável.
-- As da imagem OG (`--font-og-display`, `--font-og-mono`, só `ttf`, sem `<Font>`) só aparecem no `astro.config.mjs` e em `src/pages/blog/[slug]/og.png.ts`.
+- As da imagem OG (`--font-og-display`, `--font-og-mono`, só `ttf`, sem `<Font>`) só aparecem no `astro.config.mjs` e em `src/lib/og-route.ts`, que as rotas `og.png.ts` dos dois idiomas chamam.
 - O Astro põe um sufixo de hash no nome da família: use o token ou a variável do `cssVariable`, nunca o nome escrito à mão.
 
 ## Custo

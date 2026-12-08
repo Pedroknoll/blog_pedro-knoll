@@ -16,6 +16,7 @@ import { remarkHasCode } from "./src/lib/remark-has-code.mjs";
 import { remarkNotebook } from "./src/lib/remark-notebook.mjs";
 import { remarkReadingTime } from "./src/lib/remark-reading-time.mjs";
 import { shikiCodeFrame } from "./src/lib/shiki-code-frame.mjs";
+import { sitemapOptions } from "./src/lib/sitemap.ts";
 import pkClaro from "./src/styles/shiki/pk-claro.json";
 import pkEscuro from "./src/styles/shiki/pk-escuro.json";
 
@@ -147,14 +148,9 @@ export default defineConfig({
     mdx({
       processor: unified({ remarkPlugins, rehypePlugins }),
     }),
-    // A página da inscrição confirmada é noindex e fica fora (RF-24, T-116),
-    // como a 404 em inglês, que o sitemap não reconhece como 404.
-    sitemap({
-      filter: (page) =>
-        !["/inscricao-confirmada/", "/en/404/"].includes(
-          new URL(page).pathname,
-        ),
-    }),
+    // Os dois idiomas com os alternativos, sem a inscrição confirmada e a 404
+    // em inglês (RF-10, T-190): src/lib/sitemap.ts.
+    sitemap(sitemapOptions()),
     svelte(),
     localeNotFoundIntegration(["en"]),
     headersIntegration(),

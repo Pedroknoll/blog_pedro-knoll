@@ -8,6 +8,8 @@ export type DiskPost = {
   description: string;
   tags: string[];
   draft: boolean;
+  // Tem `index.en.md(x)` na pasta (§6).
+  translated: boolean;
 };
 
 // A description numa linha, entre aspas duplas, como nos posts do disco.
@@ -57,6 +59,9 @@ export function diskPosts({ includeDrafts = false } = {}): DiskPost[] {
       description: readDescription(frontmatter, entry.name),
       tags: readTags(frontmatter, entry.name),
       draft,
+      translated: ["index.en.md", "index.en.mdx"].some((name) =>
+        fs.existsSync(path.join(root, entry.name, name)),
+      ),
     });
   }
   return posts.sort((left, right) => {

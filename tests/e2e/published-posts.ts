@@ -87,6 +87,11 @@ export async function pagesForTheme(page: Page): Promise<string[]> {
 }
 
 const englishPostHref = /^\/en\/blog\/[a-z0-9-]+\/$/;
+
+export function isEnglishPostPath(path: string): boolean {
+  return englishPostHref.test(path);
+}
+
 const englishTagHref = /^\/en\/tags\/[a-z0-9-]+\/$/;
 
 // As páginas em inglês que as checagens de qualidade percorrem (RNF-04,

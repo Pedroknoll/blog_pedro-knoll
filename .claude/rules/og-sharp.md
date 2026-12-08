@@ -2,7 +2,9 @@
 paths:
   - "src/lib/og-image.ts"
   - "src/lib/og.ts"
+  - "src/lib/og-route.ts"
   - "src/pages/blog/*/og.png.ts"
+  - "src/pages/en/blog/*/og.png.ts"
   - "src/assets/brand/og-ficha.ts"
 ---
 

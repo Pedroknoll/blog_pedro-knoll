@@ -180,7 +180,7 @@ Sem `client:*`, a figura sai como SVG no HTML, sem JavaScript; com `client:visib
 ### RF-10 RSS e sitemap
 
 - `/rss.xml` (pt-BR, `<language>pt-br</language>`) e `/en/rss.xml` (`<language>en</language>`), cada um com os posts do seu idioma, válidos no W3C Validator.
-- `sitemap-index.xml` gerado com as páginas dos dois idiomas, e cada URL com par traz os alternativos (`xhtml:link`) pela opção `i18n` do `@astrojs/sitemap`.
+- `sitemap-index.xml` gerado com as páginas dos dois idiomas, e cada URL com par traz os alternativos (`xhtml:link`) pela opção `i18n` do `@astrojs/sitemap`. Essa opção só junta os caminhos iguais depois do prefixo; as páginas fixas de segmento traduzido (`/artigos/` e `/en/articles/`, `/comece-aqui/` e `/en/start-here/`…) ganham o par pelo `serialize`, quando as duas estão no build.
 
 ### RF-11 Rascunhos só no preview
 
@@ -193,7 +193,7 @@ Post com `draft: true` fica fora das páginas, do feed e do sitemap no build de 
 - Todo post tem `og:image`, com `og:image:alt`, largura e altura, e o mesmo URL no `image` do JSON-LD: a capa ou a imagem gerada (RF-16).
 - Toda página tem `twitter:card`: `summary_large_image` com `og:image`, `summary` sem; com imagem, `twitter:image:alt` igual ao `og:image:alt`. Título, descrição e imagem do cartão vêm do `og:`, sem `twitter:` repetido.
 - A 404 não tem canonical nem `og:url` e leva `noindex`, porque a Cloudflare serve `/404` com status 200; a `/en/404` também.
-- **Idioma:** em inglês, os `<title>` com `Blog`, `Articles`, `Prototypes`, `Most voted`, `Start here`, `Tag: <tag>` e `Page not found`. Toda página com par tem um `link rel="alternate"` para cada idioma (`hreflang` `pt-BR` e `en`) e o `x-default` para o pt-BR; a canonical de cada uma aponta para ela mesma. O `og:locale` é `pt_BR` ou `en_US`, com o outro em `og:locale:alternate`, e o `inLanguage` do JSON-LD é o da página.
+- **Idioma:** em inglês, os `<title>` com `Blog`, `Articles`, `Prototypes`, `Most voted`, `Start here`, `Tag: <tag>` e `Page not found`. Toda página com par tem um `link rel="alternate"` para cada idioma (`hreflang` `pt-BR` e `en`) e o `x-default` para o pt-BR; a canonical de cada uma aponta para ela mesma, e o `canonical` do frontmatter vale só para o pt-BR. Página sem par não tem `hreflang`. O `og:locale` é `pt_BR` ou `en_US`, com o outro em `og:locale:alternate` só na página com par, e o `inLanguage` do JSON-LD é o da página.
 
 ### RF-14 Comece aqui
 
@@ -818,7 +818,7 @@ Funcionalidade: Votos nos dois idiomas [RF-25]
 | Índice do post | `fixture-mdx` (4 h2) e `fixture-sem-titulos` (sem índice) | `tests/e2e/` |
 | Comentários | `fixture-mdx`, com o widget num stub (`tests/e2e/giscus.ts`) | `tests/e2e/comments.spec.ts`; a URL e a sessão em `tests/unit/giscus.test.ts` |
 | Voto e compartilhar (RF-23) | `fixture-mdx` e `fixture-sem-titulos` (post curto) | `tests/e2e/post-actions.spec.ts` |
-| Post nos dois idiomas | `fixture-mdx` e o `index.en.mdx` dela | `tests/e2e/languages.spec.ts` (`lang` e seletor); o `hreflang`, na T-190 |
+| Post nos dois idiomas | `fixture-mdx` e o `index.en.mdx` dela | `tests/e2e/languages.spec.ts` (`lang`, `hreflang` e seletor); o head de cada página nos dois idiomas, em `tests/e2e/seo.spec.ts` |
 | Tradução obrigatória e desatualizada | — | Vitest: a obrigatória na T-195, a desatualizada na T-186 |
 | Busca por idioma | `fixture-mdx` e o `index.en.mdx` dela | API, sob a CSP efetiva, escrito na T-191 |
 | Votos nos dois idiomas | `fixture-mdx` | API, escrito na T-192 |
