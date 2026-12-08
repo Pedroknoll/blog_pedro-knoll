@@ -1,12 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import {
-  fixtureFormulas,
-  fixtureMd,
-  fixtureMdx,
-  fixtureTag,
-  fixtureTagMath,
-} from "./fixtures";
+import { fixtureMd, fixtureMdx, fixtureTag, fixtures } from "./fixtures";
 import { blockGiscus } from "./giscus";
 import { open } from "./page-helpers";
 
@@ -80,17 +74,12 @@ test.describe("Dois idiomas [P5, RF-12, RNF-09]", () => {
   });
 
   test("página sem par leva à home do outro idioma", async ({ page }) => {
-    // A fixture-formulas ainda não tem index.en.md (T-195), e a tag math só
-    // existe nela.
-    await open(page, fixtureFormulas.href);
+    // Toda fixture tem inglês (T-197): a página sem par do build de teste é
+    // a 404 de cada idioma.
+    await open(page, "/404.html");
     await expectSwitch(page, "en", "/en/");
-    expect(await hreflangPaths(page)).toEqual([]);
-    const response = await page.goto(en(fixtureFormulas.href));
-    expect(response?.status()).toBe(404);
-
-    await open(page, `/tags/${fixtureTagMath}/`);
-    await expectSwitch(page, "en", "/en/");
-    expect(await hreflangPaths(page)).toEqual([]);
+    await open(page, "/en/404.html");
+    await expectSwitch(page, "pt-BR", "/");
   });
 
   test("a 404 não tem hreflang", async ({ page }) => {
@@ -184,10 +173,7 @@ test.describe("Páginas em inglês [RF-01, RF-02, RF-14]", () => {
     const hrefs = await titles.evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute("href")),
     );
-    expect(hrefs).toContain(en(fixtureMd.href));
-    expect(hrefs).toContain(en(fixtureMdx.href));
-    // Só os posts com tradução (a obrigatória é a T-195).
-    expect(hrefs).not.toContain(en(fixtureFormulas.href));
+    for (const fixture of fixtures) expect(hrefs).toContain(fixture.enHref);
     for (const href of hrefs)
       expect(href).toMatch(/^\/en\/blog\/[a-z0-9-]+\/$/);
     await expect(
