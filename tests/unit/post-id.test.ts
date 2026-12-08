@@ -1,24 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { postIdFromEntry } from "../../src/lib/post-id";
 
-describe("postIdFromEntry", () => {
-  it("devolve o nome da pasta de index.mdx", () => {
-    expect(postIdFromEntry("minha-pasta/index.mdx")).toBe("minha-pasta");
-  });
+const segmentsError = (entry: string) =>
+  `Entrada de post inválida: "${entry}" precisa ter exatamente dois segmentos (pasta/index.md, pasta/index.mdx ou, na tradução, pasta/index.en.md e pasta/index.en.mdx).`;
 
-  it("devolve o nome da pasta de index.md", () => {
-    expect(postIdFromEntry("minha-pasta/index.md")).toBe("minha-pasta");
+describe("postIdFromEntry", () => {
+  it.each([
+    "minha-pasta/index.mdx",
+    "minha-pasta/index.md",
+    "minha-pasta/index.en.mdx",
+    "minha-pasta/index.en.md",
+  ])("devolve o nome da pasta de %s", (entry) => {
+    expect(postIdFromEntry(entry)).toBe("minha-pasta");
   });
 
   it("rejeita entry com um segmento", () => {
     expect(() => postIdFromEntry("index.mdx")).toThrow(
-      'Entrada de post inválida: "index.mdx" precisa ter exatamente dois segmentos (pasta/index.md ou pasta/index.mdx).',
+      segmentsError("index.mdx"),
     );
   });
 
   it("rejeita entry com mais de dois segmentos", () => {
-    expect(() => postIdFromEntry("a/b/index.mdx")).toThrow(
-      'Entrada de post inválida: "a/b/index.mdx" precisa ter exatamente dois segmentos (pasta/index.md ou pasta/index.mdx).',
+    expect(() => postIdFromEntry("a/b/index.en.mdx")).toThrow(
+      segmentsError("a/b/index.en.mdx"),
     );
   });
 

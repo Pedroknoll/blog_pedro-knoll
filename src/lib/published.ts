@@ -6,13 +6,28 @@ export function shouldShowFixtures(value: string | undefined): boolean {
   return value === "true";
 }
 
+// `index.{md,mdx}` não casa `index.en.mdx`: cada arquivo cai numa collection só.
 const INDEX_GLOB = "**/index.{md,mdx}";
+const TRANSLATION_GLOB = "**/index.en.{md,mdx}";
+
+function withoutFixtures(
+  glob: string,
+  showFixtures: boolean,
+): string | [string, string] {
+  if (showFixtures) return glob;
+  return [glob, "!fixture-*/**"];
+}
 
 export function postsGlobPattern(
   showFixtures: boolean,
 ): string | [string, string] {
-  if (showFixtures) return INDEX_GLOB;
-  return [INDEX_GLOB, "!fixture-*/**"];
+  return withoutFixtures(INDEX_GLOB, showFixtures);
+}
+
+export function translationsGlobPattern(
+  showFixtures: boolean,
+): string | [string, string] {
+  return withoutFixtures(TRANSLATION_GLOB, showFixtures);
 }
 
 // A ordem padrão dos posts: a data mais recente primeiro e, na mesma data, o

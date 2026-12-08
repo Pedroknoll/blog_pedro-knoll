@@ -1,0 +1,210 @@
+---
+title: "MDX fixture"
+
+description: "Test post in MDX with the figures, the explorables, the citations and the three callouts."
+
+sourceHash: "6202dd25b0f7f20da92ee6e74ef8540588704da19588d682204c7de92636fb87"
+
+citations:
+  - key: gpt2
+    type: model
+    authors:
+      - OpenAI
+    title: openai-community/gpt2
+    year: 2019
+    venue: Hugging Face
+    url: https://huggingface.co/openai-community/gpt2
+  - key: distill-multimodal
+    type: paper
+    authors:
+      - Gabriel Goh
+      - Nick Cammarata
+      - Chelsea Voss
+      - Shan Carter
+      - Michael Petrov
+      - Ludwig Schubert
+      - Alec Radford
+      - Chris Olah
+    title: Multimodal Neurons in Artificial Neural Networks
+    year: 2021
+    venue: Distill
+    url: https://distill.pub/2021/multimodal-neurons/
+  - key: astro-unified
+    type: article
+    authors:
+      - Astro
+    title: Unified API Reference
+    year: 2026
+    venue: Documentação do Astro
+    url: https://docs.astro.build/en/reference/markdown-processors/unified/
+
+appendices:
+  - title: How citations work
+    paragraphs:
+      - An in-text citation is a number in square brackets. The number follows the list of citations at the end of the post, grouped by type, and the link goes to the item. A citation may have no number in the text, like the model in this list.
+---
+
+import Notebook from "~/components/marimo/Notebook.astro";
+import Callout from "~/components/ui/Callout.astro";
+import Arrow from "~/components/viz/Arrow.svelte";
+import Explorable from "~/components/viz/Explorable.svelte";
+import Figure from "~/components/viz/Figure.astro";
+import IslandProof from "~/components/viz/IslandProof.svelte";
+import Matrix from "~/components/viz/Matrix.svelte";
+import Stepper from "~/components/viz/Stepper.svelte";
+import Tensor from "~/components/viz/Tensor.svelte";
+import Vector from "~/components/viz/Vector.svelte";
+import { heatmapTable } from "~/lib/viz/heatmap";
+import { stepTable } from "~/lib/viz/steps";
+import attention from "./data/attention.json";
+
+export const stepperSteps = [
+  { label: "The highlight starts at the first cell.", highlight: [0, 0] },
+  { label: "The highlight moves one column.", highlight: [0, 1] },
+  { label: "The highlight moves down one row.", highlight: [1, 1] },
+];
+
+The `unified` processor handles the Markdown [@astro-unified].
+
+The end of the post follows the Distill model [@distill-multimodal].
+
+For $\mathbf{x} \in \mathbb{R}^n$, the sum $\sum_{i} x_i^2$ of the squares is the squared norm:
+
+$$
+\sum_{i=1}^{n} x_i^2 = \lVert x \rVert^2
+$$
+
+<Callout variant="note">
+
+To see the site as in production, run `pnpm build && npx wrangler dev`.
+
+</Callout>
+
+<Callout variant="caution">
+
+Do not edit `dist/_headers` by hand: the file is generated in the build.
+
+</Callout>
+
+<Callout variant="result" value="Home LCP 1202 ms → 1352 ms">
+
+Effect of the signature fonts in T-43, median of 3 in local Lighthouse.
+
+</Callout>
+
+## Framed figures
+
+<Figure
+  number={1}
+  name="t72-matrix-vector"
+  width={280}
+  height={176}
+  title="A 4 by 4 matrix that becomes a vector of 4"
+  summary="A matrix of 4 by 4 cells, an arrow and a column vector of 4 cells, with the dimension [4]."
+  caption="A 4 × 4 matrix becomes a vector of 4 elements."
+  data={{
+    columns: ["Element", "Shape"],
+    rows: [
+      ["Matrix", "4 × 4"],
+      ["Vector", "4"],
+    ],
+  }}
+>
+  <Matrix x={24} y={32} rows={4} cols={4} highlight={[0, 0]} />
+  <Arrow from={[140, 86]} to={[172, 86]} />
+  <Vector x={180} y={32} length={4} orientation="column" dimension="[4]" />
+</Figure>
+
+<Figure
+  number={2}
+  name="t72-tensor"
+  width={280}
+  height={200}
+  title="A 3 by 4 by 4 tensor"
+  summary="Three stacked layers of 4 by 4 cells, with the dimension [3, 4, 4]."
+  caption="A tensor of shape [3, 4, 4]: three stacked 4 × 4 matrices."
+  data={{
+    columns: ["Axis", "Size"],
+    rows: [
+      ["layers", "3"],
+      ["rows", "4"],
+      ["columns", "4"],
+    ],
+  }}
+>
+  <Tensor
+    x={80}
+    y={48}
+    depth={3}
+    rows={4}
+    cols={4}
+    shape="[3, 4, 4]"
+    highlight={[0, 0]}
+  />
+</Figure>
+
+## One figure in two modes
+
+The same component renders as a static figure, without JavaScript, and as an explorable, which only loads when it reaches the screen.
+
+<IslandProof
+  rows={5}
+  cols={5}
+  title="5 by 5 grid, static"
+  summary="A grid of 5 by 5 cells with the first one highlighted."
+/>
+
+<IslandProof
+  client:visible
+  controls
+  rows={5}
+  cols={5}
+  title="5 by 5 grid, explorable"
+  summary="A grid of 5 by 5 cells; Previous and Next move the highlight."
+/>
+
+## Steps and explorables
+
+A step-by-step figure moves the highlight with Previous and Next. The map does not recompute the model: the control only picks a row of the table that came ready.
+
+<Figure
+  island
+  number={3}
+  caption="Three steps move the highlight in a 4 × 4 matrix."
+  data={stepTable(stepperSteps)}
+>
+  <Stepper
+    client:visible
+    name="t20-stepper"
+    title="A 4 by 4 matrix in three steps"
+    summary="A matrix of 4 by 4 cells; Previous and Next move the highlight."
+    rows={4}
+    cols={4}
+    dimension="[4, 4]"
+    steps={stepperSteps}
+  />
+</Figure>
+
+<Figure
+  island
+  number={4}
+  caption="The query picks the row; the largest weight in each row is in the live text."
+  data={heatmapTable(attention.tokens, attention.weights)}
+>
+  <Explorable
+    client:visible
+    name="t20-heatmap"
+    title="Attention of the five tokens"
+    summary="A 5 by 5 attention map; the query picks the outlined row."
+    tokens={attention.tokens}
+    weights={attention.weights}
+  />
+</Figure>
+
+## Notebook on molab
+
+The same notebook, once to run in the browser and once on the server with a GPU.
+
+<Notebook src="./notebooks/prova.py" />
+
+<Notebook src="./notebooks/prova.py" gpu />
