@@ -2,6 +2,7 @@
 import Email from "~/assets/brand/icones/icone-email.svg";
 import { toLocale, useTranslations } from "~/i18n";
 import { newsletterAction } from "~/lib/newsletter";
+import { site } from "~/site.config";
 
 // Newsletter no Kit (RF-24, T-116): formulário HTML do próprio
 // site, sem o script do Kit, com um só campo (`email_address`). O envio vai
@@ -24,7 +25,10 @@ interface Props {
 }
 
 const { class: className } = Astro.props;
-const t = useTranslations(toLocale(Astro.currentLocale)).newsletter;
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale).newsletter;
+// O formulário do Kit do idioma da página (T-192).
+const action = newsletterAction(site.newsletter.formIds[locale]);
 ---
 
 <section
@@ -63,7 +67,7 @@ const t = useTranslations(toLocale(Astro.currentLocale)).newsletter;
     <div class="mt-4 @3xl:mt-0">
       <form
         method="post"
-        action={newsletterAction()}
+        action={action}
         accept-charset="UTF-8"
         class="flex flex-col gap-2 @md:flex-row"
       >

@@ -1,12 +1,14 @@
 ---
 import BaseLayout from "~/layouts/BaseLayout.astro";
+import { kindPath, pagePath } from "~/lib/routes";
 import { pageTitle } from "~/lib/seo";
 import { site } from "~/site.config";
 
 // Para onde o Kit leva o leitor depois da confirmação do double opt-in
 // (RF-24, T-116). O texto mora nesta página. Estática e sem script próprio;
-// noindex, sem canonical (como o 404), fora do sitemap (astro.config.mjs) e
-// do RSS. Nada aqui lê a query string que o Kit acrescenta.
+// noindex, sem canonical (como o 404), fora do sitemap (src/lib/sitemap.ts) e
+// do RSS. Nada aqui lê a query string que o Kit acrescenta. O par em inglês é
+// a /en/subscription-confirmed/, o destino do formulário em inglês (T-192).
 
 const heading = "Inscrição confirmada.";
 const description = "Inscrição confirmada na newsletter do pk.log.";
@@ -18,6 +20,7 @@ const page = heading.replace(/\.$/, "");
   description={description}
   ogTitle={page}
   ogType="website"
+  alternate={pagePath("confirmed", "en")}
 >
   <meta slot="head" name="robots" content="noindex" />
   <div class="mx-auto w-full max-w-[52rem] px-4 py-10 lg:py-14">
@@ -31,10 +34,10 @@ const page = heading.replace(/\.$/, "");
       </p>
       <ul>
         <li>
-          <a href="/comece-aqui/">Comece aqui</a>
+          <a href={pagePath("startHere", "pt-br")}>Comece aqui</a>
         </li>
         <li>
-          <a href="/artigos/">Artigos</a>
+          <a href={kindPath("article", "pt-br")}>Artigos</a>
         </li>
       </ul>
     </div>

@@ -1,0 +1,53 @@
+---
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import { getPublishedPosts } from "~/lib/getPublishedPosts";
+import { kindCounts } from "~/lib/kind";
+import { kindPath, pagePath } from "~/lib/routes";
+import { pageTitle } from "~/lib/seo";
+import { site } from "~/site.config";
+
+// Subscription confirmed (RF-24, T-192): para onde o formulário do Kit em
+// inglês leva o leitor depois do double opt-in, com as regras da
+// /inscricao-confirmada/, que é o par dela. O texto mora nesta página.
+// Estática e sem script próprio; noindex, sem canonical, fora do sitemap
+// (src/lib/sitemap.ts) e do RSS.
+
+const heading = "Subscription confirmed.";
+const description = "Your subscription to the pk.log newsletter is confirmed.";
+const page = heading.replace(/\.$/, "");
+// O /en/articles/ só existe com artigo traduzido (RF-02).
+const hasArticles = kindCounts(await getPublishedPosts("en")).some(
+  ({ kind }) => kind === "article",
+);
+---
+
+<BaseLayout
+  title={pageTitle({ page }, site)}
+  description={description}
+  ogTitle={page}
+  ogType="website"
+  alternate={pagePath("confirmed", "pt-br")}
+>
+  <meta slot="head" name="robots" content="noindex" />
+  <div class="mx-auto w-full max-w-[52rem] px-4 py-10 lg:py-14">
+    <h1 class="font-display text-4xl font-semibold leading-tight text-balance text-ink sm:text-[2.75rem]">
+      {heading}
+    </h1>
+    <div class="prose prose-site mt-4 min-w-0 [--tw-prose-body:var(--color-muted)]">
+      <p>
+        Done, your email is confirmed. The next post lands in your inbox as soon
+        as it's out. In the meantime, here's a good place to start:
+      </p>
+      <ul>
+        <li>
+          <a href={pagePath("startHere", "en")}>Start here</a>
+        </li>
+        {hasArticles && (
+          <li>
+            <a href={kindPath("article", "en")}>Articles</a>
+          </li>
+        )}
+      </ul>
+    </div>
+  </div>
+</BaseLayout>

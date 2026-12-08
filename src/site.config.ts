@@ -1,4 +1,5 @@
 import avatar from "~/assets/avatar.jpg";
+import type { Locale } from "~/i18n/locales";
 
 export const site = {
   title: "pk.log",
@@ -20,5 +21,14 @@ export const site = {
     categoryId: "DIC_kwDOVH1vr84DMI1M",
     discussions:
       "https://github.com/Pedroknoll/blog_pedro-knoll/discussions/categories/coment%C3%A1rios",
+  },
+  // Newsletter no Kit (RF-24, T-116, T-192): um formulário por idioma, cada
+  // um com a sua lista, a confirmação e o redirecionamento para a inscrição
+  // confirmada do idioma dele. Os ids são públicos: estão no action do form.
+  newsletter: {
+    formIds: { "pt-br": "10260766", en: "10304455" } satisfies Record<
+      Locale,
+      string
+    >,
   },
 } as const;
