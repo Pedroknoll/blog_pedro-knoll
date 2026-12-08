@@ -31,8 +31,8 @@ export function segmentPairLinks(
   ];
 }
 
-// O plugin chama o `filter` com todas as URLs antes do primeiro `serialize`:
-// o conjunto que o `filter` guarda é o das páginas do build. O `serialize` não
+// O plugin passa todas as URLs pela seleção antes do primeiro `serialize`: o
+// conjunto que a seleção guarda é o das páginas do build. O `serialize` não
 // lança erro, porque o plugin o engole e não grava o sitemap.
 export function sitemapOptions() {
   const urls = new Set<string>();
