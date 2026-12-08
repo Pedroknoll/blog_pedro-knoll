@@ -25,6 +25,9 @@ interface Props {
     alt: string;
   };
   jsonLd?: unknown;
+  // O caminho da mesma página no outro idioma, quando ela existe (o seletor
+  // do header; sem ele, a home do outro idioma).
+  alternate?: string;
 }
 
 const {
@@ -38,6 +41,7 @@ const {
   tags,
   image,
   jsonLd,
+  alternate,
 } = Astro.props;
 const locale = toLocale(Astro.currentLocale);
 const t = useTranslations(locale);
@@ -97,7 +101,7 @@ const rssHref = absoluteUrl("/rss.xml", Astro.site);
     >
       {t.skipToContent}
     </a>
-    <Header />
+    <Header alternate={alternate} />
     <main id="conteudo">
       <slot />
     </main>

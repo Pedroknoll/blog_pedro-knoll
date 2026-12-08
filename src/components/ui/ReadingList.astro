@@ -12,9 +12,10 @@ interface Props {
   label?: string;
 }
 
-const t = useTranslations(toLocale(Astro.currentLocale));
+const locale = toLocale(Astro.currentLocale);
+const t = useTranslations(locale);
 const { items, label = t.list.readingList } = Astro.props;
-const posts = await getPublishedPosts();
+const posts = await getPublishedPosts(locale);
 const resolved = resolveReadingList(items, posts);
 
 const rows = await Promise.all(

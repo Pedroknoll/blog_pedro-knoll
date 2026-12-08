@@ -4,6 +4,8 @@
 
 type Copy = { text: string; label: string };
 
+const minutes = (n: number): string => `${n} ${n === 1 ? "minuto" : "minutos"}`;
+
 export const commonPtBr = {
   // `21.out.2026` (RF-04): a lista fixa, sem `Intl`.
   months: [
@@ -20,9 +22,10 @@ export const commonPtBr = {
     "nov",
     "dez",
   ],
-  minutes: (n: number): string => `${n} ${n === 1 ? "minuto" : "minutos"}`,
-  // "de leitura" vai só no `title` e no texto para leitor de tela.
-  reading: (minutes: string): string => `${minutes} de leitura`,
+  minutes,
+  // "de leitura" vai só no `title` e no texto para leitor de tela. Recebe o
+  // número, porque o inglês muda a forma (`11-minute read`).
+  reading: (n: number): string => `${minutes(n)} de leitura`,
   readingSuffix: " de leitura",
   novo: "NOVO",
   voteWord: (n: number): string => (n === 1 ? "voto" : "votos"),

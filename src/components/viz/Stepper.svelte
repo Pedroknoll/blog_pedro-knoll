@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
 
   import { commonStrings } from "~/i18n/common";
-  import { DEFAULT_LOCALE } from "~/i18n/locales";
+  import { DEFAULT_LOCALE, type Locale } from "~/i18n/locales";
   import {
     assertHighlight,
     clampIndex,
@@ -21,13 +21,23 @@
     cols: number;
     dimension: string;
     steps: readonly Step[];
+    // O idioma da página (T-189): o `figs/<Nome>.astro` passa o
+    // `Astro.currentLocale`, e o MDX em inglês, `"en"`.
+    locale?: Locale;
   };
 
-  let { name, title, summary, rows, cols, dimension, steps }: Props = $props();
+  let {
+    name,
+    title,
+    summary,
+    rows,
+    cols,
+    dimension,
+    steps,
+    locale = DEFAULT_LOCALE,
+  }: Props = $props();
 
-  // O idioma ainda é o padrão: como ele chega à figura de um post em inglês é
-  // da T-189 (a viz está congelada, sem prop nova).
-  const text = commonStrings(DEFAULT_LOCALE).stepper;
+  const text = $derived(commonStrings(locale).stepper);
 
   let index = $state(0);
   let hydrated = $state(false);
@@ -40,7 +50,7 @@
     const current = steps[clampIndex(index, steps.length)];
     return [current?.highlight[0] ?? 0, current?.highlight[1] ?? 0];
   });
-  const live = $derived(stepText(index, steps));
+  const live = $derived(stepText(index, steps, locale));
 
   onMount(() => {
     hydrated = true;

@@ -1,6 +1,6 @@
 ---
 import { toLocale, useTranslations } from "~/i18n";
-import { tagPath } from "~/lib/tags";
+import { tagPath } from "~/lib/routes";
 
 interface Props {
   tags: string[];
@@ -8,18 +8,16 @@ interface Props {
 }
 
 const { tags, class: className = "mt-3 flex flex-wrap gap-2" } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
 const linkClass =
   "inline-block rounded border border-line px-2 py-0.5 font-mono text-xs text-ink hover:text-accent focus-visible:text-accent";
 ---
 
 {tags.length > 0 && (
-  <ul
-    class={className}
-    aria-label={useTranslations(toLocale(Astro.currentLocale)).tags}
-  >
+  <ul class={className} aria-label={useTranslations(locale).tags}>
     {tags.map((tag) => (
       <li>
-        <a class={linkClass} href={tagPath(tag)}>
+        <a class={linkClass} href={tagPath(tag, locale)}>
           {tag}
         </a>
       </li>

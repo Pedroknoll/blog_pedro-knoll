@@ -30,7 +30,7 @@ const photo = await getImage({ src: site.author.avatar, width: 176 });
       {t.hello}
     </span>{" "}
     <span class="block" data-greeting-line>
-      {t.article}{" "}
+      {t.article && <>{t.article} </>}
       <span data-greeting-name class="font-display font-semibold not-italic">
         Pedro
       </span>

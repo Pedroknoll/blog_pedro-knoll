@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
 
   import { commonStrings } from "~/i18n/common";
-  import { DEFAULT_LOCALE } from "~/i18n/locales";
+  import { DEFAULT_LOCALE, type Locale } from "~/i18n/locales";
   import { cellRects, gridSize } from "~/lib/viz/cells";
 
   type Props = {
@@ -12,6 +12,9 @@
     summary: string;
     controls?: boolean;
     start?: number;
+    // O idioma da página (T-189): o `figs/<Nome>.astro` passa o
+    // `Astro.currentLocale`, e o MDX em inglês, `"en"`.
+    locale?: Locale;
   };
 
   const size = 24;
@@ -25,11 +28,10 @@
     summary,
     controls = false,
     start = 0,
+    locale = DEFAULT_LOCALE,
   }: Props = $props();
 
-  // O idioma ainda é o padrão: como ele chega à figura de um post em inglês é
-  // da T-189 (a viz está congelada, sem prop nova).
-  const text = commonStrings(DEFAULT_LOCALE).stepper;
+  const text = $derived(commonStrings(locale).stepper);
 
   let offset = $state(0);
   let hydrated = $state(false);

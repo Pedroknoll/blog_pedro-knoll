@@ -2,10 +2,10 @@
 // post por traço, o que tem mais dele (o pior caso). Todos os posts passam
 // pelo Lighthouse no workflow semanal `lighthouse-all.yml`.
 //
-// Tamanho: a home e no máximo 4 posts. No CI, uma URL (5 execuções) custa
-// de 52 a 59 s, ~55 s (T-137, runs 48137569567 e 48137569746 do PR #187):
-// 5 URLs ≈ 4,5 min. O `/en/` (T-189) dobra a conta e não pode passar de
-// ~10 min no job.
+// Tamanho: no máximo 4 posts, medidos nos dois idiomas com as duas homes
+// (`lighthouserc.cjs`): até 10 URLs. No CI, uma URL (5 execuções) custa de
+// 52 a 59 s, ~55 s (T-137, runs 48137569567 e 48137569746 do PR #187): 10
+// URLs ≈ 9 min, no teto de ~10 min do job.
 
 export type Traits = {
   math: number;

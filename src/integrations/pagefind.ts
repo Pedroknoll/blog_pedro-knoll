@@ -25,15 +25,25 @@ async function dropLoneLetterMatches(scriptPath: string): Promise<void> {
   await writeFile(scriptPath, source.replace(searchCall, filteredSearch));
 }
 
+// Os posts dos dois idiomas: `blog/` e `en/blog/` (o `postGlob` casa os dois).
+// O índice e a conferência por idioma são da busca (RF-15).
+const BLOG_DIRECTORIES = ["blog", "en/blog"];
+
 async function postPageCount(directory: string): Promise<number> {
-  const entries = await readdir(join(directory, "blog"), {
-    withFileTypes: true,
-  });
+  let count = 0;
+  for (const blog of BLOG_DIRECTORIES) {
+    count += await postsIn(join(directory, blog));
+  }
+  return count;
+}
+
+async function postsIn(blog: string): Promise<number> {
+  const entries = await readdir(blog, { withFileTypes: true }).catch(() => []);
   let count = 0;
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
     try {
-      await stat(join(directory, "blog", entry.name, "index.html"));
+      await stat(join(blog, entry.name, "index.html"));
       count += 1;
     } catch {
       // Pasta sem a página do post.

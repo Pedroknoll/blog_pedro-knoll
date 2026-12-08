@@ -4,7 +4,6 @@
 // os links funcionam, sem progresso e sem seção ativa.
 import Clock from "~/assets/brand/icones/icone-relogio.svg";
 import { toLocale, useTranslations } from "~/i18n";
-import { formatMinutes } from "~/lib/format-minutes";
 
 export interface TocHeading {
   slug: string;
@@ -17,12 +16,7 @@ interface Props {
 }
 
 const { headings, minutesRead } = Astro.props;
-const locale = toLocale(Astro.currentLocale);
-const t = useTranslations(locale);
-const minutesText =
-  typeof minutesRead === "number"
-    ? formatMinutes(minutesRead, locale)
-    : undefined;
+const t = useTranslations(toLocale(Astro.currentLocale));
 ---
 
 <nav aria-label={t.post.toc} data-post-toc class="font-sans text-ink">
@@ -81,7 +75,7 @@ const minutesText =
       </li>
     ))}
   </ol>
-  {minutesText && (
+  {typeof minutesRead === "number" && (
     <p
       data-toc-reading
       class="mt-3 flex items-center gap-1.5 px-2 font-mono text-xs text-muted"
@@ -92,7 +86,7 @@ const minutesText =
         height={12}
         class="inline-block shrink-0"
       />
-      <span data-toc-minutes>{t.reading(minutesText)}</span>
+      <span data-toc-minutes>{t.reading(minutesRead)}</span>
     </p>
   )}
 </nav>

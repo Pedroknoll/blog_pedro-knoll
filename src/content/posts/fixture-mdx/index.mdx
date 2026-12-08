@@ -55,18 +55,11 @@ import Explorable from "~/components/viz/Explorable.svelte";
 import Figure from "~/components/viz/Figure.astro";
 import IslandProof from "~/components/viz/IslandProof.svelte";
 import Matrix from "~/components/viz/Matrix.svelte";
-import Stepper from "~/components/viz/Stepper.svelte";
 import Tensor from "~/components/viz/Tensor.svelte";
 import Vector from "~/components/viz/Vector.svelte";
 import { heatmapTable } from "~/lib/viz/heatmap";
-import { stepTable } from "~/lib/viz/steps";
 import attention from "./data/attention.json";
-
-export const stepperSteps = [
-  { label: "O destaque começa na primeira casa.", highlight: [0, 0] },
-  { label: "O destaque anda uma coluna.", highlight: [0, 1] },
-  { label: "O destaque desce uma linha.", highlight: [1, 1] },
-];
+import Passos from "./figs/Passos.astro";
 
 O processador `unified` trata o Markdown [@astro-unified].
 
@@ -171,23 +164,7 @@ O mesmo componente sai como figura estática, sem JavaScript, e como explorável
 
 Um passo a passo troca o destaque com Anterior e Próximo. O mapa não recalcula o modelo: o controle só escolhe uma linha da tabela que já veio pronta.
 
-<Figure
-  island
-  number={3}
-  caption="Três passos movem o destaque numa matriz 4 × 4."
-  data={stepTable(stepperSteps)}
->
-  <Stepper
-    client:visible
-    name="t20-stepper"
-    title="Matriz 4 por 4 em três passos"
-    summary="Matriz de 4 por 4 células; Anterior e Próximo movem o destaque."
-    rows={4}
-    cols={4}
-    dimension="[4, 4]"
-    steps={stepperSteps}
-  />
-</Figure>
+<Passos number={3} />
 
 <Figure
   island

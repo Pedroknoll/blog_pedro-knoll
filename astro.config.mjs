@@ -9,6 +9,7 @@ import rehypeKatex from "rehype-katex";
 import remarkMath from "remark-math";
 
 import { headersIntegration } from "./src/integrations/headers.ts";
+import { localeNotFoundIntegration } from "./src/integrations/not-found.ts";
 import { pagefindIntegration } from "./src/integrations/pagefind.ts";
 import { remarkCitations } from "./src/lib/remark-citations.mjs";
 import { remarkHasCode } from "./src/lib/remark-has-code.mjs";
@@ -62,6 +63,14 @@ function face(weight, style, file) {
 export default defineConfig({
   site: process.env.SITE_URL ?? "https://blog.exemplo.com",
   output: "static",
+  // P5, ADR-08: o pt-BR na raiz e o inglês sob /en/. Os ids são os de
+  // `src/i18n/locales.ts`; o Astro não traduz segmentos de rota, e o mapa
+  // está em `src/lib/routes.ts`.
+  i18n: {
+    defaultLocale: "pt-br",
+    locales: ["pt-br", "en"],
+    routing: { prefixDefaultLocale: false },
+  },
   // Arquivos locais (T-95): o Astro nomeia a fonte local pelo hash do
   // conteúdo, e a fonte remota pelo hash da URL. Os bytes são os do
   // Fontsource 5.3.0 (OFL, src/assets/fonts/OFL.txt). Trocar o arquivo muda
@@ -138,11 +147,16 @@ export default defineConfig({
     mdx({
       processor: unified({ remarkPlugins, rehypePlugins }),
     }),
-    // A página da inscrição confirmada é noindex e fica fora (RF-24, T-116).
+    // A página da inscrição confirmada é noindex e fica fora (RF-24, T-116),
+    // como a 404 em inglês, que o sitemap não reconhece como 404.
     sitemap({
-      filter: (page) => new URL(page).pathname !== "/inscricao-confirmada/",
+      filter: (page) =>
+        !["/inscricao-confirmada/", "/en/404/"].includes(
+          new URL(page).pathname,
+        ),
     }),
     svelte(),
+    localeNotFoundIntegration(["en"]),
     headersIntegration(),
     pagefindIntegration(),
   ],

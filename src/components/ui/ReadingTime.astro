@@ -6,26 +6,26 @@ import { toLocale, useTranslations } from "~/i18n";
 // leitor de tela, "de leitura". `class` troca o padrão inteiro.
 
 interface Props {
-  minutesText: string;
+  minutes: number;
   as?: "span" | "p";
   class?: string;
 }
 
 const {
-  minutesText,
+  minutes,
   as: Tag = "span",
   class: className = "inline-flex items-center gap-1.5 whitespace-nowrap",
 } = Astro.props;
 const t = useTranslations(toLocale(Astro.currentLocale));
 ---
 
-<Tag data-reading="" title={t.reading(minutesText)} class={className}>
+<Tag data-reading="" title={t.reading(minutes)} class={className}>
   <Clock
     aria-hidden="true"
     width={12}
     height={12}
     class="inline-block shrink-0"
   />
-  <span>{minutesText}</span>
+  <span>{t.minutes(minutes)}</span>
   <span class="sr-only">{t.readingSuffix}</span>
 </Tag>

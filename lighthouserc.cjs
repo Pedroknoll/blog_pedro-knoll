@@ -49,6 +49,20 @@ function postSlugs(distDir) {
     .sort();
 }
 
+// Os dois idiomas (RNF-01, T-189): cada post medido em pt-BR e, quando tem
+// tradução no dist/, também em /en/blog/.
+function postUrls(distDir, slugs) {
+  const english = new Set(postSlugs(path.join(distDir, "en")));
+  return [
+    ...slugs.map((slug) => `http://localhost/blog/${slug}/`),
+    ...slugs
+      .filter((slug) => english.has(slug))
+      .map((slug) => `http://localhost/en/blog/${slug}/`),
+  ];
+}
+
+const HOMES = ["http://localhost/", "http://localhost/en/"];
+
 function sampledSlugs(distDir, slugs) {
   const sample = lighthouseSample(
     slugs.map((slug) => ({
@@ -101,9 +115,10 @@ if (scope === undefined) {
     );
   }
 
-  // T-86: no modo posts, só a home e os posts tocados que estão no dist/.
-  // T-137: no sample (sem a variável ou vazia), a home e a amostra por
-  // traço; no all, que só o workflow semanal usa, a home e todos os posts.
+  // T-86: no modo posts, só as homes e os posts tocados que estão no dist/.
+  // T-137: no sample (sem a variável ou vazia), as homes e a amostra por
+  // traço; no all, que só o workflow semanal usa, as homes e todos os posts.
+  // A amostra sai do HTML em pt-BR e é medida nos dois idiomas: até 10 URLs.
   const mode = process.env.LIGHTHOUSE_MODE || "sample";
   let measured;
   if (mode === "all") {
@@ -123,10 +138,7 @@ if (scope === undefined) {
 
   module.exports = configFor(
     "./dist",
-    [
-      "http://localhost/",
-      ...measured.map((slug) => `http://localhost/blog/${slug}/`),
-    ],
+    [...HOMES, ...postUrls(distDir, measured)],
     "./lhci-report",
   );
 } else if (scope === "fixtures") {
@@ -144,7 +156,7 @@ if (scope === undefined) {
 
   module.exports = configFor(
     collectDir(distName),
-    slugs.map((slug) => `http://localhost/blog/${slug}/`),
+    postUrls(distDir, slugs),
     "./lhci-report/fixtures",
   );
 } else {

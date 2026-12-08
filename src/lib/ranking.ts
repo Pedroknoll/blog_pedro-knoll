@@ -4,6 +4,7 @@ import { formatPubDate } from "./format-date";
 import { formatMinutes } from "./format-minutes";
 import { isNew } from "./novo";
 import { byNewest } from "./published";
+import { postPath } from "./routes";
 import type { CatalogEntry } from "./votes-catalog";
 import { voteDisplay, type VoteDisplay } from "./votes-format";
 
@@ -69,7 +70,7 @@ export function rankItemText(
   return {
     slug: post.slug,
     position: String(index + 1).padStart(2, "0"),
-    href: `/blog/${post.slug}/`,
+    href: postPath(post.slug, locale),
     title: post.title,
     description: post.description,
     tags: post.tags.join(" "),
@@ -77,7 +78,7 @@ export function rankItemText(
     date: formatted.text,
     novo: isNew(post.date, now) ? text.novo : "",
     minutes,
-    readingTitle: text.reading(minutes),
+    readingTitle: text.reading(post.minutes),
     votes: voteDisplay(count, locale),
   };
 }

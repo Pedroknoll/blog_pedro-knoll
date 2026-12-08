@@ -1,11 +1,11 @@
-import type { CollectionEntry } from "astro:content";
+import type { PublishedPost } from "./getPublishedPosts";
 
 import { minutesReadOf } from "./reading-minutes";
 import { shouldShowDrafts } from "./published";
 import { listCatalog } from "./votes-catalog";
 
 export async function pageCatalog(
-  posts: readonly CollectionEntry<"posts">[],
+  posts: readonly PublishedPost[],
 ): Promise<string> {
   const enriched = await Promise.all(
     posts.map(async (post) => ({

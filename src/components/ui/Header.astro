@@ -1,15 +1,21 @@
 ---
 import BrandSymbol from "~/assets/brand/pklog-simbolo-currentcolor.svg";
+import LanguageSwitch from "~/components/ui/LanguageSwitch.astro";
 import SearchButton from "~/components/ui/SearchButton.astro";
 import ThemeToggle from "~/components/ui/ThemeToggle.astro";
 import Wordmark from "~/components/ui/Wordmark.astro";
 import { toLocale, useTranslations } from "~/i18n";
 import { getPublishedPosts } from "~/lib/getPublishedPosts";
 import { headerLinks, isCurrentPath } from "~/lib/nav";
+import { homePath } from "~/lib/routes";
+
+interface Props {
+  alternate?: string;
+}
 
 const locale = toLocale(Astro.currentLocale);
 const t = useTranslations(locale);
-const links = headerLinks(await getPublishedPosts(), locale);
+const links = headerLinks(await getPublishedPosts(locale), locale);
 const pathname = Astro.url.pathname;
 
 const linkClass =
@@ -20,7 +26,7 @@ const linkClass =
   <div class="mx-auto flex w-full max-w-site flex-wrap items-center px-4 md:flex-nowrap">
     <a
       class="inline-flex items-center gap-[0.42em] text-[1.25rem] leading-none text-ink"
-      href="/"
+      href={homePath(locale)}
     >
       <BrandSymbol aria-hidden="true" class="size-[1.55em] flex-none" />
       <Wordmark />
@@ -56,6 +62,13 @@ const linkClass =
         data-header-divider
       ></span>
       <ThemeToggle />
+      {/* O seletor de idioma não usa JavaScript: o filete dele fica sempre. */}
+      <span
+        aria-hidden="true"
+        class="mx-3 h-4 w-px flex-none bg-line"
+        data-language-divider
+      ></span>
+      <LanguageSwitch alternate={Astro.props.alternate} class={linkClass} />
     </div>
   </div>
 </header>
