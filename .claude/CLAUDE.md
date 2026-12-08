@@ -46,6 +46,7 @@ Um post que precisa mudar algo fora da pasta dele não é post: a mudança vira 
 | Testes E2E             | `pnpm playwright test` (contra `astro preview` do build de teste; local, o webServer roda `SHOW_FIXTURES=true pnpm build`; de dentro de um agente, `env -u AI_AGENT -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT pnpm playwright test`, porque o `astro preview` que detecta agente vai para segundo plano e o webServer acusa saída precoce) |
 | Testes de API          | `SHOW_FIXTURES=true pnpm build && pnpm exec playwright test -c playwright.api.config.ts` (`tests/api/`, contra o `wrangler dev` com um D1 local zerado a cada execução; no CI, o job `api` usa o `dist-fixtures`) |
 | Dados pré-calculados   | `uv run scripts/build-data.py <pasta do post>` (na máquina do autor; roda o `data/build.py` do post e grava o lock; sem argumento, todos) |
+| Lighthouse             | `pnpm exec lhci autorun` (depois do `pnpm build`; mede a home e a amostra de posts do modo `full`; com `LIGHTHOUSE_MODE=all`, todos os posts, como o passe semanal) |
 | Figuras no `dist/`     | `pnpm check:svg` (depois do build; no de teste, `node scripts/check-svg.mjs dist-fixtures`; reprova tag que fecha o `svg`) |
 | Tempo até a math      | `node scripts/measure-katex-fonts.mjs dist-fixtures /blog/fixture-formulas/` (depois do build; Slow 4G aplicado, mediana de 5; fora do CI, para a tarefa que medir um arquivo do KaTeX a mais) |
 

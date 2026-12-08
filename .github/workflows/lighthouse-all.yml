@@ -1,0 +1,55 @@
+name: lighthouse-all
+
+# O Lighthouse de todos os posts publicados (RNF-01, RNF-14). O PR no modo
+# full mede só a amostra por traço (T-137); este passe, fora do PR e do
+# deploy, mede cada post. Num PR, só roda quando muda o que ele mede.
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/lighthouse-all.yml"
+      - "lighthouserc.cjs"
+      - "scripts/lib/lighthouse-sample.ts"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-all-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse-all:
+    name: lighthouse-all
+    runs-on: ubuntu-latest
+    # ~55 s por URL (5 execuções): 120 min cabem ~120 posts. Passou disso,
+    # dividir os posts numa matriz.
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Production build
+        run: pnpm build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      - name: Lighthouse
+        run: pnpm exec lhci autorun
+        env:
+          LIGHTHOUSE_MODE: all
+
+      - name: Upload Lighthouse report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-report-all
+          path: lhci-report/
+          retention-days: 14
