@@ -197,9 +197,58 @@ Um colega experiente puxando a cadeira ao lado, com uma pitada de inventor curio
 | Embedding é um endereço num mapa de significados. | Embeddings são representações vetoriais densas de alta dimensionalidade. |
 | Fine-tuning de um modelo pequeno numa GPU de 16 GB | O guia definitivo de fine-tuning que vai mudar sua carreira |
 
+### Em inglês
+
+A mesma pessoa falando inglês, e não a frase em português vertida palavra por palavra. O inglês é o de quem fala com um colega: direto, informal sem gíria, em inglês americano (`en_US`, como o `og:locale`).
+
+- **"I"** quando conta o que aprendeu e testou, **"let's"** quando conduz um passo a passo; **"we"** só no passo a passo, com o leitor dentro.
+- Contrações (`it's`, `don't`, `didn't`), frases curtas e voz ativa.
+- O termo técnico explicado na primeira vez, como no pt-BR, e no termo que a área usa em inglês; uma palavra que o pt-BR tomou do inglês (fine-tuning, embedding) volta como está.
+- Título em sentence case, sem Title Case: verbo ou coisa concreta + condição real (`Fine-tuning a small model on a 16 GB GPU`).
+- Números como o inglês escreve: ponto decimal (`0.61`), vírgula no milhar (`12,000`), espaço antes da unidade (`16 GB`) e `61%` colado.
+- Sem o molde do português: nada de `In this article, we will…`, de falso cognato (`actually` não é "atualmente", `eventually` não é "eventualmente", `realize` não é "realizar") nem de ordem de frase calcada no original.
+
+| Say | Avoid |
+| --- | --- |
+| Let's train it and see where it breaks. | In this article, we will comprehensively explore the training process. |
+| On the first try, accuracy landed at 61%. Here's why. | Amazing results in just a few minutes! |
+| An embedding is an address on a map of meanings. | Embeddings are dense, high-dimensional vector representations. |
+| Fine-tuning a small model on a 16 GB GPU | The ultimate fine-tuning guide that will change your career |
+
 ### Microtextos
 
-Os textos da interface do site estão em cada requisito da SPEC §3 e seguem esta voz: curtos, concretos e em pt-BR.
+Os textos da interface estão em cada requisito da SPEC §3, em pt-BR, e seguem esta voz: curtos e concretos. Os do inglês ficam no dicionário `en` de `src/i18n/`, que segue estas regras:
+
+- A mesma função e o mesmo lugar do pt-BR, com o texto que um falante de inglês escreveria. Um rótulo mais longo que o do pt-BR é conferido a 360 px.
+- Sentence case em botões, títulos e links (`Most voted`, `Start here`); os rótulos `/ …` das seções ficam em maiúsculas, como no pt-BR (`/ RECENT`, `/ IN THIS ARTICLE`).
+- Imperativo nas ações (`Vote`, `Copy link`, `Subscribe for free`) e particípio no estado que vem depois (`Voted`, `Copied`).
+- Os termos da marca são fixos: caderno é `notebook`, bancada é `bench`, artigo é `article` e protótipo é `prototype`.
+
+Os microtextos que carregam a voz, no inglês:
+
+| pt-BR | Inglês |
+| --- | --- |
+| Aprendizados e experimentos em IA | Lessons and experiments in AI |
+| Olá, eu sou o Pedro. | Hi, I'm Pedro. |
+| Aqui documento meus aprendizados e experimentos sobre Inteligência Artificial. | Here I write down what I learn and test in artificial intelligence. |
+| Ideias explicadas do problema ao resultado. | Ideas explained from problem to result. |
+| Coisas construídas e funcionando, e onde quebram. | Things built and running, and where they break. |
+| Por votos dos leitores. Empate vai para o mais recente. | By reader votes. Ties go to the newest. |
+| Nenhum voto ainda. | No votes yet. |
+| Esta página foi arrancada do caderno. | This page was torn out of the notebook. |
+| O endereço pode ter mudado, ou esta página ainda não foi escrita. O resto do caderno continua aqui. | The address may have changed, or this page hasn't been written yet. The rest of the notebook is still here. |
+| Voltar ao início | Back to home |
+| Nota de bancada · Cuidado · Resultado | Bench note · Caution · Result |
+| Este caderno roda no navegador. Mude os parâmetros e anote o que acontecer. | This notebook runs in your browser and is in Portuguese. Change the parameters and write down what happens. |
+| Este caderno roda num servidor com GPU. Para rodar, é preciso uma conta no molab; a GPU se escolhe no painel Compute. | This notebook runs on a GPU server and is in Portuguese. To run it, you need a molab account; pick the GPU in the Compute panel. |
+| Toda segunda, 1-1-1. | Every Monday, 1-1-1. |
+| conceito de IA, sem enrolação. · experimento prático para tirar do papel. · achado da semana para ampliar o repertório. | AI concept, no fluff. · hands-on experiment to get off the drawing board. · find of the week to widen your toolkit. |
+| Quase lá, falta pouco! | Almost there! |
+| `11 minutos` (`1 minuto`) · `11 minutos de leitura` | `11 minutes` (`1 minute`) · `11-minute read` |
+
+### Seletor de idioma
+
+**Decisão:** `EN` e `PT`, o código do idioma de destino, sem bandeira: bandeira é país, e o inglês e o português não são de um país só. A forma, o nome acessível e o comportamento estão na SPEC §3 (Elementos comuns).
 
 ## 11. Aplicações
 
