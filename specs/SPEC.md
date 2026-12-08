@@ -825,7 +825,7 @@ Funcionalidade: Votos nos dois idiomas [RF-25]
 
 ### Fixtures
 
-Pastas `src/content/posts/fixture-<nome>/`, que só o build de teste carrega (`SHOW_FIXTURES=true`): sem a variável, o glob do loader nem as lê, e `scripts/check-no-fixtures.mjs` reprova fixture no `dist/` de produção. Com ela, a fixture é um post publicado como os outros, e, como eles, nos dois idiomas: a `fixture-md` e a `fixture-mdx` ganham o inglês na T-186, e as outras na T-195. Pasta de post real nunca começa com `fixture-`.
+Pastas `src/content/posts/fixture-<nome>/`, que só o build de teste carrega (`SHOW_FIXTURES=true`): sem a variável, o glob do loader nem as lê, e `scripts/check-no-fixtures.mjs` reprova fixture no `dist/` de produção. Com ela, a fixture é um post publicado como os outros, e, como eles, nos dois idiomas: a `fixture-md` e a `fixture-mdx` ganham o inglês na T-186, e as outras na T-197. Pasta de post real nunca começa com `fixture-`.
 
 | Fixture | Tipo | Cobre |
 | --- | --- | --- |
