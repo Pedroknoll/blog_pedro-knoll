@@ -5,6 +5,9 @@ import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 import { close, createIndex } from "pagefind";
 
+import { LOCALE_META, LOCALES, type Locale } from "../i18n/locales.ts";
+import { pagePath } from "../lib/routes.ts";
+
 const postGlob = "**/blog/*/index.html";
 const searchCall = "search:(term,options2={})=>wrapper.search(term,options2)";
 
@@ -25,16 +28,76 @@ async function dropLoneLetterMatches(scriptPath: string): Promise<void> {
   await writeFile(scriptPath, source.replace(searchCall, filteredSearch));
 }
 
-// Os posts dos dois idiomas: `blog/` e `en/blog/` (o `postGlob` casa os dois).
-// O índice e a conferência por idioma são da busca (RF-15).
-const BLOG_DIRECTORIES = ["blog", "en/blog"];
+// A chave do índice de um idioma no `pagefind-entry.json`: o Pagefind separa
+// as páginas pelo `<html lang>`, em minúsculas (RF-15).
+export function pagefindLanguage(locale: Locale): string {
+  return LOCALE_META[locale].htmlLang.toLowerCase();
+}
 
-async function postPageCount(directory: string): Promise<number> {
-  let count = 0;
-  for (const blog of BLOG_DIRECTORIES) {
-    count += await postsIn(join(directory, blog));
+// Os posts de cada idioma, pela chave do Pagefind: `blog/` e `en/blog/` (o
+// `postGlob` casa os dois).
+async function postsByLanguage(
+  directory: string,
+): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  for (const locale of LOCALES) {
+    const blog = join(directory, pagePath("blog", locale));
+    counts[pagefindLanguage(locale)] = await postsIn(blog);
   }
-  return count;
+  return counts;
+}
+
+function pageCounts(entry: unknown): Record<string, number> | null {
+  if (typeof entry !== "object" || entry === null) return null;
+  const languages = (entry as { languages?: unknown }).languages;
+  if (typeof languages !== "object" || languages === null) return null;
+  const counts: Record<string, number> = {};
+  for (const [key, value] of Object.entries(languages)) {
+    const count = (value as { page_count?: unknown } | null)?.page_count;
+    counts[key] = typeof count === "number" ? count : Number.NaN;
+  }
+  return counts;
+}
+
+// Confere o índice de cada idioma contra os posts da pasta dele. Idioma sem
+// post pode não ter índice; idioma que o site não tem é um `lang` errado.
+export function languageCountErrors(
+  entry: unknown,
+  expected: Readonly<Record<string, number>>,
+): string[] {
+  const indexed = pageCounts(entry);
+  if (!indexed) {
+    return [
+      "O pagefind-entry.json não tem languages; o formato do Pagefind mudou.",
+    ];
+  }
+  const errors: string[] = [];
+  for (const [language, posts] of Object.entries(expected)) {
+    const count = indexed[language] ?? 0;
+    if (count !== posts) {
+      errors.push(
+        `Idioma ${language}: o Pagefind indexou ${count} páginas; o build tem ${posts} posts.`,
+      );
+    }
+  }
+  for (const [language, count] of Object.entries(indexed)) {
+    if (!(language in expected) && count !== 0) {
+      errors.push(
+        `O Pagefind indexou ${count} páginas no idioma "${language}", que o site não tem: confira o <html lang>.`,
+      );
+    }
+  }
+  return errors;
+}
+
+async function checkLanguages(
+  directory: string,
+  expected: Readonly<Record<string, number>>,
+): Promise<void> {
+  const path = join(directory, "pagefind", "pagefind-entry.json");
+  const entry: unknown = JSON.parse(await readFile(path, "utf8"));
+  const errors = languageCountErrors(entry, expected);
+  if (errors.length > 0) throw new Error(errors.join("\n"));
 }
 
 async function postsIn(blog: string): Promise<number> {
@@ -63,6 +126,8 @@ export function pagefindIntegration(): AstroIntegration {
     hooks: {
       "astro:build:done": async ({ dir, logger }) => {
         const directory = fileURLToPath(dir);
+        // Sem `forceLanguage`: o índice de cada idioma sai do `<html lang>`, e
+        // a busca carrega o da página (RF-15).
         const created = await createIndex({
           excludeSelectors: [".katex-mathml"],
         });
@@ -70,7 +135,8 @@ export function pagefindIntegration(): AstroIntegration {
           if (created.errors.length > 0 || !created.index) {
             throw failure(created.errors, "O Pagefind não criou o índice.");
           }
-          const posts = await postPageCount(directory);
+          const byLanguage = await postsByLanguage(directory);
+          const posts = Object.values(byLanguage).reduce((a, b) => a + b, 0);
           const indexed = await created.index.addDirectory({
             path: directory,
             glob: postGlob,
@@ -89,7 +155,13 @@ export function pagefindIntegration(): AstroIntegration {
           if (written.errors.length > 0) {
             throw failure(written.errors, "O Pagefind não gravou o índice.");
           }
-          logger.info(`Pagefind indexou ${indexed.page_count} páginas.`);
+          await checkLanguages(directory, byLanguage);
+          const perLanguage = Object.entries(byLanguage)
+            .map(([language, count]) => `${language}: ${count}`)
+            .join(", ");
+          logger.info(
+            `Pagefind indexou ${indexed.page_count} páginas (${perLanguage}).`,
+          );
           await dropLoneLetterMatches(
             join(directory, "pagefind", "pagefind.js"),
           );
