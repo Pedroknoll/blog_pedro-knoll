@@ -129,3 +129,32 @@ export const confirmedPath = "/inscricao-confirmada/";
 export const confirmedHeading = "Inscrição confirmada.";
 export const confirmedIntro =
   "Pronto, seu e-mail está confirmado. O próximo post chega na sua caixa de entrada assim que sair. Enquanto isso, dá para começar por aqui:";
+
+// Newsletter em inglês (RF-24, T-192): o formulário do Kit em inglês, com a
+// lista e a confirmação dele.
+export const newsletterEn = {
+  action: "https://app.kit.com/forms/10304455/subscriptions",
+  title: "Every Monday, 1-1-1.",
+  button: "Subscribe for free",
+  email: "Email",
+  items: [
+    "AI concept, no fluff.",
+    "hands-on experiment to get off the drawing board.",
+    "find of the week to widen your toolkit.",
+  ],
+  placeholder: "Your best email",
+  successTitle: "Almost there!",
+  successIntro: "We just sent you a confirmation email.",
+  successSteps: [
+    "Open your inbox.",
+    "Click Confirm subscription.",
+    "Enjoy the surprise we left for you there!",
+  ],
+  successNote: "(Can't find it? Check your spam or the Promotions tab.)",
+};
+
+// Inscrição confirmada em inglês (RF-24, T-192).
+export const confirmedEnPath = "/en/subscription-confirmed/";
+export const confirmedEnHeading = "Subscription confirmed.";
+export const confirmedEnIntro =
+  "Done, your email is confirmed. The next post lands in your inbox as soon as it's out. In the meantime, here's a good place to start:";

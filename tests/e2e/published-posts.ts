@@ -96,7 +96,7 @@ const englishTagHref = /^\/en\/tags\/[a-z0-9-]+\/$/;
 
 // As páginas em inglês que as checagens de qualidade percorrem (RNF-04,
 // RNF-06; T-189): a home, os posts traduzidos, a primeira tag deles, a Start
-// here, o /en/blog/ e a 404. Até a T-195, um build sem tradução não tem post
+// here, a inscrição confirmada (T-192), o /en/blog/ e a 404. Até a T-195, um build sem tradução não tem post
 // nem tag em inglês.
 // Os posts em inglês, pelos links de /en/blog/.
 export async function englishPosts(page: Page): Promise<string[]> {
@@ -133,6 +133,7 @@ export async function englishPages(page: Page): Promise<string[]> {
     ...posts,
     ...(tag ? [tag] : []),
     "/en/start-here/",
+    "/en/subscription-confirmed/",
     "/en/blog/",
     "/en/404.html",
   ];

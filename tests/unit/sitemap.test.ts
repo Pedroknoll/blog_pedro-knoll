@@ -39,9 +39,10 @@ describe("sitemapOptions", () => {
     });
   });
 
-  it("tira a inscrição confirmada e a 404 em inglês", () => {
+  it("tira a inscrição confirmada dos dois idiomas e a 404 em inglês", () => {
     const { filter } = sitemapOptions();
     expect(filter(url("/inscricao-confirmada/"))).toBe(false);
+    expect(filter(url("/en/subscription-confirmed/"))).toBe(false);
     expect(filter(url("/en/404/"))).toBe(false);
     expect(filter(url("/blog/"))).toBe(true);
   });

@@ -12,9 +12,10 @@
 
 export const KIT_ORIGIN = "https://app.kit.com";
 
-export const NEWSLETTER_FORM_ID = "10260766";
-
-export function newsletterAction(formId: string = NEWSLETTER_FORM_ID): string {
+// O id do formulário de cada idioma fica no `site.config.ts` (T-192), que
+// este módulo não importa: o `site.config` importa o avatar, e o headers.ts
+// roda este arquivo no Node.
+export function newsletterAction(formId: string): string {
   return `${KIT_ORIGIN}/forms/${formId}/subscriptions`;
 }
 

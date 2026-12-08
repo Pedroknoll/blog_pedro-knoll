@@ -4,14 +4,17 @@
 // páginas fixas de segmento traduzido (`/artigos/` e `/en/articles/`) ganham o
 // par no `serialize`, só quando as duas estão no build.
 import { DEFAULT_LOCALE, LOCALE_META, LOCALES } from "../i18n/locales";
-import { translatedSegmentPairs } from "./routes";
+import { pagePath, translatedSegmentPairs } from "./routes";
 
 export type SitemapLink = { url: string; lang: string };
 export type SitemapEntry = { url: string; links?: SitemapLink[] };
 
-// Fora do sitemap: a inscrição confirmada é noindex (RF-24), e a 404 em
-// inglês sai em `/en/404/` antes de virar `en/404.html`.
-const EXCLUDED = ["/inscricao-confirmada/", "/en/404/"];
+// Fora do sitemap: a inscrição confirmada de cada idioma é noindex (RF-24), e
+// a 404 em inglês sai em `/en/404/` antes de virar `en/404.html`.
+const EXCLUDED = [
+  ...LOCALES.map((locale) => pagePath("confirmed", locale)),
+  "/en/404/",
+];
 
 export function segmentPairLinks(
   url: string,

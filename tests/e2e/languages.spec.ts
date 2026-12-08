@@ -93,12 +93,8 @@ test.describe("Dois idiomas [P5, RF-12, RNF-09]", () => {
     expect(await hreflangPaths(page)).toEqual([]);
   });
 
-  test("a 404 e a inscrição confirmada não têm hreflang", async ({ page }) => {
-    for (const path of [
-      "/404.html",
-      "/en/404.html",
-      "/inscricao-confirmada/",
-    ]) {
+  test("a 404 não tem hreflang", async ({ page }) => {
+    for (const path of ["/404.html", "/en/404.html"]) {
       await page.goto(path);
       expect(await hreflangPaths(page), path).toEqual([]);
       await expect(
@@ -116,6 +112,7 @@ test.describe("Dois idiomas [P5, RF-12, RNF-09]", () => {
       ["/prototipos/", "/en/prototypes/"],
       ["/mais-votados/", "/en/most-voted/"],
       ["/comece-aqui/", "/en/start-here/"],
+      ["/inscricao-confirmada/", "/en/subscription-confirmed/"],
       [`/tags/${fixtureTag}/`, `/en/tags/${fixtureTag}/`],
     ];
     for (const [pt, english] of pairs) {
@@ -124,6 +121,27 @@ test.describe("Dois idiomas [P5, RF-12, RNF-09]", () => {
       await open(page, english);
       await expect(page.locator("html"), english).toHaveAttribute("lang", "en");
       await expectSwitch(page, "pt-BR", pt);
+    }
+  });
+
+  // A inscrição confirmada tem par desde a T-192 (SPEC §3, seletor): é
+  // noindex, mas o hreflang segue a regra da página com par (RF-12).
+  test("a inscrição confirmada tem hreflang para o par", async ({ page }) => {
+    const [pt, english] = [
+      "/inscricao-confirmada/",
+      "/en/subscription-confirmed/",
+    ];
+    for (const path of [pt, english]) {
+      await page.goto(path);
+      expect(await hreflangPaths(page), path).toEqual([
+        ["pt-BR", pt],
+        ["en", english],
+        ["x-default", pt],
+      ]);
+      await expect(
+        page.locator('meta[property="og:locale:alternate"]'),
+        path,
+      ).toHaveCount(1);
     }
   });
 });

@@ -4,7 +4,7 @@
 import type { Locale } from "../i18n/locales";
 import type { Kind } from "./kind";
 
-export type PageKey = "blog" | "topVoted" | "startHere";
+export type PageKey = "blog" | "topVoted" | "startHere" | "confirmed";
 
 type Segments = Record<Kind | PageKey, string>;
 
@@ -15,6 +15,7 @@ const SEGMENTS: Record<Locale, Segments> = {
     blog: "blog",
     topVoted: "mais-votados",
     startHere: "comece-aqui",
+    confirmed: "inscricao-confirmada",
   },
   en: {
     article: "articles",
@@ -22,6 +23,8 @@ const SEGMENTS: Record<Locale, Segments> = {
     blog: "blog",
     topVoted: "most-voted",
     startHere: "start-here",
+    // O destino do formulário do Kit em inglês (RF-24, T-192).
+    confirmed: "subscription-confirmed",
   },
 };
 

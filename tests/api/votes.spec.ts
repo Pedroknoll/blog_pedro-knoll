@@ -180,7 +180,49 @@ test.describe("votos na API [RF-25]", () => {
       String(body.votes),
     );
   });
+
+  // O voto é do post, e não do idioma (RF-25, T-192): o botão da página em
+  // inglês grava pelo slug, e o total do pt-BR sobe junto.
+  test("o voto em /en/blog/<slug>/ soma no total de /blog/<slug>/", async ({
+    page,
+    request,
+  }) => {
+    const before = await votesOf(request, FIXTURE_SLUG);
+    await page.route("**/api/votes", async (route) => {
+      await route.continue({
+        headers: {
+          ...route.request().headers(),
+          "cf-connecting-ip": "203.0.113.78",
+        },
+      });
+    });
+    // Abaixo de lg, o bloco de voto fica no fim da coluna, sempre visível.
+    await page.setViewportSize({ width: 360, height: 800 });
+    const response = await page.goto(fixtureMdx.enHref);
+    expect(response?.status()).toBe(200);
+
+    const vote = page.locator("[data-post-vote]:visible");
+    await vote.scrollIntoViewIfNeeded();
+    await vote.getByRole("button", { name: "Vote" }).click();
+    await expect(vote.getByRole("button", { name: "Voted" })).toBeDisabled();
+    expect(await votesOf(request, FIXTURE_SLUG)).toBe(before + 1);
+
+    await page.goto(fixtureMdx.href);
+    const ptVote = page.locator("[data-post-vote]:visible");
+    await expect(ptVote.locator("[data-vote-count]")).toContainText(
+      String(before + 1),
+    );
+  });
 });
+
+async function votesOf(
+  request: APIRequestContext,
+  slug: string,
+): Promise<number> {
+  const response = await request.get("/api/votes");
+  const body = (await response.json()) as { votes: Record<string, number> };
+  return body.votes[slug] ?? 0;
+}
 
 function sharedHeader(name: string): string {
   const applied = effectiveHeaders(
