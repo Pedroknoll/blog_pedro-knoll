@@ -24,6 +24,13 @@ describe("formatPubDate", () => {
     });
   });
 
+  it("em inglês, a mesma forma com os meses do inglês (RF-04)", () => {
+    expect(formatPubDate(new Date("2026-10-21"), "en")).toEqual({
+      text: "21.oct.2026",
+      datetime: "2026-10-21",
+    });
+  });
+
   it("formata 2026-01-05 no calendário UTC", () => {
     expect(formatPubDate(new Date("2026-01-05"), "pt-br")).toEqual({
       text: "05.jan.2026",

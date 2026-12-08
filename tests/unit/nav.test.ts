@@ -26,6 +26,21 @@ describe("headerLinks", () => {
   });
 });
 
+describe("headerLinks em inglês", () => {
+  it("leva às rotas /en/, com os rótulos em inglês", () => {
+    expect(
+      headerLinks(
+        [{ data: { kind: "prototype" } }, { data: { kind: "article" } }],
+        "en",
+      ),
+    ).toEqual([
+      { href: "/en/start-here/", label: "Start here" },
+      { href: "/en/articles/", label: "Articles" },
+      { href: "/en/prototypes/", label: "Prototypes" },
+    ]);
+  });
+});
+
 describe("isCurrentPath", () => {
   it("compara os caminhos com a barra final normalizada", () => {
     expect(isCurrentPath("/artigos/", "/artigos/")).toBe(true);
