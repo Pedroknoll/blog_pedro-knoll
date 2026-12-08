@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import type { PostTraits } from "../../scripts/lib/lighthouse-sample";
 import { fixtureFormulas, fixtureMdx } from "./fixtures";
 import { pagesForTheme, publishedPosts } from "./published-posts";
 import { blockGiscus } from "./giscus";
@@ -27,6 +28,13 @@ type LighthouseConfig = {
     };
   };
 };
+
+// A amostra vem pelo mesmo require() do lighthouserc.cjs, e não por import:
+// o import passa o .ts pelo transform do Playwright, e o require() do config
+// passa a receber o módulo como CommonJS e falha no `export`.
+const { lighthouseSample, postTraits } = loadConfig(
+  "../../scripts/lib/lighthouse-sample.ts",
+) as typeof import("../../scripts/lib/lighthouse-sample");
 
 function loadLighthouseConfig() {
   const resolved = loadConfig.resolve(lighthouseConfig);
@@ -133,10 +141,14 @@ async function topsAt(page: Page, indexes: number[]) {
 }
 
 test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
-  test("a lista do Lighthouse é a home e cada post publicado", async ({
+  test("no modo all, a lista do Lighthouse é a home e cada post publicado", async ({
     page,
   }) => {
-    const config = withLighthouseEnv({}, loadLighthouseConfig);
+    const plain = withLighthouseEnv({}, loadLighthouseConfig);
+    const config = withLighthouseEnv(
+      { LIGHTHOUSE_MODE: "all", LIGHTHOUSE_POSTS: fixtureMdx.slug },
+      loadLighthouseConfig,
+    );
     const posts = await publishedPosts(page);
     const fromConfig = config.ci.collect.url.map(pathnameOf);
     const fromSite = ["/", ...posts.map((post) => post.href)];
@@ -146,12 +158,64 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
     expect(fromConfig.slice(1)).toEqual([...fromConfig.slice(1)].sort());
     expect(config.ci.collect.numberOfRuns).toBe(5);
     expect(config.ci.collect.staticDistDir).toBe("./dist");
+    expect(config.ci.assert.assertions).toEqual(plain.ci.assert.assertions);
+  });
 
-    const full = withLighthouseEnv(
-      { LIGHTHOUSE_MODE: "full", LIGHTHOUSE_POSTS: fixtureMdx.slug },
+  test("no modo sample, a lista do Lighthouse é a home e um post por traço", async ({
+    page,
+  }) => {
+    const plain = withLighthouseEnv({}, loadLighthouseConfig);
+    const config = withLighthouseEnv(
+      { LIGHTHOUSE_MODE: "sample", LIGHTHOUSE_POSTS: fixtureMdx.slug },
       loadLighthouseConfig,
     );
-    expect(full.ci.collect.url).toEqual(config.ci.collect.url);
+    // Sem a variável, o modo é sample, e o LIGHTHOUSE_POSTS não muda a amostra.
+    expect(config.ci.collect.url).toEqual(plain.ci.collect.url);
+    expect(config.ci.collect.numberOfRuns).toBe(5);
+    expect(config.ci.collect.staticDistDir).toBe("./dist");
+
+    const posts = await publishedPosts(page);
+    const measured: PostTraits[] = [];
+    for (const post of posts) {
+      const response = await page.request.get(post.href);
+      expect(response.status()).toBe(200);
+      measured.push({
+        slug: post.href.slice("/blog/".length, -1),
+        traits: postTraits(await response.text()),
+      });
+    }
+
+    const fromConfig = config.ci.collect.url.map(pathnameOf);
+    const sampled = fromConfig.slice(1);
+    expect(fromConfig[0]).toBe("/");
+    expect(sampled).toEqual([...new Set(sampled)].sort());
+    expect(sampled.length).toBeGreaterThan(0);
+    expect(sampled.length).toBeLessThanOrEqual(4);
+    expect(posts.map((post) => post.href)).toEqual(
+      expect.arrayContaining(sampled),
+    );
+
+    // Cada traço presente no site tem na lista um post com a maior contagem
+    // dele; o empate não importa aqui (o teste unitário cobre).
+    const inSample = measured.filter((post) =>
+      sampled.includes(`/blog/${post.slug}/`),
+    );
+    for (const trait of ["math", "figures", "notebook", "bytes"] as const) {
+      const max = Math.max(...measured.map((post) => post.traits[trait]));
+      if (max === 0) continue;
+      expect(
+        inSample.some((post) => post.traits[trait] === max),
+        `${trait}: nenhum post da amostra tem ${max}`,
+      ).toBe(true);
+    }
+
+    // O config lê o dist/ do disco; a lista bate com a amostra sobre o HTML
+    // que o site serve, ou seja, sobre todos os posts publicados.
+    expect(sampled).toEqual(
+      lighthouseSample(measured)
+        .map(({ slug }) => `/blog/${slug}/`)
+        .sort(),
+    );
   });
 
   test("no modo posts, a lista do Lighthouse é a home e os posts tocados", async ({
@@ -184,9 +248,12 @@ test.describe("qualidade por post [RNF-01, RNF-04, RNF-14]", () => {
     );
     expect(empty.ci.collect.url.map(pathnameOf)).toEqual(["/"]);
 
-    expect(() =>
-      withLighthouseEnv({ LIGHTHOUSE_MODE: "xyz" }, loadLighthouseConfig),
-    ).toThrow(/LIGHTHOUSE_MODE/);
+    // `full` é o nome antigo do sample (T-137): reprova, e não vira o padrão.
+    for (const mode of ["xyz", "full"]) {
+      expect(() =>
+        withLighthouseEnv({ LIGHTHOUSE_MODE: mode }, loadLighthouseConfig),
+      ).toThrow(/LIGHTHOUSE_MODE/);
+    }
   });
 
   test("a lista do Lighthouse no escopo fixtures é cada post fixture", async ({

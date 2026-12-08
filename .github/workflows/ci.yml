@@ -82,7 +82,8 @@ jobs:
         uses: ./.github/actions/setup
 
       # Só pastas de post publicado: o Lighthouse mede a home e esses posts.
-      # Qualquer outra mudança, ou base não achada: mede tudo (T-86).
+      # Qualquer outra mudança, ou base não achada: modo sample, a home, a
+      # amostra por traço e as fixtures (T-86, T-137).
       - name: Lighthouse scope
         id: lighthouse-scope
         env:

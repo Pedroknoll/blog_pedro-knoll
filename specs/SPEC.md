@@ -32,7 +32,7 @@ Blog técnico estático, de um autor, em pt-BR e com cada post também em inglê
 
 ### Métricas de sucesso
 
-- Lighthouse ≥ 95 nas quatro categorias, na home e em cada post publicado, nos dois idiomas (RNF-01).
+- Lighthouse ≥ 95 nas quatro categorias, na home e em cada post publicado, nos dois idiomas, no passe semanal (RNF-01).
 - JavaScript inicial ≤ 50 KB gzip em página sem island (RNF-02).
 - Caderno interativo em ≤ 10 s no molab, em desktop com banda larga.
 
@@ -312,7 +312,7 @@ Cada RNF tem uma verificação no CI; o que não dá para medir automaticamente 
 ### RNF-01 Performance de carregamento
 
 - **Requisito:** LCP < 2,0 s e CLS < 0,05 em 4G simulado, e Performance, Accessibility, Best Practices e SEO ≥ 95, na home e em cada post, nos dois idiomas.
-- **Verificação:** Lighthouse CI (asserções `error`) contra o `dist/` servido localmente (`staticDistDir`), perfil mobile com "Slow 4G" simulado (150 ms de RTT, 1,6 Mbps, CPU 4×), mediana de 5 execuções. O `lighthouserc.cjs` monta a lista de URLs a partir do `dist/`, sem URL escrita à mão, com as páginas em inglês (`/en/`). O que se mede depende do diff (§10, Pipeline): num PR só com posts, a home e esses posts; nos outros, a home, todos os posts e, num job à parte, cada fixture do build de teste.
+- **Verificação:** Lighthouse CI (asserções `error`) contra o `dist/` servido localmente (`staticDistDir`), perfil mobile com "Slow 4G" simulado (150 ms de RTT, 1,6 Mbps, CPU 4×), mediana de 5 execuções. O `lighthouserc.cjs` monta a lista de URLs a partir do `dist/`, sem URL escrita à mão, com as páginas em inglês (`/en/`). O que se mede depende do diff (§10, Pipeline): num PR só com posts, a home e esses posts; nos outros, a home, uma amostra dos posts publicados e, num job à parte, cada fixture do build de teste. A amostra sai do HTML do `dist/`, sem lista à mão: o post com mais fórmulas, o com mais figuras, o com mais links para o caderno e o de maior HTML, sem repetir post; no empate, o slug em ordem alfabética. Todos os posts publicados passam pelo Lighthouse num workflow semanal (`lighthouse-all.yml`), fora do PR e do deploy.
 
 ### RNF-02 JavaScript por página
 
@@ -377,7 +377,7 @@ Cada RNF tem uma verificação no CI; o que não dá para medir automaticamente 
 ### RNF-14 Post autocontido
 
 - **Requisito:** publicar um post não exige mudar arquivo fora da pasta dele em `src/content/posts/`: nem `src/`, nem `tests/`, nem configuração. A tradução mora na mesma pasta, e traduzir é trilha Post.
-- **Verificação:** testes de funcionalidade só nas fixtures; axe, links, JS por página, figuras (`pnpm check:svg`) e Lighthouse em todo post publicado, nos dois idiomas, com a lista gerada do `dist/`; dados pelo script da pasta do post; um post feito pelas skills de post, a de tradução incluída, passa no CI sem outra mudança.
+- **Verificação:** testes de funcionalidade só nas fixtures; axe, links, JS por página e figuras (`pnpm check:svg`) em todo post publicado a cada PR, e Lighthouse em todo post publicado no passe semanal (no PR, o post tocado ou a amostra do RNF-01), nos dois idiomas, com a lista gerada do `dist/`; dados pelo script da pasta do post; um post feito pelas skills de post, a de tradução incluída, passa no CI sem outra mudança.
 
 ## 5. Arquitetura e decisões de stack
 
@@ -632,7 +632,8 @@ O `astro preview` e o Lighthouse não aplicam o `_headers`; o `wrangler dev` apl
 4. **Build:** `pnpm build` sem `SHOW_DRAFTS`, seguido de `scripts/check-no-fixtures.mjs`, que reprova fixture no `dist/`; depois, `SHOW_FIXTURES=true pnpm build --outDir dist-fixtures`, o build de teste.
 5. **Verificações do artefato**, em paralelo ao E2E:
    - `artifact-checks`: `pnpm check:links`, `pnpm check:js` e `pnpm check:svg` no `dist/` e no `dist-fixtures`; cada passo roda mesmo se o anterior falhar.
-   - `lighthouse` e `lighthouse-fixtures` (RNF-01). O escopo sai do diff contra a base do PR ou do push (`scripts/lighthouse-scope.mjs`): diff só em pastas de post publicado é o modo `posts`, em que o `lighthouse` mede a home e esses posts e o `lighthouse-fixtures` roda sem medir, para o deploy não ficar `skipped`; qualquer outro diff, diff vazio ou base não achada é o modo `full`. Relatórios nos artifacts por 14 dias.
+   - `lighthouse` e `lighthouse-fixtures` (RNF-01). O escopo sai do diff contra a base do PR ou do push (`scripts/lighthouse-scope.mjs`): diff só em pastas de post publicado é o modo `posts`, em que o `lighthouse` mede a home e esses posts e o `lighthouse-fixtures` roda sem medir, para o deploy não ficar `skipped`; qualquer outro diff, diff vazio ou base não achada é o modo `sample`, em que o `lighthouse` mede a home e a amostra do RNF-01. Relatórios nos artifacts por 14 dias.
+   - Fora do PR e do deploy, o workflow `lighthouse-all.yml` mede a home e todos os posts publicados (`LIGHTHOUSE_MODE=all`): toda segunda-feira, por `workflow_dispatch` e nos PRs que mudam esse workflow, o `lighthouserc.cjs` ou a amostra. Falha avisa pelo e-mail do Actions.
 6. **E2E:** Playwright e axe, só no Chromium, contra `astro preview` do build de teste.
 7. **API** (job `api`): Playwright de `tests/api/` contra `wrangler dev` com D1 local (`VOTES_WRITE=local`, sal `teste`), sem token nem D1 remoto.
 8. **Deploy:**
@@ -843,7 +844,7 @@ Pastas `src/content/posts/fixture-<nome>/`, que só o build de teste carrega (`S
 | API | Playwright, `tests/api/`, contra o `wrangler dev` com D1 local | Os votos (RF-25) e a busca sob a CSP efetiva (RF-15, RNF-07) |
 | Artefato | Lighthouse CI, JS por página e por island, links, `_headers`, `check:svg` | RF-09, RNF-01, 02, 05, 06 e 07 |
 
-Teste de funcionalidade roda na fixture, nunca num post publicado: editar ou apagar um post não quebra teste. As checagens de qualidade (Lighthouse, axe, links, JS por página, `check:svg`) rodam em todo post publicado e em cada fixture, sem lista à mão (RNF-14). A troca de fonte é medida pela posição dos elementos: `tests/e2e/quality.spec.ts` segura os `.woff2` até a primeira pintura, no viewport móvel do Lighthouse (412 × 823), e reprova deslocamento vertical de 3 px ou mais; a `fixture-mdx` e a `fixture-formulas` põem nesse viewport as fórmulas e a ênfase que a prova precisa.
+Teste de funcionalidade roda na fixture, nunca num post publicado: editar ou apagar um post não quebra teste. As checagens de qualidade (axe, links, JS por página, `check:svg`) rodam em todo post publicado e em cada fixture, sem lista à mão (RNF-14); o Lighthouse roda em cada fixture e, no PR, na amostra de posts do RNF-01, e todo post publicado passa por ele no passe semanal. A troca de fonte é medida pela posição dos elementos: `tests/e2e/quality.spec.ts` segura os `.woff2` até a primeira pintura, no viewport móvel do Lighthouse (412 × 823), e reprova deslocamento vertical de 3 px ou mais; a `fixture-mdx` e a `fixture-formulas` põem nesse viewport as fórmulas e a ênfase que a prova precisa.
 
 ## Fontes
 

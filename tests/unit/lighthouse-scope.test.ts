@@ -25,30 +25,30 @@ describe("lighthouseScope [RNF-01, RNF-14]", () => {
     });
   });
 
-  it("post junto com código compartilhado mede tudo", () => {
+  it("post junto com código compartilhado dá o modo sample", () => {
     expect(
       lighthouseScope([`${postA}/index.mdx`, "src/layouts/PostLayout.astro"]),
-    ).toEqual({ mode: "full", posts: [] });
+    ).toEqual({ mode: "sample", posts: [] });
     expect(
       lighthouseScope([`${postA}/index.mdx`, ".github/workflows/ci.yml"]),
-    ).toEqual({ mode: "full", posts: [] });
+    ).toEqual({ mode: "sample", posts: [] });
   });
 
-  it("fixture mede tudo", () => {
+  it("fixture dá o modo sample", () => {
     expect(
       lighthouseScope(["src/content/posts/fixture-mdx/index.mdx"]),
-    ).toEqual({ mode: "full", posts: [] });
+    ).toEqual({ mode: "sample", posts: [] });
   });
 
-  it("arquivo solto em src/content/posts/ mede tudo", () => {
+  it("arquivo solto em src/content/posts/ dá o modo sample", () => {
     expect(lighthouseScope(["src/content/posts/README.md"])).toEqual({
-      mode: "full",
+      mode: "sample",
       posts: [],
     });
   });
 
-  it("diff vazio mede tudo", () => {
-    expect(lighthouseScope([])).toEqual({ mode: "full", posts: [] });
-    expect(lighthouseScope(["", "  "])).toEqual({ mode: "full", posts: [] });
+  it("diff vazio dá o modo sample", () => {
+    expect(lighthouseScope([])).toEqual({ mode: "sample", posts: [] });
+    expect(lighthouseScope(["", "  "])).toEqual({ mode: "sample", posts: [] });
   });
 });

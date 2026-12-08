@@ -1,6 +1,11 @@
 const fs = require("fs");
 const path = require("path");
 
+const {
+  lighthouseSample,
+  postTraits,
+} = require("./scripts/lib/lighthouse-sample.ts");
+
 const assertions = {
   "largest-contentful-paint": [
     "error",
@@ -44,6 +49,22 @@ function postSlugs(distDir) {
     .sort();
 }
 
+function sampledSlugs(distDir, slugs) {
+  const sample = lighthouseSample(
+    slugs.map((slug) => ({
+      slug,
+      traits: postTraits(
+        fs.readFileSync(path.join(distDir, "blog", slug, "index.html"), "utf8"),
+      ),
+    })),
+  );
+  console.log("Amostra do Lighthouse (T-137):");
+  for (const { slug, reasons } of sample) {
+    console.log(`  ${slug}: ${reasons.join(", ")}`);
+  }
+  return sample.map(({ slug }) => slug).sort();
+}
+
 function configFor(staticDistDir, urls, outputDir) {
   return {
     ci: {
@@ -80,12 +101,15 @@ if (scope === undefined) {
     );
   }
 
-  // T-86: no modo posts, só a home e os posts tocados que estão no dist/;
-  // sem a variável, vazia ou com full, a lista inteira.
-  const mode = process.env.LIGHTHOUSE_MODE || "full";
+  // T-86: no modo posts, só a home e os posts tocados que estão no dist/.
+  // T-137: no sample (sem a variável ou vazia), a home e a amostra por
+  // traço; no all, que só o workflow semanal usa, a home e todos os posts.
+  const mode = process.env.LIGHTHOUSE_MODE || "sample";
   let measured;
-  if (mode === "full") {
+  if (mode === "all") {
     measured = slugs;
+  } else if (mode === "sample") {
+    measured = sampledSlugs(distDir, slugs);
   } else if (mode === "posts") {
     const touched = new Set(
       (process.env.LIGHTHOUSE_POSTS ?? "").split(/\s+/).filter(Boolean),
@@ -93,7 +117,7 @@ if (scope === undefined) {
     measured = slugs.filter((slug) => touched.has(slug));
   } else {
     throw new Error(
-      `LIGHTHOUSE_MODE=${mode} não é um modo do Lighthouse. Os modos são full e posts.`,
+      `LIGHTHOUSE_MODE=${mode} não é um modo do Lighthouse. Os modos são sample, posts e all.`,
     );
   }
 
