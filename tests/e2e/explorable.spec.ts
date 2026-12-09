@@ -1,14 +1,9 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { fixtureMdx } from "./fixtures";
-import {
-  heatFigure,
-  stepFigure,
-  vizDataLabel,
-  vizNext,
-  vizPrevious,
-} from "./site-literals";
+import { BILINGUAL, expect, test, type Literals } from "./i18n-test";
 import { box, expectAspect, open } from "./page-helpers";
+import { figureNames, heatSize, stepSize } from "./site-literals";
 
 type Framed = {
   name: string;
@@ -18,6 +13,23 @@ type Framed = {
   columns: readonly string[];
   rows: readonly (readonly string[])[];
 };
+
+// As duas figuras exploráveis da fixture-mdx no idioma da página: a de
+// passos, com a tabela e o texto ao vivo de cada passo, e o mapa de calor.
+function explorables(t: Literals) {
+  const { labels, live } = t.figures.step;
+  const step = {
+    ...t.figures.step,
+    ...stepSize,
+    name: figureNames.step,
+    rows: labels.map((label, index) => [String(index + 1), label]),
+    live: labels.map((label, index) => live(index + 1, labels.length, label)),
+  };
+  const heat = { ...t.figures.heat, ...heatSize, name: figureNames.heat };
+  return { step, heat };
+}
+
+type Step = ReturnType<typeof explorables>["step"];
 
 function imgNamed(page: Page, summary: string) {
   return page.getByRole("img", { name: summary, exact: true });
@@ -29,18 +41,21 @@ function islandWith(page: Page, summary: string) {
   });
 }
 
-function stepLive(index: number): string {
-  const text = stepFigure.live[index];
+function stepLive(step: Step, index: number): string {
+  const text = step.live[index];
   if (text === undefined) throw new Error(`sem texto do passo ${index}`);
   return text;
 }
 
 async function expectIslandFigure(
   page: Page,
+  t: Literals,
   spec: Framed,
-  numberLabel: string,
+  number: number,
   kind: "cells" | "intensity",
 ) {
+  const vizDataLabel = t.figure.data;
+  const numberLabel = t.figure.label(number);
   const img = imgNamed(page, spec.summary);
   await expect(img).toHaveCount(1);
   expect(
@@ -106,15 +121,18 @@ async function figureHeight(page: Page, summary: string) {
   ).height;
 }
 
-test.describe("exploráveis sem JavaScript", () => {
+test.describe("exploráveis sem JavaScript", BILINGUAL, () => {
   test.use({ javaScriptEnabled: false });
 
   test("moldura, dados e controles no HTML [RF-09, RNF-04, RNF-13]", async ({
     page,
+    t,
+    lang,
   }) => {
-    await open(page, fixtureMdx.href);
-    await expectIslandFigure(page, stepFigure, "Figura 3", "cells");
-    await expectIslandFigure(page, heatFigure, "Figura 4", "intensity");
+    const { step, heat } = explorables(t);
+    await open(page, fixtureMdx.text[lang].href);
+    await expectIslandFigure(page, t, step, 3, "cells");
+    await expectIslandFigure(page, t, heat, 4, "intensity");
 
     const islands = page.locator("astro-island");
     await expect(islands).toHaveCount(3);
@@ -124,34 +142,39 @@ test.describe("exploráveis sem JavaScript", () => {
     // Os 4 controles das figuras e o Assinar grátis da newsletter (RF-24, T-116).
     await expect(page.getByRole("button")).toHaveCount(5);
 
-    const stepIsland = islandWith(page, stepFigure.summary);
+    const stepIsland = islandWith(page, step.summary);
     await expect(
-      stepIsland.getByRole("button", { name: vizPrevious, exact: true }),
+      stepIsland.getByRole("button", { name: t.viz.previous, exact: true }),
     ).toBeDisabled();
     await expect(
-      stepIsland.getByRole("button", { name: vizNext, exact: true }),
+      stepIsland.getByRole("button", { name: t.viz.next, exact: true }),
     ).toBeDisabled();
     await expect(stepIsland.locator("[aria-live='polite']")).toHaveText(
-      stepLive(0),
+      stepLive(step, 0),
     );
 
-    const heatIsland = islandWith(page, heatFigure.summary);
+    const heatIsland = islandWith(page, heat.summary);
     await expect(
       heatIsland.getByRole("slider", {
-        name: heatFigure.queryLabel,
+        name: heat.queryLabel,
         exact: true,
       }),
     ).toBeDisabled();
     await expect(heatIsland.locator("[aria-live='polite']")).toHaveText(
-      heatFigure.liveFirst,
+      heat.liveFirst,
     );
 
     await expectDistinctPatterns(page);
   });
 
-  test("movimento reduzido tira a transição [RNF-02]", async ({ page }) => {
-    await open(page, fixtureMdx.href);
-    const stepImg = imgNamed(page, stepFigure.summary);
+  test("movimento reduzido tira a transição [RNF-02]", async ({
+    page,
+    t,
+    lang,
+  }) => {
+    const { step } = explorables(t);
+    await open(page, fixtureMdx.text[lang].href);
+    const stepImg = imgNamed(page, step.summary);
     await expect(stepImg).toHaveCount(1);
     const index = await stepImg
       .locator("rect")
@@ -173,19 +196,20 @@ test.describe("exploráveis sem JavaScript", () => {
     ).toBe("none");
   });
 
-  test("alvos dos controles [RF-09]", async ({ page }) => {
+  test("alvos dos controles [RF-09]", async ({ page, t, lang }) => {
+    const { step, heat } = explorables(t);
     await page.setViewportSize({ width: 360, height: 800 });
-    await open(page, fixtureMdx.href);
-    const stepImg = imgNamed(page, stepFigure.summary);
+    await open(page, fixtureMdx.text[lang].href);
+    const stepImg = imgNamed(page, step.summary);
     await expect(stepImg).toHaveCount(1);
-    const stepIsland = islandWith(page, stepFigure.summary);
-    for (const name of [vizPrevious, vizNext]) {
+    const stepIsland = islandWith(page, step.summary);
+    for (const name of [t.viz.previous, t.viz.next]) {
       const button = stepIsland.getByRole("button", { name, exact: true });
       await expect(button).toHaveCount(1);
       expect((await box(button)).height).toBeGreaterThanOrEqual(32);
     }
-    const range = islandWith(page, heatFigure.summary).getByRole("slider", {
-      name: heatFigure.queryLabel,
+    const range = islandWith(page, heat.summary).getByRole("slider", {
+      name: heat.queryLabel,
       exact: true,
     });
     await expect(range).toHaveCount(1);
@@ -193,156 +217,165 @@ test.describe("exploráveis sem JavaScript", () => {
   });
 });
 
-test("hidrata ao rolar até a figura [RF-09, RNF-02]", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const requested: string[] = [];
-  page.on("request", (request) => {
-    requested.push(new URL(request.url()).pathname);
-  });
-  await open(page, fixtureMdx.href);
-
-  const stepImg = imgNamed(page, stepFigure.summary);
-  await expect(stepImg).toHaveCount(1);
-  const heatImg = imgNamed(page, heatFigure.summary);
-  await expect(heatImg).toHaveCount(1);
-
-  const stepIsland = islandWith(page, stepFigure.summary);
-  const heatIsland = islandWith(page, heatFigure.summary);
-  const stepUrl = await stepIsland.getAttribute("component-url");
-  const heatUrl = await heatIsland.getAttribute("component-url");
-  expect(stepUrl).toBeTruthy();
-  expect(heatUrl).toBeTruthy();
-  if (!stepUrl || !heatUrl) return;
-  const stepPath = new URL(stepUrl, page.url()).pathname;
-  const heatPath = new URL(heatUrl, page.url()).pathname;
-  expect(requested.includes(stepPath)).toBe(false);
-  expect(requested.includes(heatPath)).toBe(false);
-
-  async function reveal(img: Locator, componentPath: string) {
-    const pending = requested.includes(componentPath)
-      ? null
-      : page.waitForRequest(
-          (request) => new URL(request.url()).pathname === componentPath,
-        );
-    await img.scrollIntoViewIfNeeded();
-    if (pending) await pending;
-  }
-
-  await reveal(stepImg, stepPath);
-  const stepMark = stepImg.locator("[data-highlight]");
-  await expect(stepMark).toHaveCount(1);
-  await expect(stepMark).toHaveAttribute("x", "0");
-  await expect(stepMark).toHaveAttribute("y", "0");
-  const previous = stepIsland.getByRole("button", {
-    name: vizPrevious,
-    exact: true,
-  });
-  const next = stepIsland.getByRole("button", { name: vizNext, exact: true });
-  await expect(previous).toBeDisabled();
-  await expect(next).toBeEnabled();
-  const live = stepIsland.locator("[aria-live='polite']");
-  await expect(live).toHaveText(stepLive(0));
-  await next.click();
-  await expect(live).toHaveText(stepLive(1));
-  await expect(stepMark).toHaveAttribute("x", "28");
-  await expect(stepMark).toHaveAttribute("y", "0");
-  await next.click();
-  await expect(live).toHaveText(stepLive(2));
-  await expect(stepMark).toHaveAttribute("x", "28");
-  await expect(stepMark).toHaveAttribute("y", "28");
-  await expect(next).toBeDisabled();
-  await previous.click();
-  await expect(live).toHaveText(stepLive(1));
-  await expect(stepMark).toHaveAttribute("x", "28");
-  await expect(stepMark).toHaveAttribute("y", "0");
-  await previous.click();
-  await expect(live).toHaveText(stepLive(0));
-  await expect(stepMark).toHaveAttribute("x", "0");
-  await expect(stepMark).toHaveAttribute("y", "0");
-  await expect(previous).toBeDisabled();
-
-  await reveal(heatImg, heatPath);
-  const range = heatIsland.getByRole("slider", {
-    name: heatFigure.queryLabel,
-    exact: true,
-  });
-  await expect(range).toBeEnabled();
-  const highlight = heatImg.locator("[data-highlight]");
-  await expect(highlight).toHaveAttribute("y", "71");
-  await range.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(highlight).toHaveAttribute("y", "99");
-  await expect(heatIsland.locator("[aria-live='polite']")).toHaveText(
-    heatFigure.liveSecond,
-  );
-
-  await expectDistinctPatterns(page);
-});
-
-test("altura estável ao hidratar [RNF-02]", async ({
-  page,
-  browser,
-  baseURL,
-}) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await open(page, fixtureMdx.href);
-  const stepImg = imgNamed(page, stepFigure.summary);
-  await expect(stepImg).toHaveCount(1);
-
-  expect(baseURL).toBeTruthy();
-  if (!baseURL) return;
-
-  const noJs = await browser.newContext({
-    javaScriptEnabled: false,
-    viewport: { width: 360, height: 800 },
-    baseURL,
-  });
-  try {
-    const plain = await noJs.newPage();
-    await open(plain, fixtureMdx.href);
-
-    const cases = [
-      {
-        summary: stepFigure.summary,
-        ready: islandWith(page, stepFigure.summary).getByRole("button", {
-          name: vizNext,
-          exact: true,
-        }),
-        width: stepFigure.width,
-      },
-      {
-        summary: heatFigure.summary,
-        ready: islandWith(page, heatFigure.summary).getByRole("slider", {
-          name: heatFigure.queryLabel,
-          exact: true,
-        }),
-        width: heatFigure.width,
-      },
-    ];
-
-    for (const item of cases) {
-      await imgNamed(page, item.summary).scrollIntoViewIfNeeded();
-      await expect(item.ready).toBeEnabled();
-      const withJs = await figureHeight(page, item.summary);
-      const withoutJs = await figureHeight(plain, item.summary);
-      expect(Math.abs(withJs - withoutJs)).toBeLessThanOrEqual(0.5);
-    }
-
-    for (const target of [page, plain]) {
-      for (const item of cases) {
-        await expectAspect(imgNamed(target, item.summary));
-      }
-    }
-
+test(
+  "hidrata ao rolar até a figura [RF-09, RNF-02]",
+  BILINGUAL,
+  async ({ page, t, lang }) => {
+    const { step, heat } = explorables(t);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await plain.setViewportSize({ width: 1280, height: 800 });
-    for (const target of [page, plain]) {
-      for (const item of cases) {
-        const rendered = await box(imgNamed(target, item.summary));
-        expect(Math.abs(rendered.width - item.width)).toBeLessThanOrEqual(1);
-      }
+    const requested: string[] = [];
+    page.on("request", (request) => {
+      requested.push(new URL(request.url()).pathname);
+    });
+    await open(page, fixtureMdx.text[lang].href);
+
+    const stepImg = imgNamed(page, step.summary);
+    await expect(stepImg).toHaveCount(1);
+    const heatImg = imgNamed(page, heat.summary);
+    await expect(heatImg).toHaveCount(1);
+
+    const stepIsland = islandWith(page, step.summary);
+    const heatIsland = islandWith(page, heat.summary);
+    const stepUrl = await stepIsland.getAttribute("component-url");
+    const heatUrl = await heatIsland.getAttribute("component-url");
+    expect(stepUrl).toBeTruthy();
+    expect(heatUrl).toBeTruthy();
+    if (!stepUrl || !heatUrl) return;
+    const stepPath = new URL(stepUrl, page.url()).pathname;
+    const heatPath = new URL(heatUrl, page.url()).pathname;
+    expect(requested.includes(stepPath)).toBe(false);
+    expect(requested.includes(heatPath)).toBe(false);
+
+    async function reveal(img: Locator, componentPath: string) {
+      const pending = requested.includes(componentPath)
+        ? null
+        : page.waitForRequest(
+            (request) => new URL(request.url()).pathname === componentPath,
+          );
+      await img.scrollIntoViewIfNeeded();
+      if (pending) await pending;
     }
-  } finally {
-    await noJs.close();
-  }
-});
+
+    await reveal(stepImg, stepPath);
+    const stepMark = stepImg.locator("[data-highlight]");
+    await expect(stepMark).toHaveCount(1);
+    await expect(stepMark).toHaveAttribute("x", "0");
+    await expect(stepMark).toHaveAttribute("y", "0");
+    const previous = stepIsland.getByRole("button", {
+      name: t.viz.previous,
+      exact: true,
+    });
+    const next = stepIsland.getByRole("button", {
+      name: t.viz.next,
+      exact: true,
+    });
+    await expect(previous).toBeDisabled();
+    await expect(next).toBeEnabled();
+    const live = stepIsland.locator("[aria-live='polite']");
+    await expect(live).toHaveText(stepLive(step, 0));
+    await next.click();
+    await expect(live).toHaveText(stepLive(step, 1));
+    await expect(stepMark).toHaveAttribute("x", "28");
+    await expect(stepMark).toHaveAttribute("y", "0");
+    await next.click();
+    await expect(live).toHaveText(stepLive(step, 2));
+    await expect(stepMark).toHaveAttribute("x", "28");
+    await expect(stepMark).toHaveAttribute("y", "28");
+    await expect(next).toBeDisabled();
+    await previous.click();
+    await expect(live).toHaveText(stepLive(step, 1));
+    await expect(stepMark).toHaveAttribute("x", "28");
+    await expect(stepMark).toHaveAttribute("y", "0");
+    await previous.click();
+    await expect(live).toHaveText(stepLive(step, 0));
+    await expect(stepMark).toHaveAttribute("x", "0");
+    await expect(stepMark).toHaveAttribute("y", "0");
+    await expect(previous).toBeDisabled();
+
+    await reveal(heatImg, heatPath);
+    const range = heatIsland.getByRole("slider", {
+      name: heat.queryLabel,
+      exact: true,
+    });
+    await expect(range).toBeEnabled();
+    const highlight = heatImg.locator("[data-highlight]");
+    await expect(highlight).toHaveAttribute("y", "71");
+    await range.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(highlight).toHaveAttribute("y", "99");
+    await expect(heatIsland.locator("[aria-live='polite']")).toHaveText(
+      heat.liveSecond,
+    );
+
+    await expectDistinctPatterns(page);
+  },
+);
+
+test(
+  "altura estável ao hidratar [RNF-02]",
+  BILINGUAL,
+  async ({ t, lang, page, browser, baseURL }) => {
+    const { step, heat } = explorables(t);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await open(page, fixtureMdx.text[lang].href);
+    const stepImg = imgNamed(page, step.summary);
+    await expect(stepImg).toHaveCount(1);
+
+    expect(baseURL).toBeTruthy();
+    if (!baseURL) return;
+
+    const noJs = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 360, height: 800 },
+      baseURL,
+    });
+    try {
+      const plain = await noJs.newPage();
+      await open(plain, fixtureMdx.text[lang].href);
+
+      const cases = [
+        {
+          summary: step.summary,
+          ready: islandWith(page, step.summary).getByRole("button", {
+            name: t.viz.next,
+            exact: true,
+          }),
+          width: step.width,
+        },
+        {
+          summary: heat.summary,
+          ready: islandWith(page, heat.summary).getByRole("slider", {
+            name: heat.queryLabel,
+            exact: true,
+          }),
+          width: heat.width,
+        },
+      ];
+
+      for (const item of cases) {
+        await imgNamed(page, item.summary).scrollIntoViewIfNeeded();
+        await expect(item.ready).toBeEnabled();
+        const withJs = await figureHeight(page, item.summary);
+        const withoutJs = await figureHeight(plain, item.summary);
+        expect(Math.abs(withJs - withoutJs)).toBeLessThanOrEqual(0.5);
+      }
+
+      for (const target of [page, plain]) {
+        for (const item of cases) {
+          await expectAspect(imgNamed(target, item.summary));
+        }
+      }
+
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await plain.setViewportSize({ width: 1280, height: 800 });
+      for (const target of [page, plain]) {
+        for (const item of cases) {
+          const rendered = await box(imgNamed(target, item.summary));
+          expect(Math.abs(rendered.width - item.width)).toBeLessThanOrEqual(1);
+        }
+      }
+    } finally {
+      await noJs.close();
+    }
+  },
+);

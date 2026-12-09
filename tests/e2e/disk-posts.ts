@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { Lang } from "./literals";
+
 export type DiskPost = {
   slug: string;
   kind: "article" | "prototype";
@@ -29,21 +31,51 @@ function readTags(frontmatter: string, slug: string): string[] {
     .filter(Boolean);
 }
 
+function frontmatterOf(folder: string, names: string[]): string | undefined {
+  const file = names
+    .map((name) => path.join(folder, name))
+    .find((candidate) => fs.existsSync(candidate));
+  if (!file) return undefined;
+  const frontmatter = /^---\n([\s\S]*?\n)---/.exec(
+    fs.readFileSync(file, "utf8"),
+  )?.[1];
+  if (!frontmatter) throw new Error(`${file}: sem frontmatter`);
+  return frontmatter;
+}
+
 // Os posts lidos do disco, do mais novo ao mais antigo. Sem `includeDrafts`,
-// só os publicados.
-export function diskPosts({ includeDrafts = false } = {}): DiskPost[] {
+// só os publicados. Com `lang: "en"`, só os traduzidos, com a description do
+// `index.en.md(x)` (T-193).
+export function diskPosts({
+  includeDrafts = false,
+  lang = "pt-BR",
+}: { includeDrafts?: boolean; lang?: Lang } = {}): DiskPost[] {
+  const posts = readPosts(includeDrafts);
+  if (lang === "pt-BR") return posts;
+  const root = path.resolve("src/content/posts");
+  return posts
+    .filter((post) => post.translated)
+    .map((post) => {
+      const english = frontmatterOf(path.join(root, post.slug), [
+        "index.en.md",
+        "index.en.mdx",
+      ]);
+      return english
+        ? { ...post, description: readDescription(english, post.slug) }
+        : post;
+    });
+}
+
+function readPosts(includeDrafts: boolean): DiskPost[] {
   const root = path.resolve("src/content/posts");
   const posts: DiskPost[] = [];
   for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const file = ["index.md", "index.mdx"]
-      .map((name) => path.join(root, entry.name, name))
-      .find((candidate) => fs.existsSync(candidate));
-    if (!file) continue;
-    const frontmatter = /^---\n([\s\S]*?\n)---/.exec(
-      fs.readFileSync(file, "utf8"),
-    )?.[1];
-    if (!frontmatter) throw new Error(`${entry.name}: sem frontmatter`);
+    const frontmatter = frontmatterOf(path.join(root, entry.name), [
+      "index.md",
+      "index.mdx",
+    ]);
+    if (!frontmatter) continue;
     const draft = /^draft:\s*true\s*$/m.test(frontmatter);
     if (draft && !includeDrafts) continue;
     const kind = /^kind:\s*(article|prototype)\s*$/m.exec(frontmatter)?.[1];

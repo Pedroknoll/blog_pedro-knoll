@@ -1,18 +1,22 @@
-import { expect, test } from "@playwright/test";
-
 import { fixtureMdx } from "./fixtures";
+import { BILINGUAL, expect, test, type Literals } from "./i18n-test";
 import { firstFamily, variableFamily } from "./page-helpers";
 
 test.use({ deviceScaleFactor: 2 });
 
-const words = ["Nota de bancada", "Cuidado", "Resultado"] as const;
-type Word = (typeof words)[number];
+const variants = ["note", "caution", "result"] as const;
+type Variant = (typeof variants)[number];
 
-const signFor: Record<Word, string> = {
-  "Nota de bancada": "//",
-  Cuidado: "!",
-  Resultado: "=",
+const signFor: Record<Variant, string> = {
+  note: "//",
+  caution: "!",
+  result: "=",
 };
+
+// A variante pela palavra do rótulo, no idioma da página.
+function variantOf(word: string, t: Literals): Variant | undefined {
+  return variants.find((variant) => t.callout[variant] === word);
+}
 
 const ink = "rgb(42, 33, 24)";
 const pencil = "rgb(123, 111, 90)";
@@ -21,16 +25,12 @@ const clear = "rgba(0, 0, 0, 0)";
 
 const edges = ["top", "right", "bottom", "left"] as const;
 
-function isWord(value: string): value is Word {
-  return (words as readonly string[]).includes(value);
-}
-
-test.describe("callout [RF-22]", () => {
-  test("as três variantes na fixture-mdx", async ({ page }) => {
-    const posts = [fixtureMdx];
-    await page.goto(fixtureMdx.href);
+test.describe("callout [RF-22]", BILINGUAL, () => {
+  test("as três variantes na fixture-mdx", async ({ page, t, lang }) => {
+    const posts = [fixtureMdx.text[lang]];
+    await page.goto(fixtureMdx.text[lang].href);
     const mono = await variableFamily(page, "--font-plex-mono");
-    const seen = new Set<Word>();
+    const seen = new Set<Variant>();
 
     for (const post of posts) {
       await test.step(post.href, async () => {
@@ -52,10 +52,11 @@ test.describe("callout [RF-22]", () => {
           const word = ((await wordSpan.textContent()) ?? "")
             .replace(/\s+/g, " ")
             .trim();
-          expect(isWord(word), `${where} ${word}`).toBe(true);
-          if (!isWord(word)) return;
-          seen.add(word);
-          await expect(hidden, where).toHaveText(signFor[word]);
+          const variant = variantOf(word, t);
+          expect(variant, `${where} ${word}`).toBeDefined();
+          if (!variant) return;
+          seen.add(variant);
+          await expect(hidden, where).toHaveText(signFor[variant]);
           await expect(wordSpan, where).toHaveText(word);
 
           const box = await label.evaluate((el) => {
@@ -91,7 +92,7 @@ test.describe("callout [RF-22]", () => {
             };
           });
 
-          if (word === "Nota de bancada") {
+          if (variant === "note") {
             for (const edge of edges) {
               expect(shape[edge].style, `${where} ${edge}`).toBe("dashed");
               expect(shape[edge].width, `${where} ${edge}`).toBe("1px");
@@ -100,7 +101,7 @@ test.describe("callout [RF-22]", () => {
             expect(shape.background, where).toBe(clear);
           }
 
-          if (word === "Cuidado") {
+          if (variant === "caution") {
             for (const edge of edges) {
               expect(shape[edge].style, `${where} ${edge}`).toBe("solid");
               expect(shape[edge].width, `${where} ${edge}`).toBe("2px");
@@ -129,7 +130,7 @@ test.describe("callout [RF-22]", () => {
             expect(mark.left, where).toBe("2px");
           }
 
-          if (word === "Resultado") {
+          if (variant === "result") {
             expect(shape.top.style, where).toBe("solid");
             expect(shape.bottom.style, where).toBe("solid");
             expect(shape.top.width, where).toBe("2px");
@@ -158,8 +159,8 @@ test.describe("callout [RF-22]", () => {
       });
     }
 
-    for (const word of words) {
-      expect(seen.has(word), `${word} ausente`).toBe(true);
+    for (const variant of variants) {
+      expect(seen.has(variant), `${t.callout[variant]} ausente`).toBe(true);
     }
   });
 });

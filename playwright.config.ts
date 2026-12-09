@@ -1,7 +1,15 @@
 import { defineConfig } from "@playwright/test";
 
-export default defineConfig({
+import type { LangOptions } from "./tests/e2e/i18n-test";
+
+// Dois idiomas (T-193): o pt-BR roda tudo; o inglês, só os testes com a tag
+// `@bilingue`, os que acham ou conferem texto da interface.
+export default defineConfig<LangOptions>({
   testDir: "tests/e2e",
+  projects: [
+    { name: "pt-BR", use: { lang: "pt-BR" } },
+    { name: "en", use: { lang: "en" }, grep: /@bilingue/ },
+  ],
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,

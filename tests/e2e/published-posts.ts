@@ -1,6 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 
-const postHref = /^\/blog\/[a-z0-9-]+\/$/;
+import { literals, type Lang } from "./literals";
+
+// Os posts e as páginas publicados de cada idioma, lidos do build. O
+// pt-BR é o padrão; o inglês tem as mesmas funções com `lang` (T-193).
 
 export type PublishedPost = {
   href: string;
@@ -11,47 +14,67 @@ function normalize(text: string | null) {
   return (text ?? "").replace(/\s+/g, " ").trim();
 }
 
-export function isPostPath(path: string): boolean {
-  return postHref.test(path);
+export function isPostPath(path: string, lang: Lang = "pt-BR"): boolean {
+  return literals[lang].paths.postPattern.test(path);
 }
 
-export async function titlePostsOnPage(page: Page): Promise<PublishedPost[]> {
+export function isEnglishPostPath(path: string): boolean {
+  return isPostPath(path, "en");
+}
+
+export async function titlePostsOnPage(
+  page: Page,
+  lang: Lang = "pt-BR",
+): Promise<PublishedPost[]> {
   const posts: PublishedPost[] = [];
   const links = page.getByRole("heading").getByRole("link");
   const count = await links.count();
   for (let index = 0; index < count; index += 1) {
     const link = links.nth(index);
     const href = await link.getAttribute("href");
-    if (!href || !postHref.test(href)) continue;
+    if (!href || !isPostPath(href, lang)) continue;
     posts.push({ href, title: normalize(await link.textContent()) });
   }
   return posts;
 }
 
-export async function publishedPosts(page: Page): Promise<PublishedPost[]> {
-  const response = await page.goto("/blog/");
+export async function publishedPosts(
+  page: Page,
+  lang: Lang = "pt-BR",
+): Promise<PublishedPost[]> {
+  const response = await page.goto(literals[lang].paths.blog);
   expect(response?.status()).toBe(200);
-  const posts = await titlePostsOnPage(page);
+  const posts = await titlePostsOnPage(page, lang);
   expect(posts.length).toBeGreaterThan(0);
   return posts;
 }
 
+// Os posts em inglês, pelos links de /en/blog/.
+export async function englishPosts(page: Page): Promise<string[]> {
+  return (await publishedPosts(page, "en")).map((post) => post.href);
+}
+
 // Cada página de tipo só existe com post publicado do tipo (SPEC §3): a
 // primeira que responde 200, na ordem do menu.
-const typePaths = ["/artigos/", "/prototipos/"] as const;
-
-export async function firstTypePage(page: Page): Promise<string> {
-  for (const path of typePaths) {
+export async function firstTypePage(
+  page: Page,
+  lang: Lang = "pt-BR",
+): Promise<string> {
+  const { articles, prototypes } = literals[lang].paths;
+  for (const path of [articles, prototypes]) {
     const response = await page.goto(path);
     if (response?.status() === 200) return path;
   }
   throw new Error("nenhuma página de tipo responde 200");
 }
 
-export async function pagesForTheme(page: Page): Promise<string[]> {
-  const posts = await publishedPosts(page);
-
-  let tag: string | undefined;
+// A primeira tag de um post publicado, pela lista Tags do post.
+async function firstTag(
+  page: Page,
+  posts: readonly PublishedPost[],
+  lang: Lang,
+): Promise<string> {
+  const pattern = literals[lang].paths.tagPattern;
   for (const post of posts) {
     const response = await page.goto(post.href);
     expect(response?.status(), post.href).toBe(200);
@@ -60,81 +83,32 @@ export async function pagesForTheme(page: Page): Promise<string[]> {
       .getByRole("link");
     if ((await links.count()) === 0) continue;
     const href = await links.first().getAttribute("href");
-    if (href && /^\/tags\/[a-z0-9-]+\/$/.test(href)) {
-      tag = href;
-      break;
-    }
+    if (href && pattern.test(href)) return href;
   }
-  if (!tag) {
-    throw new Error("nenhum post publicado tem lista Tags");
-  }
+  throw new Error("nenhum post publicado tem lista Tags");
+}
 
-  const paths = [
-    "/",
+// As páginas que as checagens percorrem (RNF-04, RNF-06): a home, os posts,
+// a primeira tag deles, a Comece aqui, a inscrição confirmada (T-192) e o
+// /blog/ do idioma.
+export async function pagesForTheme(
+  page: Page,
+  lang: Lang = "pt-BR",
+): Promise<string[]> {
+  const paths = literals[lang].paths;
+  const posts = await publishedPosts(page, lang);
+  const tag = await firstTag(page, posts, lang);
+  return [
+    paths.home,
     ...posts.map((post) => post.href),
     tag,
-    "/comece-aqui/",
-    "/inscricao-confirmada/",
-    "/blog/",
+    paths.startHere,
+    paths.confirmed,
+    paths.blog,
   ];
-  expect(paths[0]).toBe("/");
-  for (const post of posts) {
-    expect(isPostPath(post.href)).toBe(true);
-  }
-  expect(tag).toMatch(/^\/tags\/[a-z0-9-]+\/$/);
-  expect(paths.at(-1)).toBe("/blog/");
-  return paths;
 }
 
-const englishPostHref = /^\/en\/blog\/[a-z0-9-]+\/$/;
-
-export function isEnglishPostPath(path: string): boolean {
-  return englishPostHref.test(path);
-}
-
-const englishTagHref = /^\/en\/tags\/[a-z0-9-]+\/$/;
-
-// As páginas em inglês que as checagens de qualidade percorrem (RNF-04,
-// RNF-06; T-189): a home, os posts traduzidos, a primeira tag deles, a Start
-// here, a inscrição confirmada (T-192), o /en/blog/ e a 404. Até a T-195, um build sem tradução não tem post
-// nem tag em inglês.
-// Os posts em inglês, pelos links de /en/blog/.
-export async function englishPosts(page: Page): Promise<string[]> {
-  const response = await page.goto("/en/blog/");
-  expect(response?.status()).toBe(200);
-  const links = page.getByRole("heading").getByRole("link");
-  return (
-    await links.evaluateAll((nodes) =>
-      nodes.map((node) => node.getAttribute("href") ?? ""),
-    )
-  ).filter((href) => englishPostHref.test(href));
-}
-
+// As páginas em inglês das checagens de qualidade (T-189), com a 404.
 export async function englishPages(page: Page): Promise<string[]> {
-  const posts = await englishPosts(page);
-
-  let tag: string | undefined;
-  for (const post of posts) {
-    await page.goto(post);
-    const href = await page
-      .getByRole("list", { name: "Tags", exact: true })
-      .getByRole("link")
-      .first()
-      .getAttribute("href", { timeout: 1000 })
-      .catch(() => null);
-    if (href && englishTagHref.test(href)) {
-      tag = href;
-      break;
-    }
-  }
-
-  return [
-    "/en/",
-    ...posts,
-    ...(tag ? [tag] : []),
-    "/en/start-here/",
-    "/en/subscription-confirmed/",
-    "/en/blog/",
-    "/en/404.html",
-  ];
+  return [...(await pagesForTheme(page, "en")), "/en/404.html"];
 }
