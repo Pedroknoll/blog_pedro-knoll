@@ -59,7 +59,7 @@ A marca **não é** pastiche renascentista, nem futurismo de neon, cérebros bri
 | `pklog-simbolo-currentcolor.svg` | Inline: traço e nós das pontas em `currentColor`, nó central em `brand`, halo em `surface`. Sem `<title>`, `role`, tamanho nem hex; decorativo, com `aria-hidden` no uso. |
 | `pklog-simbolo-construcao.svg` | Peças grandes (capa, sobre, abertura de slides), com as linhas de construção. Nunca pequeno. |
 | `pklog-simbolo-pixel.svg` e os favicons | Abaixo de 24 px: pixel 16×16, sem os nós das pontas. |
-| `pklog-simbolo-404.svg` | Só a página 404 (abaixo). |
+| `pklog-simbolo-404.svg` e `pklog-simbolo-404-en.svg` | Só a página 404 (abaixo), um por idioma. |
 
 **Assinatura.** Símbolo e nome em HTML e CSS, nunca em imagem, para usar as fontes da marca: o símbolo a 1,55em e a 0,42em do nome, decorativo, em tinta; o "pk" em display 600 a 1,08em; o ponto em terracota; o "log" em mono 400 a 0,8em, com letter-spacing de −0,02em (`src/components/ui/Header.astro` e `Wordmark.astro`). Versão vertical: o símbolo em cima, o nome e a descrição curta em mono maiúsculo pequeno (letter-spacing 0,16em).
 
@@ -72,7 +72,7 @@ A marca **não é** pastiche renascentista, nem futurismo de neon, cérebros bri
 - A perna de baixo vira uma aresta pontilhada em tinta (traço 3, pontos redondos a cada 6), até o nó (67,78), vazio: r = 6, contorno de 2 em tinta, miolo da cor do fundo.
 - O nó central continua em terracota, sobre um halo de r = 9,5.
 
-Ele entra numa folha arrancada de caderno, em proporção A5 (cotas `148 mm` e `210 mm`), com escala uniforme de 1,2: da esquerda para a direita, uma linha em tinta, a faixa da espiral com os furos, a borda em zigue-zague e a folha com contorno tracejado em lápis. Duas notas à margem, "estava aqui" e "nó não encontrado", com uma seta curva até o nó vazio. Cores por `currentColor`, nos dois temas; decorativa.
+Ele entra numa folha arrancada de caderno, em proporção A5 (cotas `148 mm` e `210 mm`), com escala uniforme de 1,2: da esquerda para a direita, uma linha em tinta, a faixa da espiral com os furos, a borda em zigue-zague e a folha com contorno tracejado em lápis. Duas notas à margem, "estava aqui" e "nó não encontrado", com uma seta curva até o nó vazio; o `pklog-simbolo-404-en.svg` é o mesmo desenho, com as notas em inglês (§10). Cores por `currentColor`, nos dois temas; decorativa.
 
 **Proibido:** esticar, achatar ou girar; cor fora da paleta; sombra, brilho ou gradiente; sobre foto sem fundo sólido.
 
@@ -238,6 +238,7 @@ Os microtextos que carregam a voz, no inglês:
 | Esta página foi arrancada do caderno. | This page was torn out of the notebook. |
 | O endereço pode ter mudado, ou esta página ainda não foi escrita. O resto do caderno continua aqui. | The address may have changed, or this page hasn't been written yet. The rest of the notebook is still here. |
 | Voltar ao início | Back to home |
+| estava aqui · nó não encontrado (as notas da ilustração da 404) | was here · node not found |
 | Nota de bancada · Cuidado · Resultado | Bench note · Caution · Result |
 | Este caderno roda no navegador. Mude os parâmetros e anote o que acontecer. | This notebook runs in your browser and is in Portuguese. Change the parameters and write down what happens. |
 | Este caderno roda num servidor com GPU. Para rodar, é preciso uma conta no molab; a GPU se escolhe no painel Compute. | This notebook runs on a GPU server and is in Portuguese. To run it, you need a molab account; pick the GPU in the Compute panel. |

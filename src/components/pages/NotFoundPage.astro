@@ -1,6 +1,7 @@
 ---
 import Symbol404 from "~/assets/brand/pklog-simbolo-404.svg";
-import { toLocale, useTranslations } from "~/i18n";
+import Symbol404En from "~/assets/brand/pklog-simbolo-404-en.svg";
+import { type Locale, toLocale, useTranslations } from "~/i18n";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import { homePath } from "~/lib/routes";
 import { pageTitle } from "~/lib/seo";
@@ -12,6 +13,12 @@ import { site } from "~/site.config";
 
 const locale = toLocale(Astro.currentLocale);
 const t = useTranslations(locale).pages.notFound;
+// A ilustração tem um SVG por idioma, com as notas à margem (BRAND §3).
+const illustrations: Record<Locale, typeof Symbol404> = {
+  "pt-br": Symbol404,
+  en: Symbol404En,
+};
+const Illustration = illustrations[locale];
 ---
 
 <BaseLayout
@@ -36,7 +43,7 @@ const t = useTranslations(locale).pages.notFound;
         </a>
       </p>
     </div>
-    <Symbol404
+    <Illustration
       aria-hidden="true"
       class="mt-10 h-auto w-full max-w-60 md:mt-0 md:max-w-none"
     />

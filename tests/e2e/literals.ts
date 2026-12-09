@@ -203,8 +203,8 @@ const ptBR = {
     intro:
       "O endereço pode ter mudado, ou esta página ainda não foi escrita. O resto do caderno continua aqui.",
     back: "Voltar ao início",
-    // A nota da ilustração (BRAND §6).
-    note: "nó não encontrado",
+    // Os textos da ilustração, na ordem do SVG: as cotas e as notas (BRAND §3).
+    figure: ["148 mm", "210 mm", "estava aqui", "nó não encontrado"],
   },
   viz: {
     staticTitle: "Grade 5 por 5, estática",
@@ -457,8 +457,7 @@ const en: Literals = {
     intro:
       "The address may have changed, or this page hasn't been written yet. The rest of the notebook is still here.",
     back: "Back to home",
-    // A ilustração ainda é a do pt-BR (T-196).
-    note: "nó não encontrado",
+    figure: ["148 mm", "210 mm", "was here", "node not found"],
   },
   viz: {
     staticTitle: "5 by 5 grid, static",
