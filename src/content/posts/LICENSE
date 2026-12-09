@@ -2,14 +2,17 @@ Texto e figuras dos posts: Creative Commons Atribuição 4.0 Internacional
 (CC BY 4.0). Copyright (c) 2026 Pedro Knoll.
 
 O que esta licença cobre: o texto dos posts desta pasta, em português e em
-inglês, e as figuras que eles mostram (imagens, diagramas e gráficos). Para
-reusar, cite o autor, o título do post e o link dele, e diga se mudou algo.
+inglês, e as figuras que eles mostram, estáticas ou interativas (imagens,
+diagramas, gráficos e exploráveis), com os componentes de figs/ que as
+desenham. Para reusar um texto ou uma figura, inteira, em parte ou adaptada,
+cite a fonte: o autor, o título do post e o link dele, e diga se mudou algo.
 
 O que ela não cobre:
 
-- O código: os cadernos de notebooks/, o data/build.py, os componentes de
-  figs/ e os blocos de código do texto seguem a licença MIT do LICENSE na
-  raiz do repositório.
+- O código: os cadernos de notebooks/, o data/build.py e os blocos de código
+  do texto seguem a licença MIT do LICENSE na raiz do repositório.
+- Uma imagem ou figura de terceiros segue a licença dela, com a fonte citada
+  no post.
 - Os dados de terceiros em data/raw/ seguem a licença da fonte, citada no
   post.
 - A marca pk.log e o avatar do autor, fora desta pasta, não têm licença de
