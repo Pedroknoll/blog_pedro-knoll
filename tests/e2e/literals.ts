@@ -111,7 +111,7 @@ const ptBR = {
   ],
   reading: {
     // O texto à vista (`3 minutos`), o sufixo do leitor de tela e o `title`.
-    shown: /^(1 minuto|\d+ minutos)$/,
+    shown: /^(1 minuto|(?:[02-9]|\d{2,}) minutos)$/,
     shownStart: /^\s*\d+ minutos?/,
     suffix: " de leitura",
     full: /^\s*(1 minuto|\d+ minutos) de leitura\s*$/,
@@ -366,7 +366,7 @@ const en: Literals = {
     "dec",
   ],
   reading: {
-    shown: /^(1 minute|\d+ minutes)$/,
+    shown: /^(1 minute|(?:[02-9]|\d{2,}) minutes)$/,
     shownStart: /^\s*\d+ minutes?/,
     suffix: " of reading",
     full: /^\s*(1 minute|\d+ minutes) of reading\s*$/,
