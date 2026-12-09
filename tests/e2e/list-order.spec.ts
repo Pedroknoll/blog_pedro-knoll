@@ -1,7 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { diskPosts, type DiskPost } from "./disk-posts";
 import { fixtureTag } from "./fixtures";
+import { BILINGUAL, expect, test, type Lang } from "./i18n-test";
 import { fulfillVotes, hrefOf, tokenColor, WIDTHS } from "./page-helpers";
 
 // Ordenação das listas inteiras (T-133, RF-02): um select nativo
@@ -10,10 +11,8 @@ import { fulfillVotes, hrefOf, tokenColor, WIDTHS } from "./page-helpers";
 // `?ordem=`. O rótulo tem a fonte e o tamanho do link das faixas da home; o
 // select não tem caixa. Sem controle em /mais-votados/.
 
-const TAG_PAGE = `/tags/${fixtureTag}/`;
-
-function tagged(): DiskPost[] {
-  return diskPosts().filter((post) => post.tags.includes(fixtureTag));
+function tagged(lang: Lang): DiskPost[] {
+  return diskPosts({ lang }).filter((post) => post.tags.includes(fixtureTag));
 }
 
 async function visibleHrefs(page: Page) {
@@ -27,12 +26,13 @@ function byDateDesc(left: DiskPost, right: DiskPost) {
   return left.slug < right.slug ? -1 : left.slug > right.slug ? 1 : 0;
 }
 
-const ORDER_LABEL = "Ordenar por";
-
-test.describe("ordenação das listas inteiras [RF-02]", () => {
+test.describe("ordenação das listas inteiras [RF-02]", BILINGUAL, () => {
   test("o controle fica à direita de / LISTAGEM, na mesma linha", async ({
     page,
+    t,
   }) => {
+    const TAG_PAGE = t.paths.tag(fixtureTag);
+    const ORDER_LABEL = t.lists.orderBy;
     for (const path of [TAG_PAGE]) {
       for (const width of WIDTHS) {
         await test.step(`${path} ${width}px`, async () => {
@@ -51,9 +51,9 @@ test.describe("ordenação das listas inteiras [RF-02]", () => {
               ]),
             );
           expect(labels).toEqual([
-            ["", "Mais recentes"],
-            ["antigos", "Mais antigos"],
-            ["votados", "Mais votados"],
+            ["", t.lists.orders[0]],
+            ["antigos", t.lists.orders[1]],
+            ["votados", t.lists.orders[2]],
           ]);
           // Sem caixa: sem borda, sem fundo, o valor em accent; 12 px de sm
           // em diante e 16 px abaixo (zoom do Safari no toque).
@@ -103,19 +103,26 @@ test.describe("ordenação das listas inteiras [RF-02]", () => {
     }
   });
 
-  test("/mais-votados/ não tem o controle", async ({ page }) => {
-    await page.goto("/mais-votados/");
+  test("/mais-votados/ não tem o controle", async ({ page, t }) => {
+    const ORDER_LABEL = t.lists.orderBy;
+    await page.goto(t.paths.mostVoted);
     await expect(page.getByLabel(ORDER_LABEL)).toHaveCount(0);
   });
 
-  test("escolher a ordem reordena e grava ?ordem=", async ({ page }) => {
-    const posts = tagged();
+  test("escolher a ordem reordena e grava ?ordem=", async ({
+    page,
+    t,
+    lang,
+  }) => {
+    const TAG_PAGE = t.paths.tag(fixtureTag);
+    const ORDER_LABEL = t.lists.orderBy;
+    const posts = tagged(lang);
     expect(posts.length).toBeGreaterThanOrEqual(3);
     await page.goto(TAG_PAGE);
     const select = page.getByLabel(ORDER_LABEL);
     await expect(select).toBeEnabled();
     expect(await visibleHrefs(page)).toEqual(
-      posts.map((post) => hrefOf(post.slug)),
+      posts.map((post) => hrefOf(post.slug, lang)),
     );
 
     await select.focus();
@@ -123,36 +130,48 @@ test.describe("ordenação das listas inteiras [RF-02]", () => {
     await expect(page).toHaveURL(/\/tags\/fixture\/\?ordem=antigos$/);
     const oldest = [...posts].reverse();
     expect(await visibleHrefs(page)).toEqual(
-      oldest.map((post) => hrefOf(post.slug)),
+      oldest.map((post) => hrefOf(post.slug, lang)),
     );
     await expect(select).toBeFocused();
 
     await select.selectOption("");
     await expect(page).toHaveURL(/\/tags\/fixture\/$/);
     expect(await visibleHrefs(page)).toEqual(
-      posts.map((post) => hrefOf(post.slug)),
+      posts.map((post) => hrefOf(post.slug, lang)),
     );
   });
 
-  test("a URL escolhe a ordem e um valor inválido sai", async ({ page }) => {
-    const posts = tagged();
+  test("a URL escolhe a ordem e um valor inválido sai", async ({
+    page,
+    t,
+    lang,
+  }) => {
+    const TAG_PAGE = t.paths.tag(fixtureTag);
+    const ORDER_LABEL = t.lists.orderBy;
+    const posts = tagged(lang);
     await page.goto(`${TAG_PAGE}?ordem=antigos`);
     const select = page.getByLabel(ORDER_LABEL);
     await expect(select).toHaveValue("antigos");
     expect(await visibleHrefs(page)).toEqual(
-      [...posts].reverse().map((post) => hrefOf(post.slug)),
+      [...posts].reverse().map((post) => hrefOf(post.slug, lang)),
     );
 
     await page.goto(`${TAG_PAGE}?ordem=xyz`);
     await expect(page).toHaveURL(/\/tags\/fixture\/$/);
     await expect(select).toHaveValue("");
     expect(await visibleHrefs(page)).toEqual(
-      posts.map((post) => hrefOf(post.slug)),
+      posts.map((post) => hrefOf(post.slug, lang)),
     );
   });
 
-  test("mais votados usa os votos e, no empate, a data", async ({ page }) => {
-    const posts = tagged();
+  test("mais votados usa os votos e, no empate, a data", async ({
+    page,
+    t,
+    lang,
+  }) => {
+    const TAG_PAGE = t.paths.tag(fixtureTag);
+    const ORDER_LABEL = t.lists.orderBy;
+    const posts = tagged(lang);
     const [first, second, third] = posts;
     if (!first || !second || !third) throw new Error("poucas fixtures");
     const votes = { [third.slug]: 5, [second.slug]: 2, [first.slug]: 2 };
@@ -171,20 +190,24 @@ test.describe("ordenação das listas inteiras [RF-02]", () => {
       ...posts.filter((post) => !(post.slug in votes)),
     ];
     expect(await visibleHrefs(page)).toEqual(
-      expected.map((post) => hrefOf(post.slug)),
+      expected.map((post) => hrefOf(post.slug, lang)),
     );
 
     await page.goto(`${TAG_PAGE}?ordem=votados`);
     await expect(select).toHaveValue("votados");
     expect(await visibleHrefs(page)).toEqual(
-      expected.map((post) => hrefOf(post.slug)),
+      expected.map((post) => hrefOf(post.slug, lang)),
     );
   });
 
   test("com a API falhando, mais votados fica desabilitado e sai da URL", async ({
     page,
+    t,
+    lang,
   }) => {
-    const posts = tagged();
+    const TAG_PAGE = t.paths.tag(fixtureTag);
+    const ORDER_LABEL = t.lists.orderBy;
+    const posts = tagged(lang);
     await page.route("**/api/votes", async (route) => {
       await route.fulfill(fulfillVotes({}, 500));
     });
@@ -199,33 +222,40 @@ test.describe("ordenação das listas inteiras [RF-02]", () => {
     await expect(select).toHaveValue("");
     await expect(select.locator('option[value="votados"]')).toBeDisabled();
     expect(await visibleHrefs(page)).toEqual(
-      posts.map((post) => hrefOf(post.slug)),
+      posts.map((post) => hrefOf(post.slug, lang)),
     );
   });
 
-  test("a ordem e o filtro convivem na URL de /blog/", async ({ page }) => {
-    const posts = tagged();
-    await page.goto(`/blog/?tag=${fixtureTag}&ordem=antigos`);
-    await expect(page.getByLabel("Filtrar por")).toHaveValue(fixtureTag);
+  test("a ordem e o filtro convivem na URL de /blog/", async ({
+    page,
+    t,
+    lang,
+  }) => {
+    const ORDER_LABEL = t.lists.orderBy;
+    const posts = tagged(lang);
+    await page.goto(`${t.paths.blog}?tag=${fixtureTag}&ordem=antigos`);
+    await expect(page.getByLabel(t.lists.filterBy)).toHaveValue(fixtureTag);
     await expect(page.getByLabel(ORDER_LABEL)).toHaveValue("antigos");
     expect(await visibleHrefs(page)).toEqual(
-      [...posts].reverse().map((post) => hrefOf(post.slug)),
+      [...posts].reverse().map((post) => hrefOf(post.slug, lang)),
     );
 
-    await page.getByLabel("Filtrar por").selectOption("");
+    await page.getByLabel(t.lists.filterBy).selectOption("");
     await expect(page).toHaveURL(/\/blog\/\?ordem=antigos$/);
-    await page.getByLabel("Filtrar por").selectOption(fixtureTag);
+    await page.getByLabel(t.lists.filterBy).selectOption(fixtureTag);
     await expect(page).toHaveURL(
       new RegExp(`/blog/\\?ordem=antigos&tag=${fixtureTag}$`),
     );
     await page.getByLabel(ORDER_LABEL).selectOption("");
     await expect(page).toHaveURL(new RegExp(`/blog/\\?tag=${fixtureTag}$`));
     expect(await visibleHrefs(page)).toEqual(
-      posts.map((post) => hrefOf(post.slug)),
+      posts.map((post) => hrefOf(post.slug, lang)),
     );
   });
 
-  test("abrir com ?ordem= não desloca a página", async ({ page }) => {
+  test("abrir com ?ordem= não desloca a página", async ({ page, t }) => {
+    const TAG_PAGE = t.paths.tag(fixtureTag);
+    const ORDER_LABEL = t.lists.orderBy;
     await page.goto(`${TAG_PAGE}?ordem=antigos`);
     await expect(page.getByLabel(ORDER_LABEL)).toHaveValue("antigos");
     const shift = await page.evaluate(
@@ -248,11 +278,13 @@ test.describe("ordenação das listas inteiras [RF-02]", () => {
   });
 });
 
-test.describe("ordenação sem JavaScript [RF-02]", () => {
+test.describe("ordenação sem JavaScript [RF-02]", BILINGUAL, () => {
   test.use({ javaScriptEnabled: false });
 
-  test("select desabilitado e lista por data", async ({ page }) => {
-    const posts = tagged();
+  test("select desabilitado e lista por data", async ({ page, t, lang }) => {
+    const TAG_PAGE = t.paths.tag(fixtureTag);
+    const ORDER_LABEL = t.lists.orderBy;
+    const posts = tagged(lang);
     await page.goto(`${TAG_PAGE}?ordem=antigos`);
     const select = page.getByLabel(ORDER_LABEL);
     await expect(select).toBeDisabled();
@@ -261,7 +293,7 @@ test.describe("ordenação sem JavaScript [RF-02]", () => {
       .locator("[data-listing] h3 a")
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
     expect(hrefs).toEqual(
-      [...posts].sort(byDateDesc).map((post) => hrefOf(post.slug)),
+      [...posts].sort(byDateDesc).map((post) => hrefOf(post.slug, lang)),
     );
   });
 });
