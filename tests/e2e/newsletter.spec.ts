@@ -1,24 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { policyOf, readCspViolations, serveDocument, watchCsp } from "./csp";
 import { fixtureMdx } from "./fixtures";
 import { blockGiscus } from "./giscus";
+import { BILINGUAL, expect, test, type Lang, type Literals } from "./i18n-test";
 import { tokenColor } from "./page-helpers";
-import {
-  newsletterAction,
-  newsletterButton,
-  newsletterEn,
-  newsletterItems,
-  newsletterPlaceholder,
-  newsletterSuccessIntro,
-  newsletterSuccessNote,
-  newsletterSuccessSteps,
-  newsletterSuccessTitle,
-  newsletterTitle,
-} from "./site-literals";
 
 // Newsletter no Kit (RF-24, RNF-06, T-116): formulário HTML do
 // próprio site, sem o script do Kit, com um só campo. Com JavaScript, o envio
@@ -27,25 +16,11 @@ import {
 // envio é atendido por page.route.
 
 const KIT = /^https:\/\/([a-z0-9-]+\.)*(kit|convertkit)\.com\//;
-// Um formulário do Kit por idioma (T-192): a home e o post de cada idioma,
-// com os literais dele.
-const LOCALIZED = [
-  {
-    pages: ["/", fixtureMdx.href],
-    text: {
-      action: newsletterAction,
-      title: newsletterTitle,
-      button: newsletterButton,
-      email: "E-mail",
-      items: newsletterItems,
-      placeholder: newsletterPlaceholder,
-      successTitle: newsletterSuccessTitle,
-      successIntro: newsletterSuccessIntro,
-      successSteps: newsletterSuccessSteps,
-      successNote: newsletterSuccessNote,
-    },
-  },
-  { pages: ["/en/", fixtureMdx.enHref], text: newsletterEn },
+// Um formulário do Kit por idioma (T-192): a home, a 1280 px, e o post, a
+// 360 px, de cada idioma. O nome do describe fica com o caminho do pt-BR.
+const PAGES: [string, (t: Literals, lang: Lang) => string, number][] = [
+  ["/", (t) => t.paths.home, 1280],
+  [fixtureMdx.href, (_, lang) => fixtureMdx.text[lang].href, 360],
 ];
 
 // Respostas medidas na T-138 (POST com Accept: application/json).
@@ -94,171 +69,172 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/votes", (route) => route.abort());
 });
 
-for (const { pages, text } of LOCALIZED)
-  for (const [position, pathname] of pages.entries()) {
-    test.describe(`newsletter em ${pathname} [RF-24]`, () => {
-      test("um formulário com um só campo, sem o script do Kit", async ({
-        page,
-      }) => {
-        const kitRequests: string[] = [];
-        page.on("request", (request) => {
-          if (KIT.test(request.url())) kitRequests.push(request.url());
-        });
-        const response = await page.goto(pathname);
-        expect(response?.status()).toBe(200);
+for (const [name, pathOf, width] of PAGES) {
+  test.describe(`newsletter em ${name} [RF-24]`, BILINGUAL, () => {
+    test("um formulário com um só campo, sem o script do Kit", async ({
+      page,
+      t,
+      lang,
+    }) => {
+      const pathname = pathOf(t, lang);
+      const text = t.newsletter;
+      const kitRequests: string[] = [];
+      page.on("request", (request) => {
+        if (KIT.test(request.url())) kitRequests.push(request.url());
+      });
+      const response = await page.goto(pathname);
+      expect(response?.status()).toBe(200);
 
-        const block = newsletter(page);
-        await expect(block).toHaveCount(1);
-        await expect(
-          block.getByRole("heading", { level: 2, name: text.title }),
-        ).toHaveCount(1);
-        await expect(
-          block.getByText("/ NEWSLETTER", { exact: true }),
-        ).toHaveCount(1);
-        const items = block.getByRole("listitem");
-        await expect(items).toHaveCount(text.items.length);
-        for (const [index, item] of text.items.entries()) {
-          await expect(items.nth(index)).toContainText(`1 ${item}`);
+      const block = newsletter(page);
+      await expect(block).toHaveCount(1);
+      await expect(
+        block.getByRole("heading", { level: 2, name: text.title }),
+      ).toHaveCount(1);
+      await expect(
+        block.getByText("/ NEWSLETTER", { exact: true }),
+      ).toHaveCount(1);
+      const items = block.getByRole("listitem");
+      await expect(items).toHaveCount(text.items.length);
+      for (const [index, item] of text.items.entries()) {
+        await expect(items.nth(index)).toContainText(`1 ${item}`);
+      }
+      const form = block.locator("form");
+      await expect(form).toHaveCount(1);
+      await expect(form).toHaveAttribute("method", "post");
+      await expect(form).toHaveAttribute("action", text.action);
+
+      const fields = form.locator("input, select, textarea");
+      await expect(fields).toHaveCount(1);
+      const email = form.getByRole("textbox", { name: text.email });
+      await expect(email).toHaveAttribute("type", "email");
+      await expect(email).toHaveAttribute("name", "email_address");
+      await expect(email).toHaveAttribute("required", "");
+      await expect(email).toHaveAttribute("autocomplete", "email");
+      await expect(email).toHaveAttribute("placeholder", text.placeholder);
+      await expect(
+        form.getByRole("button", { name: text.button, exact: true }),
+      ).toHaveCount(1);
+
+      await expect(page.locator("form")).toHaveCount(1);
+      await expect(page.locator('script[src*="kit.com"]')).toHaveCount(0);
+      await page.waitForLoadState("networkidle");
+      expect(kitRequests).toEqual([]);
+    });
+
+    // Uma largura por página: a home larga, o post estreito.
+    test(`com JavaScript, envio em segundo plano e mensagem no card, sem CLS, a ${width} px [RNF-06]`, async ({
+      page,
+      t,
+      lang,
+    }) => {
+      const pathname = pathOf(t, lang);
+      const text = t.newsletter;
+      await page.setViewportSize({ width, height: 800 });
+      await serveBuiltCsp(page, pathname);
+      await watchLayoutShift(page);
+      const kit: {
+        accept?: string;
+        cookie?: string;
+        body: string | null;
+      }[] = [];
+      let documents = 0;
+      await page.route(text.action, async (route) => {
+        const request = route.request();
+        if (request.resourceType() === "document") {
+          documents += 1;
+          return route.fulfill({
+            contentType: "text/html",
+            body: KIT_PAGE,
+          });
         }
-        const form = block.locator("form");
-        await expect(form).toHaveCount(1);
-        await expect(form).toHaveAttribute("method", "post");
-        await expect(form).toHaveAttribute("action", text.action);
-
-        const fields = form.locator("input, select, textarea");
-        await expect(fields).toHaveCount(1);
-        const email = form.getByRole("textbox", { name: text.email });
-        await expect(email).toHaveAttribute("type", "email");
-        await expect(email).toHaveAttribute("name", "email_address");
-        await expect(email).toHaveAttribute("required", "");
-        await expect(email).toHaveAttribute("autocomplete", "email");
-        await expect(email).toHaveAttribute("placeholder", text.placeholder);
-        await expect(
-          form.getByRole("button", { name: text.button, exact: true }),
-        ).toHaveCount(1);
-
-        await expect(page.locator("form")).toHaveCount(1);
-        await expect(page.locator('script[src*="kit.com"]')).toHaveCount(0);
-        await page.waitForLoadState("networkidle");
-        expect(kitRequests).toEqual([]);
+        const headers = await request.allHeaders();
+        kit.push({
+          accept: headers.accept,
+          cookie: headers.cookie,
+          body: request.postData(),
+        });
+        // O atraso põe a troca fora da janela de 500 ms do clique, onde o
+        // CLS contaria o deslocamento.
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json; charset=utf-8",
+          headers: { "access-control-allow-origin": "*" },
+          body: KIT_SUCCESS,
+        });
       });
 
-      // Uma largura por página: a home larga, o post estreito.
-      for (const width of position === 0 ? [1280] : [360]) {
-        test(`com JavaScript, envio em segundo plano e mensagem no card, sem CLS, a ${width} px [RNF-06]`, async ({
-          page,
-        }) => {
-          await page.setViewportSize({ width, height: 800 });
-          await serveBuiltCsp(page, pathname);
-          await watchLayoutShift(page);
-          const kit: {
-            accept?: string;
-            cookie?: string;
-            body: string | null;
-          }[] = [];
-          let documents = 0;
-          await page.route(text.action, async (route) => {
-            const request = route.request();
-            if (request.resourceType() === "document") {
-              documents += 1;
-              return route.fulfill({
-                contentType: "text/html",
-                body: KIT_PAGE,
-              });
-            }
-            const headers = await request.allHeaders();
-            kit.push({
-              accept: headers.accept,
-              cookie: headers.cookie,
-              body: request.postData(),
-            });
-            // O atraso põe a troca fora da janela de 500 ms do clique, onde o
-            // CLS contaria o deslocamento.
-            await new Promise((resolve) => setTimeout(resolve, 1000));
-            return route.fulfill({
-              status: 200,
-              contentType: "application/json; charset=utf-8",
-              headers: { "access-control-allow-origin": "*" },
-              body: KIT_SUCCESS,
-            });
-          });
+      const response = await page.goto(pathname);
+      expect(response?.status()).toBe(200);
+      const block = newsletter(page);
+      await block.scrollIntoViewIfNeeded();
+      const form = block.locator("form");
+      await form
+        .getByRole("textbox", { name: text.email })
+        .fill("leitor@exemplo.com");
+      const button = form.getByRole("button", { name: text.button });
+      // Conta só o que acontece depois do clique, não o carregamento.
+      await page.evaluate(() => {
+        (window as ShiftWindow).__layoutShift = 0;
+      });
+      await button.click();
+      await expect(button).toBeDisabled();
 
-          const response = await page.goto(pathname);
-          expect(response?.status()).toBe(200);
-          const block = newsletter(page);
-          await block.scrollIntoViewIfNeeded();
-          const form = block.locator("form");
-          await form
-            .getByRole("textbox", { name: text.email })
-            .fill("leitor@exemplo.com");
-          const button = form.getByRole("button", { name: text.button });
-          // Conta só o que acontece depois do clique, não o carregamento.
-          await page.evaluate(() => {
-            (window as ShiftWindow).__layoutShift = 0;
-          });
-          await button.click();
-          await expect(button).toBeDisabled();
-
-          // A mensagem ocupa o card inteiro: o rótulo, o título, a lista e o
-          // form saem, e o card fica na cor de sucesso, fora da paleta invertida.
-          const success = block.locator("[data-newsletter-success]");
-          await expect(success).toBeVisible();
-          await expect(success).toBeFocused();
-          await expect(
-            page.getByRole("region", { name: text.successTitle }),
-          ).toHaveCount(1);
-          await expect(
-            success.getByRole("heading", {
-              level: 2,
-              name: text.successTitle,
-            }),
-          ).toHaveCount(1);
-          await expect(success).toContainText("/ NEWSLETTER");
-          await expect(success.getByText(text.successIntro)).toHaveCount(1);
-          // Os passos, sem o 🎁, que é decorativo.
-          const steps = success.locator("ol > li");
-          await expect(steps).toHaveCount(text.successSteps.length);
-          const texts = await steps.evaluateAll((items) =>
-            items.map((item) => {
-              const clone = item.cloneNode(true) as HTMLElement;
-              for (const hidden of clone.querySelectorAll(
-                '[aria-hidden="true"]',
-              )) {
-                hidden.remove();
-              }
-              return (clone.textContent ?? "").replace(/\s+/g, " ").trim();
-            }),
-          );
-          expect(texts).toEqual(text.successSteps);
-          await expect(steps.nth(2).locator('[aria-hidden="true"]')).toHaveText(
-            "🎁",
-          );
-          await expect(success.getByText(text.successNote)).toHaveCount(1);
-          await expect(success.locator('svg[aria-hidden="true"]')).toHaveCount(
-            1,
-          );
-          await expect(block.getByText(text.title)).toHaveCount(0);
-          await expect(block.locator("form, ul")).toHaveCount(0);
-          await expect(block).not.toHaveClass(/palette-inverse/);
-          await expect(block).toHaveCSS(
-            "border-top-color",
-            await tokenColor(page, "--color-success"),
-          );
-          expect(new URL(page.url()).pathname).toBe(pathname);
-          expect(documents).toBe(0);
-          expect(kit).toEqual([
-            {
-              accept: "application/json",
-              cookie: undefined,
-              body: "email_address=leitor%40exemplo.com",
-            },
-          ]);
-          expect(await readCspViolations(page)).toEqual([]);
-          expect(await readLayoutShift(page)).toBeLessThan(0.001);
-        });
-      }
+      // A mensagem ocupa o card inteiro: o rótulo, o título, a lista e o
+      // form saem, e o card fica na cor de sucesso, fora da paleta invertida.
+      const success = block.locator("[data-newsletter-success]");
+      await expect(success).toBeVisible();
+      await expect(success).toBeFocused();
+      await expect(
+        page.getByRole("region", { name: text.successTitle }),
+      ).toHaveCount(1);
+      await expect(
+        success.getByRole("heading", {
+          level: 2,
+          name: text.successTitle,
+        }),
+      ).toHaveCount(1);
+      await expect(success).toContainText("/ NEWSLETTER");
+      await expect(success.getByText(text.successIntro)).toHaveCount(1);
+      // Os passos, sem o 🎁, que é decorativo.
+      const steps = success.locator("ol > li");
+      await expect(steps).toHaveCount(text.successSteps.length);
+      const texts = await steps.evaluateAll((items) =>
+        items.map((item) => {
+          const clone = item.cloneNode(true) as HTMLElement;
+          for (const hidden of clone.querySelectorAll('[aria-hidden="true"]')) {
+            hidden.remove();
+          }
+          return (clone.textContent ?? "").replace(/\s+/g, " ").trim();
+        }),
+      );
+      expect(texts).toEqual(text.successSteps);
+      await expect(steps.nth(2).locator('[aria-hidden="true"]')).toHaveText(
+        "🎁",
+      );
+      await expect(success.getByText(text.successNote)).toHaveCount(1);
+      await expect(success.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+      await expect(block.getByText(text.title)).toHaveCount(0);
+      await expect(block.locator("form, ul")).toHaveCount(0);
+      await expect(block).not.toHaveClass(/palette-inverse/);
+      await expect(block).toHaveCSS(
+        "border-top-color",
+        await tokenColor(page, "--color-success"),
+      );
+      expect(new URL(page.url()).pathname).toBe(pathname);
+      expect(documents).toBe(0);
+      expect(kit).toEqual([
+        {
+          accept: "application/json",
+          cookie: undefined,
+          body: "email_address=leitor%40exemplo.com",
+        },
+      ]);
+      expect(await readCspViolations(page)).toEqual([]);
+      expect(await readLayoutShift(page)).toBeLessThan(0.001);
     });
-  }
+  });
+}
 
 // A falha e o envio sem JavaScript dependem só do formulário, que é o mesmo
 // nas duas páginas: cada caso roda numa delas.
@@ -272,10 +248,11 @@ test.describe("newsletter: falha e envio sem JavaScript [RF-24]", () => {
   ] as const) {
     test(`com JavaScript, falha (${name}) cai no envio normal [RNF-06]`, async ({
       page,
+      t,
     }) => {
       await serveBuiltCsp(page, pathname);
       let documentBody: string | null = null;
-      await page.route(newsletterAction, (route) => {
+      await page.route(t.newsletter.action, (route) => {
         const request = route.request();
         if (request.resourceType() === "document") {
           documentBody = request.postData();
@@ -293,11 +270,11 @@ test.describe("newsletter: falha e envio sem JavaScript [RF-24]", () => {
       await page.goto(pathname);
       const form = newsletter(page).locator("form");
       await form
-        .getByRole("textbox", { name: "E-mail" })
+        .getByRole("textbox", { name: t.newsletter.email })
         .fill("leitor@exemplo.com");
       await Promise.all([
-        page.waitForURL(newsletterAction),
-        form.getByRole("button", { name: newsletterButton }).click(),
+        page.waitForURL(t.newsletter.action),
+        form.getByRole("button", { name: t.newsletter.button }).click(),
       ]);
       expect(documentBody).toBe("email_address=leitor%40exemplo.com");
       expect(await readCspViolations(page)).toEqual([]);
@@ -309,10 +286,11 @@ test.describe("newsletter: falha e envio sem JavaScript [RF-24]", () => {
 
     test("o envio normal vai ao Kit sem violação [RNF-06]", async ({
       page,
+      t,
     }) => {
       await serveBuiltCsp(page, pathname);
       let body: string | null = null;
-      await page.route(newsletterAction, (route) => {
+      await page.route(t.newsletter.action, (route) => {
         body = route.request().postData();
         return route.fulfill({ contentType: "text/html", body: KIT_PAGE });
       });
@@ -321,60 +299,64 @@ test.describe("newsletter: falha e envio sem JavaScript [RF-24]", () => {
       expect(response?.status()).toBe(200);
       const form = newsletter(page).locator("form");
       await form
-        .getByRole("textbox", { name: "E-mail" })
+        .getByRole("textbox", { name: t.newsletter.email })
         .fill("leitor@exemplo.com");
       await Promise.all([
-        page.waitForURL(newsletterAction),
-        form.getByRole("button", { name: newsletterButton }).click(),
+        page.waitForURL(t.newsletter.action),
+        form.getByRole("button", { name: t.newsletter.button }).click(),
       ]);
       expect(body).toBe("email_address=leitor%40exemplo.com");
     });
   });
 });
 
-test("na home, depois das faixas, na coluna das listas [RF-24]", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/");
-  const block = newsletter(page);
-  const ranking = page.getByRole("heading", {
-    level: 2,
-    name: "/ MAIS VOTADOS",
-  });
-  const recent = page.getByRole("heading", { level: 2, name: "/ RECENTES" });
-  const box = await block.boundingBox();
-  const rankingBox = await ranking.boundingBox();
-  const recentBox = await recent.boundingBox();
-  expect(box && rankingBox && recentBox).toBeTruthy();
-  if (!box || !rankingBox || !recentBox) return;
-  // Abaixo das faixas e alinhado à esquerda da coluna das listas.
-  expect(box.y).toBeGreaterThan(rankingBox.y + rankingBox.height);
-  expect(Math.abs(box.x - recentBox.x)).toBeLessThanOrEqual(1);
-});
-
-test("layout pela largura do bloco: home larga em duas colunas, post em uma [RF-24]", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  for (const [pathname, sideBySide] of [
-    ["/", true],
-    [fixtureMdx.href, false],
-  ] as const) {
-    await page.goto(pathname);
+test(
+  "na home, depois das faixas, na coluna das listas [RF-24]",
+  BILINGUAL,
+  async ({ page, t }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(t.paths.home);
     const block = newsletter(page);
-    const list = await block.locator("ul").boundingBox();
-    const form = await block.locator("form").boundingBox();
-    const email = await block.getByRole("textbox").boundingBox();
-    const button = await block.getByRole("button").boundingBox();
-    expect(list && form && email && button, pathname).toBeTruthy();
-    if (!list || !form || !email || !button) continue;
-    if (sideBySide) {
-      expect(form.x, pathname).toBeGreaterThan(list.x + list.width);
-    } else {
-      expect(form.y, pathname).toBeGreaterThan(list.y + list.height);
+    const ranking = page.getByRole("heading", {
+      level: 2,
+      name: t.home.mostVoted,
+    });
+    const recent = page.getByRole("heading", { level: 2, name: t.home.recent });
+    const box = await block.boundingBox();
+    const rankingBox = await ranking.boundingBox();
+    const recentBox = await recent.boundingBox();
+    expect(box && rankingBox && recentBox).toBeTruthy();
+    if (!box || !rankingBox || !recentBox) return;
+    // Abaixo das faixas e alinhado à esquerda da coluna das listas.
+    expect(box.y).toBeGreaterThan(rankingBox.y + rankingBox.height);
+    expect(Math.abs(box.x - recentBox.x)).toBeLessThanOrEqual(1);
+  },
+);
+
+test(
+  "layout pela largura do bloco: home larga em duas colunas, post em uma [RF-24]",
+  BILINGUAL,
+  async ({ page, t, lang }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const [pathname, sideBySide] of [
+      [t.paths.home, true],
+      [fixtureMdx.text[lang].href, false],
+    ] as const) {
+      await page.goto(pathname);
+      const block = newsletter(page);
+      const list = await block.locator("ul").boundingBox();
+      const form = await block.locator("form").boundingBox();
+      const email = await block.getByRole("textbox").boundingBox();
+      const button = await block.getByRole("button").boundingBox();
+      expect(list && form && email && button, pathname).toBeTruthy();
+      if (!list || !form || !email || !button) continue;
+      if (sideBySide) {
+        expect(form.x, pathname).toBeGreaterThan(list.x + list.width);
+      } else {
+        expect(form.y, pathname).toBeGreaterThan(list.y + list.height);
+      }
+      // Nas duas larguras, o campo e o botão ficam na mesma linha.
+      expect(Math.abs(email.y - button.y), pathname).toBeLessThanOrEqual(1);
     }
-    // Nas duas larguras, o campo e o botão ficam na mesma linha.
-    expect(Math.abs(email.y - button.y), pathname).toBeLessThanOrEqual(1);
-  }
-});
+  },
+);
