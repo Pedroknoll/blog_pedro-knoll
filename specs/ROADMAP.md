@@ -12,9 +12,10 @@ A fila das tarefas abertas. O **quê** está em `SPEC.md`; aqui ficam as tarefas
 
 Status: `pendente`, `em andamento`, `bloqueada (motivo)`.
 
-Próximo ID livre: **T-198**.
+Próximo ID livre: **T-199**.
 
 ## Fila
 
 | ID | Tarefa | Requisitos | Depende de | Status |
 | --- | --- | --- | --- | --- |
+| T-198 | Remover os posts que não são fixtures: apagar `2026-10-por-que-este-blog`, `2026-10-como-o-blog-e-feito` e `2026-10-rascunho-de-teste`; o rascunho dos testes vira a `fixture-rascunho`; a Comece aqui e a Start here sem a seção "Por onde começar"; `/artigos/` e `/prototipos/` (e os do `/en/`) existem sempre, com uma mensagem de lista vazia | RF-02, RF-11, RF-14 | — | em andamento |
