@@ -1,13 +1,6 @@
 import { BILINGUAL, expect, test } from "./i18n-test";
 import { box, open } from "./page-helpers";
 
-// A lista de leitura em inglês fica vazia até os posts reais ganharem o
-// inglês: a T-195 tira este fixme.
-test.fixme(
-  ({ lang }) => lang === "en",
-  "T-195: a Comece aqui em inglês ainda não tem a lista de leitura",
-);
-
 test("página Comece aqui [RF-14]", BILINGUAL, async ({ page, t }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const response = await page.goto(t.paths.startHere);

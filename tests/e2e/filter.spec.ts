@@ -129,9 +129,8 @@ test(
     const posts = diskPosts({ lang });
     const articles = posts.filter((post) => post.kind === "article");
     const prototypes = posts.filter((post) => post.kind === "prototype");
-    // A tag que deixa parte dos artigos: a `fixture` no pt-BR, que tem
-    // artigos de verdade; a `math` no inglês, em que só as fixtures têm
-    // tradução até a T-195.
+    // A tag que deixa parte dos artigos: a `fixture`, quando há artigos de
+    // verdade; a `math`, quando só as fixtures são artigos.
     const articleTag = [fixtureTag, fixtureTagMath].find((tag) => {
       const tagged = articles.filter((post) => post.tags.includes(tag));
       return tagged.length > 0 && tagged.length < articles.length;

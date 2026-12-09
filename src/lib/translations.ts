@@ -3,7 +3,7 @@ import { extname } from "node:path";
 type OriginalEntry = {
   id: string;
   filePath?: string;
-  data: { cover?: unknown };
+  data: { draft: boolean; cover?: unknown };
 };
 
 type TranslationEntry = {
@@ -27,10 +27,26 @@ function checkPair(original: OriginalEntry, translation: TranslationEntry) {
   }
 }
 
+// Post com `draft: false` sem tradução quebra o build, com ou sem
+// SHOW_DRAFTS; rascunho sem tradução passa (§6, RNF-09).
+function requireTranslations(
+  originals: readonly OriginalEntry[],
+  pairs: ReadonlyMap<string, unknown>,
+) {
+  const missing = originals.find(
+    (entry) => !entry.data.draft && !pairs.has(entry.id),
+  );
+  if (!missing) return;
+  const expected = `index.en${extname(missing.filePath ?? "")}`;
+  throw new Error(
+    `Post publicado sem tradução na pasta ${missing.id}: ${missing.filePath} tem draft: false e não tem ${expected}. Traduza-o ou marque draft: true.`,
+  );
+}
+
 // O par original e tradução, pelo id (a pasta). Recebe todos os originais,
 // rascunhos inclusive, e quebra o build com tradução sem original, com
-// extensão diferente da do original ou sem o coverAlt que o original pede
-// (§6, RNF-09). Post sem tradução passa.
+// extensão diferente da do original, sem o coverAlt que o original pede ou
+// com post publicado sem tradução (§6, RNF-09).
 export function pairTranslations<T extends TranslationEntry>(
   originals: readonly OriginalEntry[],
   translations: readonly T[],
@@ -47,6 +63,7 @@ export function pairTranslations<T extends TranslationEntry>(
     checkPair(original, translation);
     pairs.set(translation.id, translation);
   }
+  requireTranslations(originals, pairs);
   return pairs;
 }
 

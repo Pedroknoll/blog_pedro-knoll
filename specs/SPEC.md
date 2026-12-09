@@ -819,7 +819,7 @@ Funcionalidade: Votos nos dois idiomas [RF-25]
 | Comentários | `fixture-mdx`, com o widget num stub (`tests/e2e/giscus.ts`) | `tests/e2e/comments.spec.ts`, em `/blog/` e em `/en/blog/` (`giscus.app/en/widget`, o mesmo termo); a URL e a sessão em `tests/unit/giscus.test.ts` |
 | Voto e compartilhar (RF-23) | `fixture-mdx` e `fixture-sem-titulos` (post curto) | `tests/e2e/post-actions.spec.ts` |
 | Post nos dois idiomas | `fixture-mdx` e o `index.en.mdx` dela | `tests/e2e/languages.spec.ts` (`lang`, `hreflang` e seletor); o head de cada página nos dois idiomas, em `tests/e2e/seo.spec.ts` |
-| Tradução obrigatória e desatualizada | — | Vitest: a obrigatória na T-195, a desatualizada na T-186 |
+| Tradução obrigatória e desatualizada | — | Vitest: a obrigatória em `tests/unit/translations.test.ts`, a desatualizada em `tests/unit/translations-hash.test.ts` |
 | Busca por idioma | `fixture-mdx` e o `index.en.mdx` dela | `tests/api/search-csp.spec.ts`, sob a CSP efetiva, com o mesmo termo buscado em `/` e em `/en/` |
 | Votos nos dois idiomas | `fixture-mdx` | `tests/api/votes.spec.ts`, com o botão da página em inglês e o total lido na em pt-BR |
 
