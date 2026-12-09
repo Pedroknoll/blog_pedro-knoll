@@ -53,6 +53,7 @@ Imprima este checklist e pare; a trilha Post e a Definition of Done estão no `.
 
 - Branch `post/AAAA-MM-<slug>`.
 - `draft: false` e `pubDate` do dia da publicação; a pasta fica com o mês da criação.
+- Com o original pronto, `/post-traducao <pasta>`: o `index.en.md(x)` revisado pelo autor, pela lista que a skill entrega, e o `pnpm check:translations` sem aviso da pasta.
 - `git diff --stat main...` só com a pasta do post.
 - `pnpm lint` e `pnpm astro check`; com `.svelte`, em seguida `pnpm check:svelte`. O `pnpm lint` não roda os dois.
 - Com caderno, `uv run marimo check --strict <arquivo>`.
