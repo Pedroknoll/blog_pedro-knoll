@@ -380,7 +380,7 @@ test.describe("home [RF-01]", BILINGUAL, () => {
         const shown = recentPosts(lang);
         await expect(recent.locator("[data-novo]")).toHaveCount(shown.length);
         // A fixture-md (02.jan.2000) também é NOVO quando aparece entre as
-        // recentes: no inglês, que só tem as fixtures até a T-195.
+        // recentes, quando os posts de verdade são poucos.
         const mdShown = shown.some((post) => post.slug === fixtureMd.slug);
         await expect(
           recent.locator("[data-novo]", { hasText: t.home.novo }),

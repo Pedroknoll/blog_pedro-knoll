@@ -50,7 +50,11 @@ describe("translationSchema", () => {
   });
 });
 
-type Original = { id: string; filePath: string; data: { cover?: string } };
+type Original = {
+  id: string;
+  filePath: string;
+  data: { draft: boolean; cover?: string };
+};
 type Translation = {
   id: string;
   filePath: string;
@@ -61,8 +65,12 @@ function original(id: string, file = "index.mdx", cover?: string): Original {
   return {
     id,
     filePath: `src/content/posts/${id}/${file}`,
-    data: cover ? { cover } : {},
+    data: cover ? { draft: false, cover } : { draft: false },
   };
+}
+
+function draft(id: string): Original {
+  return { ...original(id), data: { draft: true } };
 }
 
 function translation(
@@ -78,10 +86,24 @@ function translation(
 }
 
 describe("pairTranslations", () => {
-  it("monta o par pelo id e aceita post sem tradução", () => {
+  it("monta o par pelo id e aceita rascunho sem tradução", () => {
     const pair = translation("a");
-    const pairs = pairTranslations([original("a"), original("b")], [pair]);
+    const pairs = pairTranslations([original("a"), draft("b")], [pair]);
     expect([...pairs.entries()]).toEqual([["a", pair]]);
+  });
+
+  it("quebra com post publicado sem tradução, citando a pasta", () => {
+    expect(() =>
+      pairTranslations([original("a"), original("b")], [translation("a")]),
+    ).toThrow(
+      "Post publicado sem tradução na pasta b: src/content/posts/b/index.mdx tem draft: false e não tem index.en.mdx. Traduza-o ou marque draft: true.",
+    );
+  });
+
+  it("pede a tradução com a extensão do original", () => {
+    expect(() => pairTranslations([original("a", "index.md")], [])).toThrow(
+      "não tem index.en.md.",
+    );
   });
 
   it("quebra com tradução sem original, citando a pasta", () => {

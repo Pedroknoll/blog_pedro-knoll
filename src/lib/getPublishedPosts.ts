@@ -13,7 +13,7 @@ export type PublishedPost = CollectionEntry<"posts"> | LocalizedPost;
 
 // O par é montado em todo build, nos dois idiomas, antes de tirar os
 // rascunhos: toda página passa por aqui, e um par inválido quebra o build.
-// Em inglês, só os posts com tradução (a obrigatória é a T-195).
+// Todo post publicado tem tradução; o rascunho, só se tiver o inglês.
 export async function getPublishedPosts(
   locale?: "pt-br",
 ): Promise<CollectionEntry<"posts">[]>;
