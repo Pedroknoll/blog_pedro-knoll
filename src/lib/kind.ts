@@ -22,6 +22,14 @@ export function kindCounts<T extends WithKind>(
   });
 }
 
+// A lista de cada tipo, na ordem de KINDS, mesmo sem post do tipo: as
+// páginas `/artigos/` e `/prototipos/` existem sempre (RF-02, T-198).
+export function kindListings<T extends WithKind>(
+  posts: readonly T[],
+): { kind: Kind; posts: T[] }[] {
+  return KINDS.map((kind) => ({ kind, posts: postsWithKind(posts, kind) }));
+}
+
 export function postsWithKind<T extends WithKind>(
   posts: readonly T[],
   kind: Kind,

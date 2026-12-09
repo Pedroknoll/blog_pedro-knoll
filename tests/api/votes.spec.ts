@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 import { type APIRequestContext, expect, test } from "@playwright/test";
 
 import { buildHeaders, effectiveHeaders } from "../../src/integrations/headers";
-import { fixtureMdx } from "../e2e/fixtures";
+import { fixtureDraftSlug, fixtureMdx } from "../e2e/fixtures";
 
 const FIXTURE_SLUG = fixtureMdx.slug;
-const DRAFT_SLUG = "2026-10-rascunho-de-teste";
+const DRAFT_SLUG = fixtureDraftSlug;
 const IP = "203.0.113.10";
 const ORIGIN = "http://127.0.0.1:8787";
 

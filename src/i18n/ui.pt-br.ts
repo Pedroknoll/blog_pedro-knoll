@@ -85,6 +85,7 @@ export const uiPtBr = {
     filterBy: "Filtrar por",
     allTags: "Todas as tags",
     rankingNeedsJs: "O ranking precisa de JavaScript.",
+    empty: "Nada publicado aqui ainda.",
     readingList: "Leituras",
     external: " (site externo)",
   },

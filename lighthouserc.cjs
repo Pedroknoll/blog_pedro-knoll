@@ -5,6 +5,10 @@ const {
   lighthouseSample,
   postTraits,
 } = require("./scripts/lib/lighthouse-sample.ts");
+const {
+  missingPosts,
+  publishedPostSlugs,
+} = require("./scripts/lib/lighthouse-guard.ts");
 
 const assertions = {
   "largest-contentful-paint": [
@@ -109,9 +113,15 @@ if (scope === undefined) {
 
   const slugs = postSlugs(distDir);
 
-  if (slugs.length === 0) {
+  // T-198: todo post publicado do disco precisa estar no dist/; sem nenhum
+  // publicado, o Lighthouse mede só as homes.
+  const missing = missingPosts(
+    publishedPostSlugs(path.join(__dirname, "src/content/posts")),
+    slugs,
+  );
+  if (missing.length > 0) {
     throw new Error(
-      "O Lighthouse precisa de ao menos um post em dist/blog/. Não há autodescoberta.",
+      `O Lighthouse não achou em dist/blog/ estes posts publicados: ${missing.join(", ")}. Rode o build de produção antes.`,
     );
   }
 

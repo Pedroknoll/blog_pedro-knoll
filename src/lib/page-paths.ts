@@ -4,7 +4,7 @@
 // no build; sem par, o seletor leva à home do outro idioma (SPEC §3).
 import type { Locale } from "../i18n/locales";
 import { getPublishedPosts, type PublishedPost } from "./getPublishedPosts";
-import { kindCounts, postsWithKind, type Kind } from "./kind";
+import { kindListings, type Kind } from "./kind";
 import { relatedPosts } from "./related";
 import { kindPath, kindSlug, otherLocale, postPath, tagPath } from "./routes";
 import { collectTags, postsWithTag } from "./tags";
@@ -43,15 +43,17 @@ export type KindPageProps = {
   alternate: string | undefined;
 };
 
+// A lista de cada tipo existe sempre, nos dois idiomas, e por isso sempre
+// tem par; sem post do tipo, a página diz que a lista está vazia (RF-02).
 export async function kindStaticPaths(locale: Locale) {
-  const { posts, others, other } = await withOther(locale);
-  const paired = new Set(kindCounts(others).map(({ kind }) => kind));
-  return kindCounts(posts).map(({ kind }) => ({
+  const posts = await getPublishedPosts(locale);
+  const other = otherLocale(locale);
+  return kindListings(posts).map(({ kind, posts: listed }) => ({
     params: { tipo: kindSlug(kind, locale) },
     props: {
       kind,
-      posts: postsWithKind(posts, kind),
-      alternate: paired.has(kind) ? kindPath(kind, other) : undefined,
+      posts: listed,
+      alternate: kindPath(kind, other),
     } satisfies KindPageProps,
   }));
 }
