@@ -138,7 +138,11 @@ const ptBR = {
     giscusWidget: "/pt/widget",
     share: "Compartilhar",
     shareLinks: ["X.com", "LinkedIn", "E-mail"],
-    copyLink: { idle: "Copiar link", done: "Copiado", doneName: "Link copiado" },
+    copyLink: {
+      idle: "Copiar link",
+      done: "Copiado",
+      doneName: "Link copiado",
+    },
     copyCode: {
       idle: "Copiar",
       idleName: "Copiar código",
@@ -228,7 +232,8 @@ const ptBR = {
       title: "Tensor 3 por 4 por 4",
       summary:
         "Três camadas de 4 por 4 células empilhadas, com a cota [3, 4, 4].",
-      caption: "Um tensor de formato [3, 4, 4]: três matrizes 4 × 4 empilhadas.",
+      caption:
+        "Um tensor de formato [3, 4, 4]: três matrizes 4 × 4 empilhadas.",
       columns: ["Eixo", "Tamanho"],
       rows: [
         ["camadas", "3"],
