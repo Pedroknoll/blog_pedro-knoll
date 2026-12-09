@@ -24,7 +24,7 @@ test("página 404 [SPEC §3, RF-12]", BILINGUAL, async ({ page, t }) => {
   await expect(back).toHaveAttribute("href", t.paths.home);
   const svg = page.locator('main svg[aria-hidden="true"]');
   await expect(svg).toHaveCount(1);
-  await expect(svg).toContainText(t.notFound.note);
+  await expect(svg.locator("text")).toHaveText(t.notFound.figure);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
     "noindex",
