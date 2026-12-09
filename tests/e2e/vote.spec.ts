@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { fixtureMdx } from "./fixtures";
+import { BILINGUAL, expect, test, type Lang, type Literals } from "./i18n-test";
 import { blockGiscus } from "./giscus";
 import { fulfillVotes, WIDTHS } from "./page-helpers";
 
@@ -26,9 +27,14 @@ function visibleVote(page: Page) {
   return page.locator("[data-post-vote]:visible");
 }
 
-async function openFixture(page: Page, width: number, reveal = true) {
+async function openFixture(
+  page: Page,
+  lang: Lang,
+  width: number,
+  reveal = true,
+) {
   await page.setViewportSize({ width, height: 800 });
-  const response = await page.goto(fixtureMdx.href);
+  const response = await page.goto(fixtureMdx.text[lang].href);
   expect(response?.status()).toBe(200);
   if (reveal) await revealRail(page);
 }
@@ -89,10 +95,13 @@ async function topsAt(page: Page, indexes: number[]) {
   }, indexes);
 }
 
-async function afterText(page: Page) {
-  return visibleVote(page).evaluate((vote) => {
+// O apêndice pelo nome da região no idioma da página: com o nome errado, o
+// teste passaria sem achar o apêndice.
+async function afterText(page: Page, t: Literals) {
+  const region = t.appendix.region;
+  return visibleVote(page).evaluate((vote, name) => {
     const prose = document.querySelector("article > .prose");
-    const appendix = document.querySelector("section[aria-label='Apêndice']");
+    const appendix = document.querySelector(`section[aria-label="${name}"]`);
     if (!prose) return false;
     const followsProse = Boolean(
       prose.compareDocumentPosition(vote) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -104,20 +113,24 @@ async function afterText(page: Page) {
         Node.DOCUMENT_POSITION_FOLLOWING,
       );
     return followsProse && beforeAppendix;
-  });
+  }, region);
 }
 
-test.describe("voto sem JavaScript [RF-25]", () => {
+test.describe("voto sem JavaScript [RF-25]", BILINGUAL, () => {
   test.use({ javaScriptEnabled: false });
 
-  test("um bloco visível, com o aviso e sem botão", async ({ page }) => {
+  test("um bloco visível, com o aviso e sem botão", async ({
+    page,
+    t,
+    lang,
+  }) => {
     for (const width of WIDTHS) {
       await test.step(`${width}px`, async () => {
-        await openFixture(page, width, false);
+        await openFixture(page, lang, width, false);
         const vote = visibleVote(page);
         await expect(page.locator("[data-post-vote]")).toHaveCount(2);
         await expect(vote).toHaveCount(1);
-        await expect(vote).toContainText("O voto precisa de JavaScript.");
+        await expect(vote).toContainText(t.votes.needsJs);
         await expect(vote.getByRole("button")).toHaveCount(0);
         expect(await lineHeight(page)).toBe(36);
 
@@ -129,21 +142,25 @@ test.describe("voto sem JavaScript [RF-25]", () => {
           await expect(
             page.locator("[data-post-rail] [data-post-vote]:visible"),
           ).toHaveCount(0);
-          expect(await afterText(page)).toBe(true);
+          expect(await afterText(page, t)).toBe(true);
         }
       });
     }
   });
 });
 
-test.describe("voto com JavaScript [RF-25]", () => {
-  test("a linha do botão tem a mesma altura do aviso", async ({ page }) => {
+test.describe("voto com JavaScript [RF-25]", BILINGUAL, () => {
+  test("a linha do botão tem a mesma altura do aviso", async ({
+    page,
+    t,
+    lang,
+  }) => {
     await page.route("**/api/votes", (route) => route.abort());
     for (const width of WIDTHS) {
       await test.step(`${width}px`, async () => {
-        await openFixture(page, width);
+        await openFixture(page, lang, width);
         await expect(
-          visibleVote(page).getByRole("button", { name: "Votar" }),
+          visibleVote(page).getByRole("button", { name: t.votes.button }),
         ).toBeVisible();
         expect(await lineHeight(page)).toBe(36);
       });
@@ -151,21 +168,21 @@ test.describe("voto com JavaScript [RF-25]", () => {
   });
 
   // O GET com 7, com 1 (o leitor de tela ouve "voto") e o que falha ("–").
-  test("a contagem segue o GET [RF-25]", async ({ page }) => {
+  test("a contagem segue o GET [RF-25]", async ({ page, t, lang }) => {
     for (const { name, body, status, shown, word } of [
       {
         name: "7",
         body: { votes: { [SLUG]: 7 } },
         status: 200,
         shown: "7",
-        word: "votos",
+        word: t.votes.many,
       },
       {
         name: "1",
         body: { votes: { [SLUG]: 1 } },
         status: 200,
         shown: "1",
-        word: "voto",
+        word: t.votes.one,
       },
       {
         name: "404",
@@ -182,11 +199,11 @@ test.describe("voto com JavaScript [RF-25]", () => {
       });
       for (const width of WIDTHS) {
         await test.step(`${name} a ${width}px`, async () => {
-          await openFixture(page, width);
+          await openFixture(page, lang, width);
           const vote = visibleVote(page);
           const count = vote.locator("[data-vote-count]");
           await expect(
-            vote.getByRole("button", { name: "Votar" }),
+            vote.getByRole("button", { name: t.votes.button }),
           ).toBeVisible();
           await expect(count).toContainText(shown);
           if (word) await expect(count.locator(".sr-only")).toHaveText(word);
@@ -198,7 +215,11 @@ test.describe("voto com JavaScript [RF-25]", () => {
     }
   });
 
-  test("o POST 200 vira Votado e o reload abre assim", async ({ page }) => {
+  test("o POST 200 vira Votado e o reload abre assim", async ({
+    page,
+    t,
+    lang,
+  }) => {
     const posted: { contentType: string; body: unknown }[] = [];
     await page.route("**/api/votes", async (route) => {
       const request = route.request();
@@ -221,13 +242,13 @@ test.describe("voto com JavaScript [RF-25]", () => {
             STORAGE_KEY,
           );
         }
-        await openFixture(page, width);
+        await openFixture(page, lang, width);
         const vote = visibleVote(page);
-        const button = vote.getByRole("button", { name: "Votar" });
+        const button = vote.getByRole("button", { name: t.votes.button });
         await expect(vote.locator("[data-vote-count]")).toContainText("7");
         await button.click();
         await expect(
-          vote.getByRole("button", { name: "Votado" }),
+          vote.getByRole("button", { name: t.votes.done }),
         ).toBeDisabled();
         await expect(vote.locator("[data-vote-count]")).toContainText("8");
       });
@@ -245,11 +266,13 @@ test.describe("voto com JavaScript [RF-25]", () => {
     await page.reload();
     await revealRail(page);
     const again = visibleVote(page);
-    await expect(again.getByRole("button", { name: "Votado" })).toBeDisabled();
+    await expect(
+      again.getByRole("button", { name: t.votes.done }),
+    ).toBeDisabled();
     await expect(again.locator("[data-vote-count]")).toContainText("7");
   });
 
-  test("POST recusado volta a Votar sem gravar", async ({ page }) => {
+  test("POST recusado volta a Votar sem gravar", async ({ page, t, lang }) => {
     for (const status of [429]) {
       await test.step(String(status), async () => {
         await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -261,14 +284,16 @@ test.describe("voto com JavaScript [RF-25]", () => {
           }
           await route.fulfill(fulfillVotes({ error: "no" }, status));
         });
-        await openFixture(page, 1280);
+        await openFixture(page, lang, 1280);
         const vote = visibleVote(page);
-        const button = vote.getByRole("button", { name: "Votar" });
+        const button = vote.getByRole("button", { name: t.votes.button });
         const count = vote.locator("[data-vote-count]");
         await expect(count).toContainText("7");
         await button.click();
         await expect(button).toBeEnabled();
-        await expect(button.locator("[data-vote-label]")).toHaveText("Votar");
+        await expect(button.locator("[data-vote-label]")).toHaveText(
+          t.votes.idle,
+        );
         await expect(count).toContainText("7");
         expect(await page.evaluate(() => localStorage.length)).toBe(0);
       });
@@ -277,6 +302,8 @@ test.describe("voto com JavaScript [RF-25]", () => {
 
   test("a troca de – pelo número não move elemento visível", async ({
     page,
+    t,
+    lang,
   }) => {
     for (const width of WIDTHS) {
       await test.step(`${width}px`, async () => {
@@ -292,9 +319,9 @@ test.describe("voto com JavaScript [RF-25]", () => {
           await route.fulfill(fulfillVotes({ votes: { [SLUG]: 7 } }));
         });
 
-        await openFixture(page, width);
+        await openFixture(page, lang, width);
         const vote = visibleVote(page);
-        const button = vote.getByRole("button", { name: "Votar" });
+        const button = vote.getByRole("button", { name: t.votes.button });
         await button.scrollIntoViewIfNeeded();
         await expect(button).toBeVisible();
         const count = vote.locator("[data-vote-count]");

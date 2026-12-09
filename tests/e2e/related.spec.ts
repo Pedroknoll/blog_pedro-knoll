@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import {
   fixtureFormulas,
@@ -8,6 +8,7 @@ import {
   fixtureSemTitulos,
 } from "./fixtures";
 import { blockGiscus } from "./giscus";
+import { BILINGUAL, expect, test, type Lang } from "./i18n-test";
 import { open, WIDTHS } from "./page-helpers";
 
 // O widget de giscus.app não entra nestes testes (RF-19, T-28).
@@ -21,38 +22,44 @@ test.beforeEach(async ({ page }) => {
 // (`tests/unit/related.test.ts`).
 
 // O terceiro na ordem, a `fixture-mdx`, fica de fora: o teto é 2.
-const EXPECTED = [fixtureSemTitulos.title, fixtureFormulas.title];
+function expected(lang: Lang): string[] {
+  return [fixtureSemTitulos.text[lang].title, fixtureFormulas.text[lang].title];
+}
 
 function related(page: Page) {
   return page.locator("[data-post-related]");
 }
 
-async function openPost(page: Page, width: number) {
-  await open(page, fixtureMd.href, width);
+async function openPost(page: Page, lang: Lang, width: number) {
+  await open(page, fixtureMd.text[lang].href, width);
 }
 
-test.describe("posts relacionados [RF-18]", () => {
+test.describe("posts relacionados [RF-18]", BILINGUAL, () => {
   test.beforeEach(async ({ page }) => {
     await page.route("**/api/votes", (route) => route.abort());
   });
 
-  test("até 2, nunca o próprio, por data no empate", async ({ page }) => {
-    await openPost(page, 1280);
+  test("até 2, nunca o próprio, por data no empate", async ({
+    page,
+    t,
+    lang,
+  }) => {
+    await openPost(page, lang, 1280);
     const section = related(page);
     await expect(
-      section.getByRole("heading", { level: 2, name: "/ POSTS RELACIONADOS" }),
+      section.getByRole("heading", { level: 2, name: t.post.related }),
     ).toBeVisible();
     const titles = section.getByRole("heading", { level: 3 });
-    await expect(titles).toHaveText(EXPECTED);
-    await expect(section.getByText(fixtureMd.title)).toHaveCount(0);
-    await expect(section.getByText(fixtureMdx.title)).toHaveCount(0);
+    await expect(titles).toHaveText(expected(lang));
+    await expect(section.getByText(fixtureMd.text[lang].title)).toHaveCount(0);
+    await expect(section.getByText(fixtureMdx.text[lang].title)).toHaveCount(0);
   });
 
   // T-174: só a data e o título, em todas as larguras.
-  test("o item é só a data e o título", async ({ page }) => {
+  test("o item é só a data e o título", async ({ page, t, lang }) => {
     for (const width of WIDTHS) {
       await test.step(`${width}px`, async () => {
-        await openPost(page, width);
+        await openPost(page, lang, width);
         const items = related(page).locator("li");
         await expect(items).toHaveCount(2);
         for (let index = 0; index < 2; index += 1) {
@@ -60,7 +67,7 @@ test.describe("posts relacionados [RF-18]", () => {
           await expect(item.locator("time")).toBeVisible();
           await expect(item.getByRole("link")).toHaveAttribute(
             "href",
-            /^\/blog\/fixture-[a-z-]+\/$/,
+            new RegExp(`^${t.paths.blog}fixture-[a-z-]+/$`),
           );
           for (const extra of [
             "[data-description]",
@@ -77,13 +84,14 @@ test.describe("posts relacionados [RF-18]", () => {
 
   test("o rótulo em tinta sobre filete em tinta, maior abaixo de sm", async ({
     page,
+    lang,
   }) => {
     for (const [width, size, rule] of [
       [360, "15px", "2px"],
       [1280, "12px", "1px"],
     ] as const) {
       await test.step(`${width}px`, async () => {
-        await openPost(page, width);
+        await openPost(page, lang, width);
         const label = related(page).getByRole("heading", { level: 2 });
         await expect(label).toHaveCSS("font-size", size);
         await expect(label).toHaveCSS("text-transform", "uppercase");
@@ -97,10 +105,10 @@ test.describe("posts relacionados [RF-18]", () => {
     }
   });
 
-  test("na coluna do texto, alinhada à prosa", async ({ page }) => {
+  test("na coluna do texto, alinhada à prosa", async ({ page, lang }) => {
     for (const width of WIDTHS) {
       await test.step(`${width}px`, async () => {
-        await openPost(page, width);
+        await openPost(page, lang, width);
         const prose = await page.locator("[data-pagefind-body]").boundingBox();
         const label = await related(page)
           .getByRole("heading", { level: 2 })
@@ -112,8 +120,8 @@ test.describe("posts relacionados [RF-18]", () => {
     }
   });
 
-  test("sem violação do axe na seção", async ({ page }) => {
-    await openPost(page, 1280);
+  test("sem violação do axe na seção", async ({ page, lang }) => {
+    await openPost(page, lang, 1280);
     const results = await new AxeBuilder({ page })
       .include("[data-post-related]")
       .analyze();
@@ -121,31 +129,33 @@ test.describe("posts relacionados [RF-18]", () => {
   });
 });
 
-test("um só GET de votos preenche o botão; os itens não mostram votos [RF-18, RF-25]", async ({
-  page,
-}) => {
-  let requests = 0;
-  await page.route("**/api/votes", async (route) => {
-    if (route.request().method() === "GET") requests += 1;
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        votes: {
-          [fixtureMd.slug]: 5,
-          [fixtureFormulas.slug]: 0,
-          [fixtureSemTitulos.slug]: 2,
-        },
-      }),
+test(
+  "um só GET de votos preenche o botão; os itens não mostram votos [RF-18, RF-25]",
+  BILINGUAL,
+  async ({ page, lang }) => {
+    let requests = 0;
+    await page.route("**/api/votes", async (route) => {
+      if (route.request().method() === "GET") requests += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          votes: {
+            [fixtureMd.slug]: 5,
+            [fixtureFormulas.slug]: 0,
+            [fixtureSemTitulos.slug]: 2,
+          },
+        }),
+      });
     });
-  });
-  await openPost(page, 360);
+    await openPost(page, lang, 360);
 
-  const vote = page.locator("[data-post-vote]:visible");
-  await expect(vote.locator("[data-vote-count]")).toContainText("5");
+    const vote = page.locator("[data-post-vote]:visible");
+    await expect(vote.locator("[data-vote-count]")).toContainText("5");
 
-  await expect(related(page).locator("[data-votes]")).toHaveCount(0);
+    await expect(related(page).locator("[data-votes]")).toHaveCount(0);
 
-  await page.waitForLoadState("networkidle");
-  expect(requests).toBe(1);
-});
+    await page.waitForLoadState("networkidle");
+    expect(requests).toBe(1);
+  },
+);

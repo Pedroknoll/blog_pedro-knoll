@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { BILINGUAL, expect, test } from "./i18n-test";
 
 import { pagesForTheme } from "./published-posts";
 import { blockGiscus } from "./giscus";
@@ -38,13 +40,14 @@ async function accentProbe(page: Page) {
 
 async function walk(
   page: Page,
+  authorLinks: string,
 ): Promise<{ hits: FocusHit[]; closed: boolean }> {
   const hits: FocusHit[] = [];
   let firstKey: string | null = null;
 
   for (let step = 0; step < 200; step += 1) {
     await page.keyboard.press("Tab");
-    const hit = await page.evaluate(() => {
+    const hit = await page.evaluate((authorLinks) => {
       const el = document.activeElement;
       if (!el || el === document.body || el === document.documentElement) {
         return { kind: "body" as const };
@@ -118,9 +121,9 @@ async function walk(
           node.closest("h2, h3") !== null &&
           node.closest("article") !== null,
         copyButton: node.matches("button.code-copy-button"),
-        authorLink: node.closest('ul[aria-label="Links do autor"]') !== null,
+        authorLink: node.closest(`ul[aria-label="${authorLinks}"]`) !== null,
       };
-    });
+    }, authorLinks);
 
     if (hit.kind === "body") return { hits, closed: true };
     if (firstKey === null) firstKey = hit.key;
@@ -135,59 +138,64 @@ for (const viewport of [1280, 360]) {
   for (const theme of ["light", "dark"] as const) {
     const label = theme === "light" ? "claro" : "escuro";
 
-    test(`T3 foco ${viewport} ${label}`, async ({ page }) => {
-      test.setTimeout(60_000);
-      await page.setViewportSize({ width: viewport, height: 800 });
-      // O escuro só troca a cor do accent, que a home já mostra.
-      const pages = theme === "dark" ? ["/"] : await pagesForTheme(page);
-      const errors: string[] = [];
-      let sawCard = false;
-      let sawCopy = false;
-      let sawAuthorLink = false;
+    test(
+      `T3 foco ${viewport} ${label}`,
+      BILINGUAL,
+      async ({ page, t, lang }) => {
+        test.setTimeout(60_000);
+        await page.setViewportSize({ width: viewport, height: 800 });
+        // O escuro só troca a cor do accent, que a home já mostra.
+        const pages =
+          theme === "dark" ? [t.paths.home] : await pagesForTheme(page, lang);
+        const errors: string[] = [];
+        let sawCard = false;
+        let sawCopy = false;
+        let sawAuthorLink = false;
 
-      for (const path of pages) {
-        await open(page, path);
-        await applyTheme(page, theme);
-        const accent = await accentProbe(page);
-        const { hits, closed } = await walk(page);
+        for (const path of pages) {
+          await open(page, path);
+          await applyTheme(page, theme);
+          const accent = await accentProbe(page);
+          const { hits, closed } = await walk(page, t.greeting.links);
 
-        if (!closed) {
-          errors.push(`${path} @ ${viewport}px não fechou o ciclo de Tab`);
+          if (!closed) {
+            errors.push(`${path} @ ${viewport}px não fechou o ciclo de Tab`);
+          }
+          if (hits.length === 0) {
+            errors.push(`${path} @ ${viewport}px sem focável`);
+          }
+
+          for (const hit of hits) {
+            if (hit.card) sawCard = true;
+            if (hit.copyButton) sawCopy = true;
+            if (hit.authorLink) sawAuthorLink = true;
+            const where = `${path} @ ${viewport}px ${hit.label}`;
+            if (hit.outlineStyle !== "solid") {
+              errors.push(`${where} outline-style ${hit.outlineStyle}`);
+            }
+            if (hit.outlineWidth !== "2px") {
+              errors.push(`${where} outline-width ${hit.outlineWidth}`);
+            }
+            if (hit.outlineOffset !== "3px") {
+              errors.push(`${where} outline-offset ${hit.outlineOffset}`);
+            }
+            if (!colorsMatch(hit.outlineColor, accent)) {
+              errors.push(
+                `${where} outline-color ${hit.outlineColor} ≠ accent ${accent}`,
+              );
+            }
+            for (const side of hit.clipped) {
+              errors.push(`${where} recortou ${side}`);
+            }
+          }
         }
-        if (hits.length === 0) {
-          errors.push(`${path} @ ${viewport}px sem focável`);
-        }
 
-        for (const hit of hits) {
-          if (hit.card) sawCard = true;
-          if (hit.copyButton) sawCopy = true;
-          if (hit.authorLink) sawAuthorLink = true;
-          const where = `${path} @ ${viewport}px ${hit.label}`;
-          if (hit.outlineStyle !== "solid") {
-            errors.push(`${where} outline-style ${hit.outlineStyle}`);
-          }
-          if (hit.outlineWidth !== "2px") {
-            errors.push(`${where} outline-width ${hit.outlineWidth}`);
-          }
-          if (hit.outlineOffset !== "3px") {
-            errors.push(`${where} outline-offset ${hit.outlineOffset}`);
-          }
-          if (!colorsMatch(hit.outlineColor, accent)) {
-            errors.push(
-              `${where} outline-color ${hit.outlineColor} ≠ accent ${accent}`,
-            );
-          }
-          for (const side of hit.clipped) {
-            errors.push(`${where} recortou ${side}`);
-          }
-        }
-      }
-
-      if (!sawCard) errors.push("nenhum card no conjunto");
-      if (!sawCopy && theme === "light")
-        errors.push("botão de copiar do post B ausente no conjunto");
-      if (!sawAuthorLink) errors.push("link do autor ausente no conjunto");
-      expect(errors).toEqual([]);
-    });
+        if (!sawCard) errors.push("nenhum card no conjunto");
+        if (!sawCopy && theme === "light")
+          errors.push("botão de copiar do post B ausente no conjunto");
+        if (!sawAuthorLink) errors.push("link do autor ausente no conjunto");
+        expect(errors).toEqual([]);
+      },
+    );
   }
 }

@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { literals, type Lang } from "./literals";
+
 // Helpers de página dos specs E2E. Helper que mais de um spec usa entra aqui,
 // e não numa cópia dentro do spec.
 
@@ -93,25 +95,11 @@ export function fulfillVotes(
   };
 }
 
-const MONTHS = [
-  "jan",
-  "fev",
-  "mar",
-  "abr",
-  "mai",
-  "jun",
-  "jul",
-  "ago",
-  "set",
-  "out",
-  "nov",
-  "dez",
-] as const;
-
-// "2026-10-02" vira "02.out.2026", a data escrita nos itens e nos cards.
-export function dateLabel(datetime: string): string {
+// "2026-10-02" vira "02.out.2026" (e "02.oct.2026" em inglês), a data escrita
+// nos itens e nos cards.
+export function dateLabel(datetime: string, lang: Lang = "pt-BR"): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datetime);
-  const month = match ? MONTHS[Number(match[2]) - 1] : undefined;
+  const month = match ? literals[lang].months[Number(match[2]) - 1] : undefined;
   if (!match || !month) throw new Error(`data inválida: ${datetime}`);
   return `${match[3]}.${month}.${match[1]}`;
 }
@@ -246,8 +234,8 @@ export function unquote(name: string): string {
   return trimmed;
 }
 
-export function hrefOf(slug: string): string {
-  return `/blog/${slug}/`;
+export function hrefOf(slug: string, lang: Lang = "pt-BR"): string {
+  return literals[lang].paths.post(slug);
 }
 
 // Espera dois quadros: o layout e a pintura do que o script acabou de mudar.

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { fixtureMd, fixtureMdx, fixtureTag } from "./fixtures";
-import { notFoundHeading } from "./site-literals";
+import { literals } from "./literals";
 import { firstFamily, variableFamily } from "./page-helpers";
 
 type HeadingSample = {
@@ -77,7 +77,8 @@ test.describe("escala tipográfica [RNF-01]", () => {
         expect(response?.status(), path).toBe(path === missing ? 404 : 200);
         const sample = await headingSample(page);
         expectHeading(sample, path, size, display, floor);
-        if (path === missing) expect(sample?.text).toBe(notFoundHeading);
+        if (path === missing)
+          expect(sample?.text).toBe(literals["pt-BR"].notFound.heading);
         if (width === 1280 && path === post) {
           const lineHeight = Number.parseFloat(sample?.lineHeight ?? "");
           expect(Math.abs(lineHeight - 57.12), path).toBeLessThanOrEqual(0.5);

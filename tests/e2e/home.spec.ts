@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { diskPosts } from "./disk-posts";
 import {
@@ -8,14 +8,23 @@ import {
   fixtures,
   fixtureSemTitulos,
 } from "./fixtures";
-import { homeGreeting, newsletterTitle } from "./site-literals";
-import { fulfillVotes, nextFrames, tokenColor, WIDTHS } from "./page-helpers";
+import { BILINGUAL, expect, test, type Lang, type Literals } from "./i18n-test";
+import {
+  fulfillVotes,
+  hrefOf,
+  nextFrames,
+  tokenColor,
+  WIDTHS,
+} from "./page-helpers";
 
 const PIXELS_TO_SIGNIFICANCE = 3;
 
-const RECENT = "/ RECENTES";
-const VOTED = "/ MAIS VOTADOS";
-const PROTO = "/ PROTÓTIPOS";
+// A faixa Recentes mostra os 5 posts mais novos do idioma.
+const RECENT_LIMIT = 5;
+
+function recentPosts(lang: Lang) {
+  return diskPosts({ lang }).slice(0, RECENT_LIMIT);
+}
 
 type Box = { id: string; tag: string; classes: string; top: number };
 
@@ -57,8 +66,14 @@ async function topsOf(page: Page, ids: string[]) {
   }, ids);
 }
 
-function linkName(total: number, one: string, many: string) {
-  return total === 1 ? `O único ${one}` : `Todos os ${total} ${many}`;
+function linkName(
+  t: Literals,
+  total: number,
+  noun: { one: string; many: string },
+) {
+  return total === 1
+    ? `${t.lists.only} ${noun.one}`
+    : `${t.lists.all} ${total} ${noun.many}`;
 }
 
 async function visibleText(link: Locator) {
@@ -93,25 +108,35 @@ async function expectBandLink(
   return link;
 }
 
-async function expectBandLinks(page: Page) {
-  const posts = diskPosts();
+async function expectBandLinks(page: Page, t: Literals, lang: Lang) {
+  const posts = diskPosts({ lang });
   const prototypes = posts.filter((post) => post.kind === "prototype");
-  const postsName = linkName(posts.length, "post", "posts");
-  await expectBandLink(page, RECENT, "/blog/", `${postsName} →`, postsName);
-  const prototypesName = linkName(prototypes.length, "protótipo", "protótipos");
+  const postsName = linkName(t, posts.length, t.lists.nouns.post);
   await expectBandLink(
     page,
-    PROTO,
-    "/prototipos/",
+    t.home.recent,
+    t.paths.blog,
+    `${postsName} →`,
+    postsName,
+  );
+  const prototypesName = linkName(
+    t,
+    prototypes.length,
+    t.lists.nouns.prototype,
+  );
+  await expectBandLink(
+    page,
+    t.home.prototypes,
+    t.paths.prototypes,
     `${prototypesName} →`,
     prototypesName,
   );
   await expectBandLink(
     page,
-    VOTED,
-    "/mais-votados/",
-    "Ver ranking →",
-    "Ver ranking",
+    t.home.mostVoted,
+    t.paths.mostVoted,
+    `${t.home.ranking} →`,
+    t.home.ranking,
   );
 }
 
@@ -140,8 +165,8 @@ async function baselineGap(page: Page, label: string) {
     });
 }
 
-async function articleTops(page: Page) {
-  return band(page, RECENT)
+async function articleTops(page: Page, t: Literals) {
+  return band(page, t.home.recent)
     .locator("article")
     .evaluateAll((articles) =>
       articles.map((article) => {
@@ -159,60 +184,74 @@ async function articleTops(page: Page) {
 const NOW = new Date("2000-01-06T12:00:00.000Z");
 const LATER = new Date("2030-01-01T12:00:00.000Z");
 
-test.describe("home [RF-01]", () => {
-  test("três faixas, 5 recentes e os protótipos", async ({ page }) => {
-    await page.goto("/");
+test.describe("home [RF-01]", BILINGUAL, () => {
+  test("três faixas, 5 recentes e os protótipos", async ({ page, t, lang }) => {
+    await page.goto(t.paths.home);
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: homeGreeting,
+        name: t.greeting.heading,
         exact: true,
       }),
     ).toHaveCount(1);
     // As três faixas e o título da newsletter (RF-24, T-116).
     await expect(page.locator("h2")).toHaveCount(4);
-    for (const label of [RECENT, VOTED, PROTO, newsletterTitle]) {
+    for (const label of [
+      t.home.recent,
+      t.home.mostVoted,
+      t.home.prototypes,
+      t.newsletter.title,
+    ]) {
       await expect(
         page.getByRole("heading", { level: 2, name: label, exact: true }),
       ).toHaveCount(1);
     }
 
-    const recent = band(page, RECENT);
+    const recent = band(page, t.home.recent);
     const recentLinks = recent.locator("h3 a");
-    await expect(recentLinks).toHaveCount(5);
+    await expect(recentLinks).toHaveCount(recentPosts(lang).length);
     await expect(recentLinks.first()).toHaveAttribute(
       "href",
-      fixtureSemTitulos.href,
+      fixtureSemTitulos.text[lang].href,
     );
-    await expect(recent.locator(`a[href="${fixtureMd.href}"]`)).toHaveCount(0);
+    // Os posts depois dos 5 mais novos ficam fora (no pt-BR, a fixture-md).
+    for (const post of diskPosts({ lang }).slice(RECENT_LIMIT)) {
+      await expect(
+        recent.locator(`a[href="${hrefOf(post.slug, lang)}"]`),
+      ).toHaveCount(0);
+    }
     await expect(recent.locator("[data-vote-value]")).toHaveCount(0);
     await expect(recent.locator("img")).toHaveCount(0);
 
     // Os 5 protótipos mais recentes do disco, e não só a fixture (RNF-14).
-    const newest = diskPosts()
+    const newest = diskPosts({ lang })
       .filter((post) => post.kind === "prototype")
       .slice(0, 5);
-    const prototypes = band(page, PROTO);
+    const prototypes = band(page, t.home.prototypes);
     const prototypeLinks = prototypes.locator("h3 a");
     await expect(prototypeLinks).toHaveCount(newest.length);
     expect(
       await prototypeLinks.evaluateAll((nodes) =>
         nodes.map((anchor) => anchor.getAttribute("href")),
       ),
-    ).toEqual(newest.map((post) => `/blog/${post.slug}/`));
+    ).toEqual(newest.map((post) => hrefOf(post.slug, lang)));
     await expect(prototypes.locator("time")).toHaveCount(0);
     await expect(prototypes.locator("[data-reading]")).toHaveCount(0);
     await expect(prototypes.locator("[data-vote-value]")).toHaveCount(0);
   });
 
-  test("item de Protótipos: miniatura e descrição", async ({ page }) => {
+  test("item de Protótipos: miniatura e descrição", async ({
+    page,
+    t,
+    lang,
+  }) => {
     for (const width of WIDTHS) {
       await test.step(`${width}px`, async () => {
         await page.setViewportSize({ width, height: 800 });
-        await page.goto("/");
-        const item = band(page, PROTO).locator("article").first();
-        const [newest] = diskPosts().filter(
+        await page.goto(t.paths.home);
+        const item = band(page, t.home.prototypes).locator("article").first();
+        const [newest] = diskPosts({ lang }).filter(
           (post) => post.kind === "prototype",
         );
         const thumb = item.locator("img");
@@ -249,10 +288,12 @@ test.describe("home [RF-01]", () => {
 
   test("item de Recentes: data, título e tempo, sem votos", async ({
     page,
+    t,
+    lang,
   }) => {
-    await page.goto("/");
-    const items = band(page, RECENT).locator("article");
-    await expect(items).toHaveCount(5);
+    await page.goto(t.paths.home);
+    const items = band(page, t.home.recent).locator("article");
+    await expect(items).toHaveCount(recentPosts(lang).length);
     const pencil = await tokenColor(page, "--color-pencil");
     const count = await items.count();
     for (let index = 0; index < count; index += 1) {
@@ -266,14 +307,14 @@ test.describe("home [RF-01]", () => {
         "true",
       );
       const shown = await visibleText(reading);
-      expect(shown).toMatch(/^(1 minuto|(?:[02-9]|\d{2,}) minutos)$/);
-      await expect(reading).toHaveText(`${shown} de leitura`, {
+      expect(shown).toMatch(t.reading.shown);
+      await expect(reading).toHaveText(`${shown}${t.reading.suffix}`, {
         useInnerText: false,
       });
-      await expect(reading.locator(".sr-only")).toHaveText(" de leitura", {
+      await expect(reading.locator(".sr-only")).toHaveText(t.reading.suffix, {
         useInnerText: false,
       });
-      await expect(reading).toHaveAttribute("title", `${shown} de leitura`);
+      await expect(reading).toHaveAttribute("title", t.reading.titleOf(shown));
       await expect(reading).toHaveCSS("color", pencil);
       await expect(reading).toHaveCSS("font-size", "12px");
       await expect(item.locator("[data-vote-value]")).toHaveCount(0);
@@ -318,23 +359,33 @@ test.describe("home [RF-01]", () => {
     expect(stacked.titleBottom).toBeLessThanOrEqual(stacked.reading);
   });
 
-  test("NOVO nos últimos 7 dias, sem deslocar a lista", async ({ page }) => {
+  test("NOVO nos últimos 7 dias, sem deslocar a lista", async ({
+    page,
+    t,
+    lang,
+  }) => {
     for (const width of WIDTHS) {
       await test.step(`${width}px`, async () => {
         await page.setViewportSize({ width, height: 800 });
         await page.clock.setFixedTime(NOW);
-        await page.goto("/");
-        const recent = band(page, RECENT);
+        await page.goto(t.paths.home);
+        const recent = band(page, t.home.recent);
         const novo = (href: string) =>
           recent.locator(`article:has(a[href="${href}"]) [data-novo]`);
-        await expect(novo(fixtureFormulas.href)).toHaveText("NOVO");
-        await expect(novo(fixtureMdx.href)).toHaveText("NOVO");
-        await expect(novo(fixtureSemTitulos.href)).toHaveText("");
-        await expect(recent.locator("[data-novo]")).toHaveCount(5);
+        await expect(novo(fixtureFormulas.text[lang].href)).toHaveText(
+          t.home.novo,
+        );
+        await expect(novo(fixtureMdx.text[lang].href)).toHaveText(t.home.novo);
+        await expect(novo(fixtureSemTitulos.text[lang].href)).toHaveText("");
+        const shown = recentPosts(lang);
+        await expect(recent.locator("[data-novo]")).toHaveCount(shown.length);
+        // A fixture-md (02.jan.2000) também é NOVO quando aparece entre as
+        // recentes: no inglês, que só tem as fixtures até a T-195.
+        const mdShown = shown.some((post) => post.slug === fixtureMd.slug);
         await expect(
-          recent.locator("[data-novo]", { hasText: "NOVO" }),
-        ).toHaveCount(2);
-        const label = novo(fixtureMdx.href);
+          recent.locator("[data-novo]", { hasText: t.home.novo }),
+        ).toHaveCount(mdShown ? 3 : 2);
+        const label = novo(fixtureMdx.text[lang].href);
         await expect(label).toHaveCSS("font-size", "12px");
         await expect(label).toHaveCSS("text-transform", "uppercase");
         await expect(label).toHaveCSS(
@@ -360,15 +411,15 @@ test.describe("home [RF-01]", () => {
         if (width === 1280) expect(place.below).toBe(true);
         else expect(place.beside).toBe(true);
         await page.evaluate(() => document.fonts.ready);
-        const withLabel = await articleTops(page);
+        const withLabel = await articleTops(page, t);
 
         await page.clock.setFixedTime(LATER);
-        await page.goto("/");
+        await page.goto(t.paths.home);
         await expect(
-          recent.locator("[data-novo]", { hasText: "NOVO" }),
+          recent.locator("[data-novo]", { hasText: t.home.novo }),
         ).toHaveCount(0);
         await page.evaluate(() => document.fonts.ready);
-        const without = await articleTops(page);
+        const without = await articleTops(page, t);
         expect(without.length).toBe(withLabel.length);
         for (let index = 0; index < without.length; index += 1) {
           const a = withLabel[index];
@@ -384,9 +435,10 @@ test.describe("home [RF-01]", () => {
 
   test("hover e foco: fundo sheet e título em accent, sem sublinhado", async ({
     page,
+    t,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/");
+    await page.goto(t.paths.home);
     const sheet = await page.evaluate(() => {
       const probe = document.createElement("span");
       probe.style.backgroundColor = "var(--color-sheet)";
@@ -396,7 +448,7 @@ test.describe("home [RF-01]", () => {
       return color;
     });
     const accent = await tokenColor(page, "--color-accent");
-    for (const label of [RECENT, PROTO]) {
+    for (const label of [t.home.recent, t.home.prototypes]) {
       const items = band(page, label).locator("article");
       const item = items.first();
       const link = item.locator("h3 a");
@@ -423,6 +475,7 @@ test.describe("home [RF-01]", () => {
 
   test("abaixo de sm, rótulo de 15 px, filete de 2 px e título de 20 px", async ({
     page,
+    t,
   }) => {
     for (const [width, label, rule, title] of [
       [360, "15px", "2px", "20px"],
@@ -430,8 +483,12 @@ test.describe("home [RF-01]", () => {
     ] as const) {
       await test.step(`${width}px`, async () => {
         await page.setViewportSize({ width, height: 800 });
-        await page.goto("/");
-        for (const name of [RECENT, VOTED, PROTO]) {
+        await page.goto(t.paths.home);
+        for (const name of [
+          t.home.recent,
+          t.home.mostVoted,
+          t.home.prototypes,
+        ]) {
           const heading = band(page, name).locator("h2");
           await expect(heading).toHaveCSS("font-size", label);
           const border = await heading.evaluate(
@@ -441,7 +498,7 @@ test.describe("home [RF-01]", () => {
           expect(border).toBe(rule);
         }
         await expect(
-          band(page, RECENT).locator("article h3").first(),
+          band(page, t.home.recent).locator("article h3").first(),
         ).toHaveCSS("font-size", title);
       });
     }
@@ -449,6 +506,7 @@ test.describe("home [RF-01]", () => {
 
   test("títulos e descrição menores nas colunas de lg em diante", async ({
     page,
+    t,
   }) => {
     await page.route("**/api/votes", async (route) => {
       await route.fulfill(fulfillVotes({ votes: { [fixtureMd.slug]: 2 } }));
@@ -462,40 +520,47 @@ test.describe("home [RF-01]", () => {
     ] as const) {
       await test.step(`${width}px`, async () => {
         await page.setViewportSize({ width, height: 800 });
-        await page.goto("/");
+        await page.goto(t.paths.home);
         await expect(
-          band(page, RECENT).locator("article h3").first(),
+          band(page, t.home.recent).locator("article h3").first(),
         ).toHaveCSS("font-size", recent);
-        await expect(band(page, PROTO).locator("article h3").first()).toHaveCSS(
-          "font-size",
-          column,
+        await expect(
+          band(page, t.home.prototypes).locator("article h3").first(),
+        ).toHaveCSS("font-size", column);
+        const ranked = band(page, t.home.mostVoted).locator(
+          "[data-ranking] article h3",
         );
-        const ranked = band(page, VOTED).locator("[data-ranking] article h3");
         await expect(ranked).not.toHaveCount(0);
         await expect(ranked.first()).toHaveCSS("font-size", column);
-        const text = band(page, PROTO).locator("[data-description]");
+        const text = band(page, t.home.prototypes).locator(
+          "[data-description]",
+        );
         await expect(text).toHaveCSS("font-size", description);
         await expect(text).toHaveCSS("-webkit-line-clamp", "2");
       });
     }
   });
 
-  test("links das faixas", async ({ page }) => {
+  test("links das faixas", async ({ page, t, lang }) => {
     const votes: Record<string, number> = {};
-    for (const post of diskPosts()) votes[post.slug] = 2;
+    for (const post of diskPosts({ lang })) votes[post.slug] = 2;
     await page.route("**/api/votes", async (route) => {
       await route.fulfill(fulfillVotes({ votes }));
     });
-    await page.goto("/");
+    await page.goto(t.paths.home);
     await expect(
-      band(page, VOTED).locator("[data-ranking] article"),
+      band(page, t.home.mostVoted).locator("[data-ranking] article"),
     ).not.toHaveCount(0);
-    await expectBandLinks(page);
+    await expectBandLinks(page, t, lang);
 
     const accent = await tokenColor(page, "--color-accent");
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
-      for (const label of [RECENT, VOTED, PROTO]) {
+      for (const label of [
+        t.home.recent,
+        t.home.mostVoted,
+        t.home.prototypes,
+      ]) {
         const link = band(page, label).locator("h2 + a");
         await expect(link).toHaveCSS("color", accent);
         const arrow = link.locator('[aria-hidden="true"]');
@@ -521,17 +586,19 @@ test.describe("home [RF-01]", () => {
         (response) => response.url().includes("/api/votes"),
         { timeout: 5_000 },
       );
-      await page.goto("/");
+      await page.goto(t.paths.home);
       await answered;
       await nextFrames(page);
-      await expectBandLinks(page);
+      await expectBandLinks(page, t, lang);
     }
   });
 
   test("ranking com votos, sem votos e com a API falhando", async ({
     page,
+    t,
+    lang,
   }) => {
-    const voted = band(page, VOTED);
+    const voted = band(page, t.home.mostVoted);
 
     await page.route("**/api/votes", async (route) => {
       await route.fulfill(
@@ -544,12 +611,12 @@ test.describe("home [RF-01]", () => {
         }),
       );
     });
-    await page.goto("/");
+    await page.goto(t.paths.home);
     const ranked = voted.locator("[data-ranking] article");
     await expect(ranked).toHaveCount(fixtures.length);
     await expect(ranked.locator("h3 a").first()).toHaveAttribute(
       "href",
-      fixtureMd.href,
+      fixtureMd.text[lang].href,
     );
     await expect(ranked.locator("h3")).toHaveCount(fixtures.length);
     const positions = await ranked
@@ -560,10 +627,12 @@ test.describe("home [RF-01]", () => {
       fixtures.map((_, index) => (index === 0 ? "01" : "02")),
     );
     const topArticle = voted.locator(
-      `article:has(a[href="${fixtureMd.href}"])`,
+      `article:has(a[href="${fixtureMd.text[lang].href}"])`,
     );
     await expect(topArticle.locator("[data-vote-value]")).toHaveText("5");
-    await expect(topArticle.locator("[data-vote-word]")).toHaveText("votos");
+    await expect(topArticle.locator("[data-vote-word]")).toHaveText(
+      t.votes.many,
+    );
     const ink = await tokenColor(page, "--color-ink");
     for (const selector of [
       "[data-vote-value]",
@@ -573,7 +642,7 @@ test.describe("home [RF-01]", () => {
       await expect(topArticle.locator(selector)).toHaveCSS("color", ink);
     }
     expect(await visibleText(topArticle.locator("[data-votes]"))).toBe(
-      "5 votos",
+      `5 ${t.votes.many}`,
     );
     await expect(topArticle.locator("[data-votes] svg")).toHaveAttribute(
       "aria-hidden",
@@ -593,10 +662,10 @@ test.describe("home [RF-01]", () => {
     expect(order).toHaveLength(3);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     const one = voted.locator(
-      `article:has(a[href="${fixtureSemTitulos.href}"])`,
+      `article:has(a[href="${fixtureSemTitulos.text[lang].href}"])`,
     );
     await expect(one.locator("[data-vote-value]")).toHaveText("1");
-    await expect(one.locator("[data-vote-word]")).toHaveText("voto");
+    await expect(one.locator("[data-vote-word]")).toHaveText(t.votes.one);
     await expect(ranked.locator("time")).toHaveCount(0);
     await expect(ranked.locator("[data-reading]")).toHaveCount(0);
     await page.setViewportSize({ width: 360, height: 800 });
@@ -606,8 +675,8 @@ test.describe("home [RF-01]", () => {
     await page.route("**/api/votes", async (route) => {
       await route.fulfill(fulfillVotes({ votes: {} }));
     });
-    await page.goto("/");
-    await expect(voted).toContainText("Nenhum voto ainda.");
+    await page.goto(t.paths.home);
+    await expect(voted).toContainText(t.lists.noVotes);
     await expect(voted.locator("[data-ranking] article")).toHaveCount(0);
 
     await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -618,14 +687,14 @@ test.describe("home [RF-01]", () => {
       (response) => response.url().includes("/api/votes"),
       { timeout: 5_000 },
     );
-    await page.goto("/");
+    await page.goto(t.paths.home);
     await failed;
-    await expect(voted).toContainText("O ranking precisa de JavaScript.");
-    await expect(voted).not.toContainText("Nenhum voto ainda.");
+    await expect(voted).toContainText(t.lists.rankingNeedsJs);
+    await expect(voted).not.toContainText(t.lists.noVotes);
     await expect(voted.locator("[data-ranking] article")).toHaveCount(0);
   });
 
-  test("o GET no topo move menos de 3 px", async ({ page }) => {
+  test("o GET no topo move menos de 3 px", async ({ page, t }) => {
     for (const width of WIDTHS) {
       await test.step(`${width}px`, async () => {
         await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -646,16 +715,16 @@ test.describe("home [RF-01]", () => {
           );
         });
         await page.setViewportSize({ width, height: 800 });
-        await page.goto("/");
-        await expect(band(page, VOTED)).toContainText(
-          "O ranking precisa de JavaScript.",
+        await page.goto(t.paths.home);
+        await expect(band(page, t.home.mostVoted)).toContainText(
+          t.lists.rankingNeedsJs,
         );
         await page.evaluate(() => document.fonts.ready);
         const before = await markVisible(page);
         open = true;
         release();
         await expect(
-          band(page, VOTED).locator("[data-ranking] article"),
+          band(page, t.home.mostVoted).locator("[data-ranking] article"),
         ).not.toHaveCount(0);
         await nextFrames(page);
         const after = await topsOf(
@@ -679,6 +748,7 @@ test.describe("home [RF-01]", () => {
 
   test("o ranking empurra / PROTÓTIPOS e não mexe em / RECENTES", async ({
     page,
+    t,
   }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     let release = () => {};
@@ -694,19 +764,19 @@ test.describe("home [RF-01]", () => {
         }),
       );
     });
-    await page.goto("/");
+    await page.goto(t.paths.home);
     const recent = page.getByRole("heading", {
       level: 2,
-      name: RECENT,
+      name: t.home.recent,
       exact: true,
     });
     const prototypes = page.getByRole("heading", {
       level: 2,
-      name: PROTO,
+      name: t.home.prototypes,
       exact: true,
     });
     await page
-      .getByRole("heading", { level: 2, name: VOTED, exact: true })
+      .getByRole("heading", { level: 2, name: t.home.mostVoted, exact: true })
       .scrollIntoViewIfNeeded();
     await page.evaluate(() => document.fonts.ready);
     const topOf = (heading: Locator) =>
@@ -718,7 +788,7 @@ test.describe("home [RF-01]", () => {
     open = true;
     release();
     await expect(
-      band(page, VOTED).locator("[data-ranking] article"),
+      band(page, t.home.mostVoted).locator("[data-ranking] article"),
     ).not.toHaveCount(0);
     await nextFrames(page);
     expect(Math.abs((await topOf(recent)) - before.recent)).toBeLessThan(
@@ -731,7 +801,7 @@ test.describe("home [RF-01]", () => {
 
   // O empate divide a posição, e a seguinte pula, como em /mais-votados/
   // (RF-01, RF-25; T-185).
-  test("ranking: o empate divide a posição", async ({ page }) => {
+  test("ranking: o empate divide a posição", async ({ page, t }) => {
     await page.route("**/api/votes", async (route) => {
       await route.fulfill(
         fulfillVotes({
@@ -744,8 +814,10 @@ test.describe("home [RF-01]", () => {
         }),
       );
     });
-    await page.goto("/");
-    const ranked = band(page, VOTED).locator("[data-ranking] article");
+    await page.goto(t.paths.home);
+    const ranked = band(page, t.home.mostVoted).locator(
+      "[data-ranking] article",
+    );
     await expect(ranked.locator("[data-rank-position]")).toHaveText([
       "01",
       "02",
@@ -755,18 +827,20 @@ test.describe("home [RF-01]", () => {
   });
 });
 
-test.describe("ranking sem JavaScript [RF-01]", () => {
+test.describe("ranking sem JavaScript [RF-01]", BILINGUAL, () => {
   test.use({ javaScriptEnabled: false });
 
-  test("o bloco fica com o aviso do build", async ({ page }) => {
-    await page.goto("/");
-    const voted = band(page, VOTED);
-    await expect(voted).toContainText("O ranking precisa de JavaScript.");
+  test("o bloco fica com o aviso do build", async ({ page, t, lang }) => {
+    await page.goto(t.paths.home);
+    const voted = band(page, t.home.mostVoted);
+    await expect(voted).toContainText(t.lists.rankingNeedsJs);
     await expect(voted.locator("[data-ranking] article")).toHaveCount(0);
-    await expect(voted).not.toContainText("Nenhum voto ainda.");
-    await expectBandLinks(page);
-    await expect(band(page, RECENT).locator("[data-novo]")).toHaveCount(5);
-    for (const text of await band(page, RECENT)
+    await expect(voted).not.toContainText(t.lists.noVotes);
+    await expectBandLinks(page, t, lang);
+    await expect(band(page, t.home.recent).locator("[data-novo]")).toHaveCount(
+      recentPosts(lang).length,
+    );
+    for (const text of await band(page, t.home.recent)
       .locator("[data-novo]")
       .allTextContents()) {
       expect(text).toBe("");

@@ -1,14 +1,19 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { fixtureMd, fixtureMdx } from "./fixtures";
+import { BILINGUAL, expect, test, type Lang, type Literals } from "./i18n-test";
 import { authorName } from "./site-literals";
 import { box, firstFamily, variableFamily } from "./page-helpers";
 
-const KIND = /^(Artigo|Protótipo)$/;
 // Um post de cada tipo: a fixture-md é Protótipo, a fixture-mdx é Artigo.
-const POSTS = [fixtureMd.href, fixtureMdx.href];
-const DATE =
-  /^\d{2}\.(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\.\d{4}$/;
+function postsIn(lang: Lang): string[] {
+  return [fixtureMd.text[lang].href, fixtureMdx.text[lang].href];
+}
+
+// `02.jan.2000`, com os meses do idioma.
+function datePattern(t: Literals): RegExp {
+  return new RegExp(`^\\d{2}\\.(${t.months.join("|")})\\.\\d{4}$`);
+}
 
 async function familyOf(locator: Locator): Promise<string> {
   return firstFamily(
@@ -83,7 +88,7 @@ function parts(page: Page) {
   };
 }
 
-async function expectHeaderContent(page: Page) {
+async function expectHeaderContent(page: Page, t: Literals) {
   const p = parts(page);
   await expect(p.header).toHaveCount(1);
   await expect(p.h1).toHaveCount(1);
@@ -105,42 +110,37 @@ async function expectHeaderContent(page: Page) {
     .toEqual([56, 56]);
   await expect(p.name).toHaveCount(1);
   await expect(p.time).toHaveCount(1);
-  await expect(p.time).toHaveText(DATE);
+  await expect(p.time).toHaveText(datePattern(t));
   await expect(p.time).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
   await expect(p.reading).toHaveCount(1);
-  await expect(p.reading).toHaveText(
-    /^\s*(1 minuto|\d+ minutos) de leitura\s*$/,
-  );
-  await expect(p.reading).toHaveAttribute(
-    "title",
-    /^(1 minuto|\d+ minutos) de leitura$/,
-  );
+  await expect(p.reading).toHaveText(t.reading.full);
+  await expect(p.reading).toHaveAttribute("title", t.reading.title);
   await expect(p.reading.locator("svg")).toHaveAttribute("aria-hidden", "true");
   await expect(p.kind).toHaveCount(1);
-  await expect(p.kind).toHaveText(KIND);
+  await expect(p.kind).toHaveText(t.kinds.pattern);
 
   // A lateral não repete os metadados.
-  await expect(p.rail.getByText(KIND)).toHaveCount(0);
+  await expect(p.rail.getByText(t.kinds.pattern)).toHaveCount(0);
   await expect(p.rail.locator("p[aria-hidden='true']")).toHaveCount(0);
   await expect(p.rail.locator("table, dl, ul")).toHaveCount(0);
   return p;
 }
 
-test.describe("cabeçalho do post [RF-04]", () => {
-  test("H1 cabeçalho na coluna do texto a 1280", async ({ page }) => {
+test.describe("cabeçalho do post [RF-04]", BILINGUAL, () => {
+  test("H1 cabeçalho na coluna do texto a 1280", async ({ page, t, lang }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(fixtureMd.href);
+    await page.goto(fixtureMd.text[lang].href);
     const mono = await variableFamily(page, "--font-plex-mono");
     const sans = await variableFamily(page, "--font-plex-sans");
     const ink = await token(page, "--color-ink");
     const muted = await token(page, "--color-muted");
     const line = await token(page, "--color-line");
 
-    for (const href of POSTS) {
+    for (const href of postsIn(lang)) {
       await test.step(href, async () => {
         const response = await page.goto(href);
         expect(response?.status()).toBe(200);
-        const p = await expectHeaderContent(page);
+        const p = await expectHeaderContent(page, t);
 
         // O artigo do post: os relacionados (T-26) também são <article>.
         const articleBox = await box(
@@ -221,9 +221,9 @@ test.describe("cabeçalho do post [RF-04]", () => {
     }
   });
 
-  test("H2 etiquetas das tags", async ({ page }) => {
+  test("H2 etiquetas das tags", async ({ page, t, lang }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    const response = await page.goto(fixtureMd.href);
+    const response = await page.goto(fixtureMd.text[lang].href);
     expect(response?.status()).toBe(200);
     const p = parts(page);
     const mono = await variableFamily(page, "--font-plex-mono");
@@ -239,7 +239,7 @@ test.describe("cabeçalho do post [RF-04]", () => {
     await expect(links).toHaveText(["fixture", "md"]);
     for (const [index, tag] of ["fixture", "md"].entries()) {
       const link = links.nth(index);
-      await expect(link).toHaveAttribute("href", `/tags/${tag}/`);
+      await expect(link).toHaveAttribute("href", t.paths.tag(tag));
       await expect(link).toHaveCSS("border-top-width", "1px");
       await expect(link).toHaveCSS("border-top-style", "solid");
       await expect(link).toHaveCSS("border-top-left-radius", "4px");
@@ -250,14 +250,14 @@ test.describe("cabeçalho do post [RF-04]", () => {
     }
   });
 
-  test("H3 cabeçalho empilhado a 360", async ({ page }) => {
+  test("H3 cabeçalho empilhado a 360", async ({ page, t, lang }) => {
     await page.setViewportSize({ width: 360, height: 800 });
 
-    for (const href of POSTS) {
+    for (const href of postsIn(lang)) {
       await test.step(href, async () => {
         const response = await page.goto(href);
         expect(response?.status()).toBe(200);
-        const p = await expectHeaderContent(page);
+        const p = await expectHeaderContent(page, t);
         await expect(p.rail).toBeHidden();
 
         // O artigo do post: os relacionados (T-26) também são <article>.
@@ -320,7 +320,7 @@ test.describe("cabeçalho do post [RF-04]", () => {
     }
   });
 
-  test("H4 a foto não desloca o cabeçalho a 360", async ({ page }) => {
+  test("H4 a foto não desloca o cabeçalho a 360", async ({ page, lang }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => {
@@ -335,7 +335,7 @@ test.describe("cabeçalho do post [RF-04]", () => {
       }
     });
 
-    const response = await page.goto(fixtureMd.href, {
+    const response = await page.goto(fixtureMd.text[lang].href, {
       waitUntil: "domcontentloaded",
     });
     expect(response?.status()).toBe(200);
@@ -398,16 +398,16 @@ test.describe("cabeçalho do post [RF-04]", () => {
   });
 });
 
-test.describe("cabeçalho do post sem JavaScript [RF-04]", () => {
+test.describe("cabeçalho do post sem JavaScript [RF-04]", BILINGUAL, () => {
   test.use({ javaScriptEnabled: false });
 
-  test("H5 sem JavaScript o cabeçalho é o mesmo", async ({ page }) => {
+  test("H5 sem JavaScript o cabeçalho é o mesmo", async ({ page, t, lang }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    for (const href of POSTS) {
+    for (const href of postsIn(lang)) {
       await test.step(href, async () => {
         const response = await page.goto(href);
         expect(response?.status()).toBe(200);
-        const p = await expectHeaderContent(page);
+        const p = await expectHeaderContent(page, t);
         await expect(p.meta).toBeVisible();
         await expect(p.kind).toBeVisible();
         await expect(p.time).toBeVisible();

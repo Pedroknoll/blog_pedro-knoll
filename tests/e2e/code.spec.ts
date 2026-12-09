@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { fixtureFormulas, fixtureMd, fixtureMdx } from "./fixtures";
+import { BILINGUAL, expect, test } from "./i18n-test";
 import { open } from "./page-helpers";
 
 // Igual a `copyResetMs` no script de src/components/ui/CodeCopy.astro.
@@ -58,53 +57,54 @@ test.describe("código e fórmulas [RF-06, RF-07, RNF-01]", () => {
     }
   });
 
-  test("botão copiar grava o texto do code [RF-06]", async ({
-    page,
-    context,
-    baseURL,
-  }) => {
-    expect(baseURL).toBeTruthy();
-    await context.grantPermissions(["clipboard-read", "clipboard-write"], {
-      origin: new URL(baseURL ?? "").origin,
-    });
-    await page.clock.install({ time: clockStart });
-    await open(page, fixtureMd.href);
-    await page.clock.pauseAt(new Date(clockStart.getTime() + 60 * 60 * 1000));
+  test(
+    "botão copiar grava o texto do code [RF-06]",
+    BILINGUAL,
+    async ({ page, context, baseURL, t, lang }) => {
+      const copy = t.post.copyCode;
+      expect(baseURL).toBeTruthy();
+      await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+        origin: new URL(baseURL ?? "").origin,
+      });
+      await page.clock.install({ time: clockStart });
+      await open(page, fixtureMd.text[lang].href);
+      await page.clock.pauseAt(new Date(clockStart.getTime() + 60 * 60 * 1000));
 
-    const blocks = page.getByRole("article").locator("pre");
-    const count = await blocks.count();
-    expect(count).toBeGreaterThan(0);
-    for (let index = 0; index < count; index += 1) {
-      const pre = blocks.nth(index);
-      const codeText = await pre
-        .locator("code")
-        .evaluate((node) => node.textContent ?? "");
-      const button = pre
-        .locator("..")
-        .locator(":scope > *")
-        .first()
-        .getByRole("button");
-      await expect(button).toHaveCount(1);
-      await expect(button).toHaveText("Copiar");
-      await expect(button).toHaveAccessibleName(/^Copiar código$/);
-      await button.click();
-      await expect(button).toHaveText("Copiado");
-      await expect(button).toHaveAccessibleName(/^Código copiado$/);
-      await expect
-        .poll(async () => {
-          const text = await page.evaluate(() =>
-            navigator.clipboard.readText(),
-          );
-          return { text, mentionsCopiar: text.includes("Copiar") };
-        })
-        .toEqual({ text: codeText, mentionsCopiar: false });
-      await page.clock.fastForward(copyResetMs - 1);
-      await expect(button).toHaveText("Copiado");
-      await page.clock.fastForward(2);
-      await expect(button).toHaveText("Copiar");
-      await expect(button).toHaveAccessibleName(/^Copiar código$/);
-    }
-  });
+      const blocks = page.getByRole("article").locator("pre");
+      const count = await blocks.count();
+      expect(count).toBeGreaterThan(0);
+      for (let index = 0; index < count; index += 1) {
+        const pre = blocks.nth(index);
+        const codeText = await pre
+          .locator("code")
+          .evaluate((node) => node.textContent ?? "");
+        const button = pre
+          .locator("..")
+          .locator(":scope > *")
+          .first()
+          .getByRole("button");
+        await expect(button).toHaveCount(1);
+        await expect(button).toHaveText(copy.idle);
+        await expect(button).toHaveAccessibleName(copy.idleName);
+        await button.click();
+        await expect(button).toHaveText(copy.done);
+        await expect(button).toHaveAccessibleName(copy.doneName);
+        await expect
+          .poll(async () => {
+            const text = await page.evaluate(() =>
+              navigator.clipboard.readText(),
+            );
+            return { text, mentionsCopy: text.includes(copy.idle) };
+          })
+          .toEqual({ text: codeText, mentionsCopy: false });
+        await page.clock.fastForward(copyResetMs - 1);
+        await expect(button).toHaveText(copy.done);
+        await page.clock.fastForward(2);
+        await expect(button).toHaveText(copy.idle);
+        await expect(button).toHaveAccessibleName(copy.idleName);
+      }
+    },
+  );
 
   test("barra do bloco [RF-06]", async ({ page }) => {
     await open(page, fixtureMd.href);
@@ -189,36 +189,43 @@ test.describe("código e fórmulas [RF-06, RF-07, RNF-01]", () => {
 test.describe("código e fórmulas sem JavaScript [RF-06, RF-07]", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("sem JavaScript o bloco existe e não há botão [RF-06]", async ({
-    page,
-  }) => {
-    await open(page, fixtureMd.href);
-    const article = page.getByRole("article");
-    expect(await article.locator("pre.astro-code").count()).toBeGreaterThan(0);
-    await expect(
-      page.getByRole("button", { name: "Copiar código", exact: true }),
-    ).toHaveCount(0);
-
-    const blocks = article.locator("pre");
-    const count = await blocks.count();
-    let names = 0;
-    for (let index = 0; index < count; index += 1) {
-      const span = blocks
-        .nth(index)
-        .locator("..")
-        .locator(":scope > *")
-        .first()
-        .locator(":scope > span");
-      if ((await span.count()) === 0) continue;
-      await expect(span).toHaveCount(1);
-      await expect(span).toBeVisible();
-      expect(await span.evaluate((node) => node.textContent ?? "")).not.toBe(
-        "",
+  test(
+    "sem JavaScript o bloco existe e não há botão [RF-06]",
+    BILINGUAL,
+    async ({ page, t, lang }) => {
+      await open(page, fixtureMd.text[lang].href);
+      const article = page.getByRole("article");
+      expect(await article.locator("pre.astro-code").count()).toBeGreaterThan(
+        0,
       );
-      names += 1;
-    }
-    expect(names).toBeGreaterThan(0);
-  });
+      await expect(
+        page.getByRole("button", {
+          name: t.post.copyCode.idleName,
+          exact: true,
+        }),
+      ).toHaveCount(0);
+
+      const blocks = article.locator("pre");
+      const count = await blocks.count();
+      let names = 0;
+      for (let index = 0; index < count; index += 1) {
+        const span = blocks
+          .nth(index)
+          .locator("..")
+          .locator(":scope > *")
+          .first()
+          .locator(":scope > span");
+        if ((await span.count()) === 0) continue;
+        await expect(span).toHaveCount(1);
+        await expect(span).toBeVisible();
+        expect(await span.evaluate((node) => node.textContent ?? "")).not.toBe(
+          "",
+        );
+        names += 1;
+      }
+      expect(names).toBeGreaterThan(0);
+    },
+  );
 
   test("cada fórmula do KaTeX leva MathML [RF-07]", async ({ page }) => {
     for (const href of withMath) {

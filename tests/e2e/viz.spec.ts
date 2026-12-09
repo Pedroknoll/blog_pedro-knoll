@@ -1,16 +1,8 @@
-import { expect, test, type Locator } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 
 import { fixtureMdx } from "./fixtures";
+import { BILINGUAL, expect, test } from "./i18n-test";
 import { publishedPosts } from "./published-posts";
-import {
-  vizCellIdle,
-  vizExplorableSummary,
-  vizExplorableTitle,
-  vizNext,
-  vizPrevious,
-  vizStaticSummary,
-  vizStaticTitle,
-} from "./site-literals";
 import { open } from "./page-helpers";
 
 async function activeFlags(img: Locator): Promise<boolean[]> {
@@ -29,16 +21,19 @@ async function expectGrid(img: Locator, title: string) {
     .toEqual([true, ...Array.from({ length: 24 }, () => false)]);
 }
 
-test.describe("figura sem JavaScript", () => {
+test.describe("figura sem JavaScript", BILINGUAL, () => {
   test.use({ javaScriptEnabled: false });
 
   test("figura nos dois modos no HTML, sem JavaScript [RF-09, RNF-04]", async ({
     page,
+    t,
+    lang,
   }) => {
-    await open(page, fixtureMdx.href);
+    const viz = t.viz;
+    await open(page, fixtureMdx.text[lang].href);
 
     const still = page.getByRole("img", {
-      name: vizStaticSummary,
+      name: viz.staticSummary,
       exact: true,
     });
     await expect(still).toHaveCount(1);
@@ -47,11 +42,11 @@ test.describe("figura sem JavaScript", () => {
         (element) => element.closest("astro-island") !== null,
       ),
     ).toBe(false);
-    await expectGrid(still, vizStaticTitle);
+    await expectGrid(still, viz.staticTitle);
 
     const island = page.locator("astro-island").filter({
       has: page.getByRole("img", {
-        name: vizExplorableSummary,
+        name: viz.explorableSummary,
         exact: true,
       }),
     });
@@ -59,19 +54,19 @@ test.describe("figura sem JavaScript", () => {
     await expect(island.getByRole("button")).toHaveCount(2);
     await expect(island).toHaveAttribute("client", "visible");
     const live = island.getByRole("img", {
-      name: vizExplorableSummary,
+      name: viz.explorableSummary,
       exact: true,
     });
     await expect(live).toHaveCount(1);
-    await expectGrid(live, vizExplorableTitle);
+    await expectGrid(live, viz.explorableTitle);
     await expect(
-      island.getByRole("button", { name: vizPrevious, exact: true }),
+      island.getByRole("button", { name: viz.previous, exact: true }),
     ).toBeDisabled();
     await expect(
-      island.getByRole("button", { name: vizNext, exact: true }),
+      island.getByRole("button", { name: viz.next, exact: true }),
     ).toBeDisabled();
     await expect(island.locator("[aria-live='polite']")).toHaveText(
-      vizCellIdle,
+      viz.cellIdle,
     );
   });
 });

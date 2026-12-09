@@ -840,7 +840,7 @@ Pastas `src/content/posts/fixture-<nome>/`, que só o build de teste carrega (`S
 | --- | --- | --- |
 | Unit | Vitest, `tests/unit/` | `src/lib` (ordenação, filtros, rascunhos, tempo de leitura, SEO), as funções do `_headers`, a geometria das figuras |
 | Caderno | `marimo check --strict`, no job `lint` | O caderno é um marimo válido |
-| E2E | Playwright e axe-core, `tests/e2e/`, contra o `astro preview` do build de teste | Os cenários acima, navegação, busca e tema |
+| E2E | Playwright e axe-core, `tests/e2e/`, contra o `astro preview` do build de teste, num projeto por idioma | Os cenários acima, navegação, busca e tema; o que confere texto visível roda em pt-BR e em inglês (RNF-04) |
 | API | Playwright, `tests/api/`, contra o `wrangler dev` com D1 local | Os votos (RF-25) e a busca sob a CSP efetiva (RF-15, RNF-07) |
 | Artefato | Lighthouse CI, JS por página e por island, links, `_headers`, `check:svg` | RF-09, RNF-01, 02, 05, 06 e 07 |
 

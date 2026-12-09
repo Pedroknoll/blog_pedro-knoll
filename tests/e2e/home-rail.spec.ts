@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { fixtureMd } from "./fixtures";
+import { BILINGUAL, expect, test, type Literals } from "./i18n-test";
 import {
   authorGithub,
   authorLinkedin,
@@ -26,12 +27,12 @@ type Rail = {
   gridBottom: number;
 };
 
-async function readRail(page: Page): Promise<Rail> {
-  return page.evaluate(() => {
+async function readRail(page: Page, t: Literals): Promise<Rail> {
+  return page.evaluate((alt) => {
     const greeting = document.querySelector("h1")?.parentElement ?? null;
     const column = greeting?.parentElement ?? null;
     const grid = column?.parentElement ?? null;
-    const hand = document.querySelector('img[alt="Foto de Pedro Knoll"]');
+    const hand = document.querySelector(`img[alt="${alt}"]`);
     const right = column?.nextElementSibling ?? null;
     const band = right?.querySelector("section") ?? null;
     const list = band?.querySelector("h2") ?? null;
@@ -59,18 +60,18 @@ async function readRail(page: Page): Promise<Rail> {
       top: columnStyle?.top ?? "",
       gridBottom: grid?.getBoundingClientRect().bottom ?? Number.NaN,
     };
-  });
+  }, t.greeting.photoAlt);
 }
 
-async function handBelowHeader(page: Page): Promise<number> {
-  return page.evaluate(() => {
+async function handBelowHeader(page: Page, t: Literals): Promise<number> {
+  return page.evaluate((alt) => {
     const header = document.querySelector("header");
-    const hand = document.querySelector('img[alt="Foto de Pedro Knoll"]');
+    const hand = document.querySelector(`img[alt="${alt}"]`);
     if (!header || !hand) throw new Error("sem header ou foto");
     return (
       hand.getBoundingClientRect().top - header.getBoundingClientRect().bottom
     );
-  });
+  }, t.greeting.photoAlt);
 }
 
 async function greetingLeft(page: Page): Promise<number> {
@@ -81,14 +82,14 @@ async function greetingLeft(page: Page): Promise<number> {
   });
 }
 
-function authorList(page: Page) {
-  return page.getByRole("list", { name: "Links do autor", exact: true });
+function authorList(page: Page, t: Literals) {
+  return page.getByRole("list", { name: t.greeting.links, exact: true });
 }
 
-test.describe("lateral da home [RF-01]", () => {
-  test("H1 links do autor na home", async ({ page }) => {
-    await open(page, "/", 1280);
-    const authorLinks = authorList(page);
+test.describe("lateral da home [RF-01]", BILINGUAL, () => {
+  test("H1 links do autor na home", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
+    const authorLinks = authorList(page, t);
     await expect(authorLinks).toHaveCount(1);
 
     const links = authorLinks.getByRole("link");
@@ -126,9 +127,9 @@ test.describe("lateral da home [RF-01]", () => {
     }
   });
 
-  test("H3 grade da home", async ({ page }) => {
-    await open(page, "/", 1280);
-    const at1280 = await readRail(page);
+  test("H3 grade da home", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
+    const at1280 = await readRail(page, t);
     expect.soft(at1280.columnWidth, "1280 coluna").toBeCloseTo(240, 0);
     expect.soft(at1280.gap, "1280 vão").toBeCloseTo(96, 0);
     expect
@@ -140,15 +141,15 @@ test.describe("lateral da home [RF-01]", () => {
       .toBeLessThanOrEqual(1);
 
     await page.setViewportSize({ width: 1024, height: 800 });
-    const at1024 = await readRail(page);
+    const at1024 = await readRail(page, t);
     expect
       .soft(at1024.columnWidth, "1024 coluna")
       .toBeCloseTo(at1280.columnWidth, 0);
   });
 
-  test("H5 saudação gruda ao rolar", async ({ page }) => {
-    await open(page, "/", 1280, 400);
-    const before = await readRail(page);
+  test("H5 saudação gruda ao rolar", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280, 400);
+    const before = await readRail(page, t);
     expect.soft(before.position, "position").toBe("sticky");
     expect.soft(before.top, "top").toBe("0px");
     if (before.position !== "sticky" || before.top !== "0px") return;
@@ -165,7 +166,7 @@ test.describe("lateral da home [RF-01]", () => {
     }, requested);
     expect(scrollY, "a página é curta demais").toBe(requested);
 
-    const after = await readRail(page);
+    const after = await readRail(page, t);
     const rise = before.barTop - after.barTop;
     expect({
       saudacao: Math.abs(after.greetingTop) <= 1 ? 0 : after.greetingTop,
@@ -173,13 +174,13 @@ test.describe("lateral da home [RF-01]", () => {
     }).toEqual({ saudacao: 0, subida: scrollY });
   });
 
-  test("H6 abaixo de lg", async ({ page }) => {
+  test("H6 abaixo de lg", async ({ page, t }) => {
     for (const width of [1023, 360] as const) {
       await test.step(String(width), async () => {
-        await open(page, "/", width);
-        await expect.soft(authorList(page), String(width)).toHaveCount(1);
+        await open(page, t.paths.home, width);
+        await expect.soft(authorList(page, t), String(width)).toHaveCount(1);
 
-        const rail = await readRail(page);
+        const rail = await readRail(page, t);
         if (width === 1023) {
           expect(rail.position, String(width)).not.toBe("sticky");
         }
@@ -192,18 +193,20 @@ test.describe("lateral da home [RF-01]", () => {
     }
   });
 
-  test("H11 respiro acima da lateral", async ({ page }) => {
-    await open(page, "/", 1023);
-    const below = await handBelowHeader(page);
+  test("H11 respiro acima da lateral", async ({ page, t }) => {
+    await open(page, t.paths.home, 1023);
+    const below = await handBelowHeader(page, t);
     await page.setViewportSize({ width: 1280, height: 800 });
-    const above = await handBelowHeader(page);
+    const above = await handBelowHeader(page, t);
     expect.soft(above - below, "foto").toBeCloseTo(56, 0);
   });
 
   test("H7 header, footer e lateral do post alinhados à saudação a 1440", async ({
     page,
+    t,
+    lang,
   }) => {
-    await open(page, "/", 1440);
+    await open(page, t.paths.home, 1440);
     const greeting = await greetingLeft(page);
     const edges = {
       header: page
@@ -216,14 +219,14 @@ test.describe("lateral da home [RF-01]", () => {
       expect((await locator.boundingBox())?.x, name).toBeCloseTo(greeting, 0);
     }
 
-    await open(page, fixtureMd.href, 1440);
+    await open(page, fixtureMd.text[lang].href, 1440);
     const rail = page.locator("[data-post-rail]");
     await expect(rail).toHaveCount(1);
     expect((await rail.boundingBox())?.x, "lateral").toBeCloseTo(greeting, 0);
   });
 
-  test("H8 header e footer a 16 px no celular", async ({ page }) => {
-    await open(page, "/", 360);
+  test("H8 header e footer a 16 px no celular", async ({ page, t }) => {
+    await open(page, t.paths.home, 360);
     const edges = await page.evaluate(() => {
       const link = document.querySelector("header a");
       const paragraph = document.querySelector("footer p");

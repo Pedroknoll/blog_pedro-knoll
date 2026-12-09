@@ -397,7 +397,6 @@ function pngSize(body: Buffer) {
 
 // O título e o coverAlt em inglês das fixtures, como no `index.en.md(x)`
 // delas (T-193 junta os literais em inglês num módulo).
-const fixtureMdxEnglishTitle = "MDX fixture";
 const fixtureMdEnglishCoverAlt = "Black background with text";
 
 const en = (path: string) => `/en${path}`;
@@ -405,8 +404,8 @@ const en = (path: string) => `/en${path}`;
 // Sem capa, a ficha de cada idioma, ao lado do post: em inglês, com o título
 // em inglês (RF-16).
 const generated: [string, string][] = [
-  [fixtureMdx.href, fixtureMdx.title],
-  [en(fixtureMdx.href), fixtureMdxEnglishTitle],
+  [fixtureMdx.text["pt-BR"].href, fixtureMdx.text["pt-BR"].title],
+  [fixtureMdx.text.en.href, fixtureMdx.text.en.title],
 ];
 
 for (const [postHref, alt] of generated) {

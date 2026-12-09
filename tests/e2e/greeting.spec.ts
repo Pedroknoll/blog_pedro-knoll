@@ -1,6 +1,4 @@
-import { expect, test } from "@playwright/test";
-
-import { homeGreeting, homeIntro } from "./site-literals";
+import { BILINGUAL, expect, test } from "./i18n-test";
 import { box, open, tokenColor } from "./page-helpers";
 
 const h1Sizes = {
@@ -12,7 +10,6 @@ const h1Sizes = {
 } as const;
 
 const waveSize = 32;
-const avatarAlt = "Foto de Pedro Knoll";
 
 function normalizeFamily(value: string): string {
   return value.replace(/\s*,\s*/g, ",").trim();
@@ -39,9 +36,9 @@ function closeTo(actual: string, expected: number): number {
   return Math.abs(value - expected) <= 0.1 ? expected : value;
 }
 
-test.describe("saudação [RF-01, RNF-04]", () => {
-  test("G1 saudação no h1 da home", async ({ page }) => {
-    await open(page, "/", 1280);
+test.describe("saudação [RF-01, RNF-04]", BILINGUAL, () => {
+  test("G1 saudação no h1 da home", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
 
     const observed = await page.evaluate(() => {
       const normalize = (value: string) => value.replace(/\s+/g, " ").trim();
@@ -55,7 +52,7 @@ test.describe("saudação [RF-01, RNF-04]", () => {
       };
     });
 
-    expect.soft(observed.text).toBe(homeGreeting);
+    expect.soft(observed.text).toBe(t.greeting.heading);
     expect.soft(observed.nameCount).toBe(1);
     expect.soft(observed.nameText).toBe("Pedro");
     expect.soft(observed.wordmarks).toBe(0);
@@ -63,14 +60,14 @@ test.describe("saudação [RF-01, RNF-04]", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: homeGreeting,
+        name: t.greeting.heading,
         exact: true,
       }),
     ).toHaveCount(1);
   });
 
-  test("G2 aceno no fim do h1", async ({ page }) => {
-    await open(page, "/", 1280);
+  test("G2 aceno no fim do h1", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
     await expect(page.locator("h1 svg:has(.pka-a)")).toHaveCount(1);
     await expect(page.locator("svg:has(.pka-a)")).toHaveCount(1);
 
@@ -118,8 +115,8 @@ test.describe("saudação [RF-01, RNF-04]", () => {
     expect.soft(observed.styleCount).toBe(0);
   });
 
-  test("G3 família, peso e tamanho do h1", async ({ page }) => {
-    await open(page, "/", 1280);
+  test("G3 família, peso e tamanho do h1", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
     await expect(page.locator("h1")).toHaveCount(1);
 
     for (const width of [1024, 1023, 360] as const) {
@@ -163,8 +160,8 @@ test.describe("saudação [RF-01, RNF-04]", () => {
     }
   });
 
-  test("G4 tamanho do aceno", async ({ page }) => {
-    await open(page, "/", 1280);
+  test("G4 tamanho do aceno", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
     await expect(page.locator("svg:has(.pka-a)")).toHaveCount(1);
 
     for (const width of [1280] as const) {
@@ -185,9 +182,12 @@ test.describe("saudação [RF-01, RNF-04]", () => {
     }
   });
 
-  test("G10 foto do autor acima do h1", async ({ page }) => {
-    await open(page, "/", 1280);
-    const photo = page.getByRole("img", { name: avatarAlt, exact: true });
+  test("G10 foto do autor acima do h1", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
+    const photo = page.getByRole("img", {
+      name: t.greeting.photoAlt,
+      exact: true,
+    });
     await expect(photo).toHaveCount(1);
     // T-134: a variante de 176 px (2× de 88), gerada pelo astro:assets.
     await expect(photo).toHaveAttribute("src", /^\/_astro\/avatar\..+\.webp$/);
@@ -239,8 +239,8 @@ test.describe("saudação [RF-01, RNF-04]", () => {
     }
   });
 
-  test("G5 animação do aceno", async ({ page }) => {
-    await open(page, "/", 1280);
+  test("G5 animação do aceno", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
     await expect(page.locator(".pka-a")).toHaveCount(1);
     await expect(page.locator(".pka-b")).toHaveCount(1);
 
@@ -270,10 +270,10 @@ test.describe("saudação [RF-01, RNF-04]", () => {
     expect.soft(observed.animations).toBeGreaterThan(0);
   });
 
-  test("G6 aceno parado com movimento reduzido", async ({ page }) => {
+  test("G6 aceno parado com movimento reduzido", async ({ page, t }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const response = await page.goto("/");
+    const response = await page.goto(t.paths.home);
     expect(response?.status()).toBe(200);
     await expect(page.locator(".pka-a")).toHaveCount(1);
     await expect(page.locator(".pka-b")).toHaveCount(1);
@@ -300,9 +300,11 @@ test.describe("saudação [RF-01, RNF-04]", () => {
     expect.soft(observed.opacityB).toBe("0");
   });
 
-  test("G7 texto de apresentação", async ({ page }) => {
-    await open(page, "/", 1280);
-    await expect(page.getByText(homeIntro, { exact: true })).toHaveCount(1);
+  test("G7 texto de apresentação", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
+    await expect(page.getByText(t.greeting.intro, { exact: true })).toHaveCount(
+      1,
+    );
 
     for (const width of [1280, 1000, 360] as const) {
       await test.step(String(width), async () => {
@@ -357,7 +359,7 @@ test.describe("saudação [RF-01, RNF-04]", () => {
         });
         const where = String(width);
         expect.soft(measured.tag, where).toBe("p");
-        expect.soft(measured.text, where).toBe(homeIntro);
+        expect.soft(measured.text, where).toBe(t.greeting.intro);
         expect
           .soft(familyPrefix(measured.family, measured.variable), where)
           .toBe(normalizeFamily(measured.variable));
@@ -380,8 +382,8 @@ test.describe("saudação [RF-01, RNF-04]", () => {
     }
   });
 
-  test("G9 h1 sempre em duas linhas fixas", async ({ page }) => {
-    await open(page, "/", 1280);
+  test("G9 h1 sempre em duas linhas fixas", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
 
     for (const width of [1280, 1024, 1023, 560, 559, 412, 360] as const) {
       await test.step(String(width), async () => {
@@ -406,7 +408,7 @@ test.describe("saudação [RF-01, RNF-04]", () => {
           };
         });
         const where = String(width);
-        expect.soft(measured.texts, where).toEqual(["Olá, eu sou", "o Pedro."]);
+        expect.soft(measured.texts, where).toEqual(t.greeting.lines);
         expect.soft(measured.displays, where).toEqual(["block", "block"]);
         for (const height of measured.heights) {
           expect.soft(height, where).toBeLessThan(measured.lineHeight * 1.5);
@@ -418,12 +420,12 @@ test.describe("saudação [RF-01, RNF-04]", () => {
     }
   });
 
-  test("G11 filete entre os links do autor", async ({ page }) => {
+  test("G11 filete entre os links do autor", async ({ page, t }) => {
     for (const width of [1280, 360] as const) {
       await test.step(String(width), async () => {
-        await open(page, "/", width);
+        await open(page, t.paths.home, width);
         const list = page.getByRole("list", {
-          name: "Links do autor",
+          name: t.greeting.links,
           exact: true,
         });
         await expect(list.getByRole("listitem")).toHaveCount(3);
