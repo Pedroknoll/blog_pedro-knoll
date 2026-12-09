@@ -124,5 +124,9 @@ export const fixtures = [
   fixtureSemTitulos,
 ] as const;
 
+// O rascunho dos testes (RF-11, T-198): `draft: true`, fora de `fixtures`,
+// sem tradução e com a tag `so-rascunho`, que só ele tem.
+export const fixtureDraftSlug = "fixture-rascunho";
+
 export const fixtureTag = "fixture";
 export const fixtureTagMath = "math";
