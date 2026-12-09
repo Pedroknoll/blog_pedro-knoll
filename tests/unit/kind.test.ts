@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { kindCounts, postsWithKind, type Kind } from "../../src/lib/kind";
+import {
+  kindCounts,
+  kindListings,
+  postsWithKind,
+  type Kind,
+} from "../../src/lib/kind";
 import { selectPublished } from "../../src/lib/published";
 
 describe("kind", () => {
@@ -44,6 +49,26 @@ describe("kind", () => {
     expect(kindCounts(selectPublished(entries, true))).toEqual([
       { kind: "article", count: 1 },
       { kind: "prototype", count: 1 },
+    ]);
+  });
+
+  it("lista de cada tipo existe sempre, vazia sem post do tipo", () => {
+    const posts = [
+      { id: "a", data: { kind: "article" as Kind } },
+      { id: "a2", data: { kind: "article" as Kind } },
+    ];
+    expect(
+      kindListings(posts).map(({ kind, posts }) => ({
+        kind,
+        ids: posts.map((post) => post.id),
+      })),
+    ).toEqual([
+      { kind: "article", ids: ["a", "a2"] },
+      { kind: "prototype", ids: [] },
+    ]);
+    expect(kindListings([])).toEqual([
+      { kind: "article", posts: [] },
+      { kind: "prototype", posts: [] },
     ]);
   });
 

@@ -1,7 +1,5 @@
 ---
 import BaseLayout from "~/layouts/BaseLayout.astro";
-import { getPublishedPosts } from "~/lib/getPublishedPosts";
-import { kindCounts } from "~/lib/kind";
 import { kindPath, pagePath } from "~/lib/routes";
 import { pageTitle } from "~/lib/seo";
 import { site } from "~/site.config";
@@ -15,10 +13,6 @@ import { site } from "~/site.config";
 const heading = "Subscription confirmed.";
 const description = "Your subscription to the pk.log newsletter is confirmed.";
 const page = heading.replace(/\.$/, "");
-// O /en/articles/ só existe com artigo traduzido (RF-02).
-const hasArticles = kindCounts(await getPublishedPosts("en")).some(
-  ({ kind }) => kind === "article",
-);
 ---
 
 <BaseLayout
@@ -42,11 +36,9 @@ const hasArticles = kindCounts(await getPublishedPosts("en")).some(
         <li>
           <a href={pagePath("startHere", "en")}>Start here</a>
         </li>
-        {hasArticles && (
-          <li>
-            <a href={kindPath("article", "en")}>Articles</a>
-          </li>
-        )}
+        <li>
+          <a href={kindPath("article", "en")}>Articles</a>
+        </li>
       </ul>
     </div>
   </div>

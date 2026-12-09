@@ -75,6 +75,7 @@ export const uiEn: UiStrings = {
     filterBy: "Filter by",
     allTags: "All tags",
     rankingNeedsJs: "The ranking needs JavaScript.",
+    empty: "Nothing published here yet.",
     readingList: "Reading list",
     external: " (external site)",
   },
