@@ -12,10 +12,11 @@ A fila das tarefas abertas. O **quê** está em `SPEC.md`; aqui ficam as tarefas
 
 Status: `pendente`, `em andamento`, `bloqueada (motivo)`.
 
-Próximo ID livre: **T-199**.
+Próximo ID livre: **T-201**.
 
 ## Fila
 
 | ID | Tarefa | Requisitos | Depende de | Status |
 | --- | --- | --- | --- | --- |
-| T-198 | Remover os posts que não são fixtures: apagar `2026-10-por-que-este-blog`, `2026-10-como-o-blog-e-feito` e `2026-10-rascunho-de-teste`; o rascunho dos testes vira a `fixture-rascunho`; a Comece aqui e a Start here sem a seção "Por onde começar"; `/artigos/` e `/prototipos/` (e os do `/en/`) existem sempre, com uma mensagem de lista vazia | RF-02, RF-11, RF-14 | — | em andamento |
+| T-199 | Home sem post publicado: hoje mostra `Todos os 0 posts →` e as faixas `/ RECENTES` e `/ MAIS VOTADOS` vazias; decidir e implementar o estado vazio da home nos dois idiomas | RF-01, RF-25 | — | pendente |
+| T-200 | Leituras da Comece aqui e da Start here de volta: com os primeiros posts publicados, a seção de leituras pelo `ReadingList` volta às duas páginas, e o `start-here.spec.ts` volta a conferir a lista, o item de post (data, `NOVO`, título h3, tempo, sem votos e sem descrição) e a largura dela; o `layout.spec.ts`, os 4 scripts da `/comece-aqui/` | RF-14 | — | pendente |

@@ -1,5 +1,4 @@
 ---
-import ReadingList from "~/components/ui/ReadingList.astro";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import { pagePath } from "~/lib/routes";
 import { absoluteUrl, pageTitle } from "~/lib/seo";
@@ -11,7 +10,7 @@ import { site } from "~/site.config";
 
 const heading = "Comece aqui";
 const description =
-  "Quem escreve o pk.log, a diferença entre Artigo e Protótipo, e dois posts para começar.";
+  "Quem escreve o pk.log e a diferença entre Artigo e Protótipo.";
 ---
 
 <BaseLayout
@@ -41,13 +40,6 @@ const description =
         <a href="/artigos/">/artigos/</a>. Os posts com voto estão em{" "}
         <a href="/mais-votados/">/mais-votados/</a>.
       </p>
-      <h2>Por onde começar</h2>
-      <ReadingList
-        items={[
-          { slug: "2026-10-por-que-este-blog" },
-          { slug: "2026-10-como-o-blog-e-feito" },
-        ]}
-      />
     </div>
   </div>
 </BaseLayout>

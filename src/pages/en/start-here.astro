@@ -1,23 +1,16 @@
 ---
-import ReadingList from "~/components/ui/ReadingList.astro";
 import BaseLayout from "~/layouts/BaseLayout.astro";
-import { getPublishedPosts } from "~/lib/getPublishedPosts";
-import { kindCounts } from "~/lib/kind";
 import { pagePath } from "~/lib/routes";
 import { absoluteUrl, pageTitle } from "~/lib/seo";
 import { site } from "~/site.config";
 
 // Start here (RF-14), em inglês. O texto e as leituras moram nesta página,
-// como na Comece aqui; o item de post leva ao post em inglês, e post sem
-// tradução sai da lista.
+// como na Comece aqui; numa lista pelo `ReadingList`, o item de post leva ao
+// post em inglês, e post sem tradução sai da lista.
 
 const heading = "Start here";
 const description =
-  "Who writes pk.log, the difference between Article and Prototype, and two posts to start with.";
-// O /en/articles/ só existe com artigo traduzido (RF-02).
-const hasArticles = kindCounts(await getPublishedPosts("en")).some(
-  ({ kind }) => kind === "article",
-);
+  "Who writes pk.log and the difference between Article and Prototype.";
 ---
 
 <BaseLayout
@@ -43,22 +36,10 @@ const hasArticles = kindCounts(await getPublishedPosts("en")).some(
         it breaks.
       </p>
       <p>
-        Both live in <a href="/en/blog/">/en/blog/</a>.{" "}
-        {hasArticles && (
-          <>
-            Only the articles are in <a href="/en/articles/">/en/articles/</a>
-            .{" "}
-          </>
-        )}
-        Posts with votes are in <a href="/en/most-voted/">/en/most-voted/</a>.
+        Both live in <a href="/en/blog/">/en/blog/</a>. Only the articles are in{" "}
+        <a href="/en/articles/">/en/articles/</a>. Posts with votes are in{" "}
+        <a href="/en/most-voted/">/en/most-voted/</a>.
       </p>
-      <h2>Where to start</h2>
-      <ReadingList
-        items={[
-          { slug: "2026-10-por-que-este-blog" },
-          { slug: "2026-10-como-o-blog-e-feito" },
-        ]}
-      />
     </div>
   </div>
 </BaseLayout>
