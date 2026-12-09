@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { fixtureMd } from "./fixtures";
+import { BILINGUAL, expect, test, type Literals } from "./i18n-test";
 import { expectNoSeriousAxe } from "./page-helpers";
 import { siteTitle } from "./site-literals";
 
@@ -12,9 +13,9 @@ async function modalIsOpen(page: Page): Promise<boolean | undefined> {
   });
 }
 
-function searchButton(page: Page) {
+function searchButton(page: Page, t: Literals) {
   return page.getByRole("banner").getByRole("button", {
-    name: /^Buscar (⌘K|Ctrl K)$/,
+    name: t.search.button,
     exact: true,
   });
 }
@@ -26,15 +27,16 @@ function signature(page: Page) {
   });
 }
 
-test.describe("busca [RF-15]", () => {
+test.describe("busca [RF-15]", BILINGUAL, () => {
   test("o botão tem 44 px e, a 360 px, fica na linha da assinatura", async ({
     page,
+    t,
   }) => {
     // O header é o mesmo em toda página: basta a home.
     for (const width of [1280, 360]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/");
-      const button = searchButton(page);
+      await page.goto(t.paths.home);
+      const button = searchButton(page, t);
       await expect(button, String(width)).toBeVisible();
       await expect(button).toHaveAttribute(
         "aria-keyshortcuts",
@@ -58,11 +60,12 @@ test.describe("busca [RF-15]", () => {
 
   test("a 360 px o diálogo deixa a página visível em volta", async ({
     page,
+    t,
   }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    const response = await page.goto("/");
+    const response = await page.goto(t.paths.home);
     expect(response?.status()).toBe(200);
-    await searchButton(page).click();
+    await searchButton(page, t).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible({ timeout: 15_000 });
     const box = await dialog.boundingBox();
@@ -93,26 +96,27 @@ test.describe("busca [RF-15]", () => {
 
   test("o script só carrega ao abrir, o Esc devolve o foco e o atalho abre", async ({
     page,
+    t,
   }) => {
     const requested: string[] = [];
     page.on("request", (request) => {
       requested.push(new URL(request.url()).pathname);
     });
     await page.setViewportSize({ width: 1280, height: 800 });
-    const response = await page.goto("/");
+    const response = await page.goto(t.paths.home);
     expect(response?.status()).toBe(200);
     await page.waitForLoadState("networkidle");
     expect(
       requested.filter((pathname) => pathname.startsWith("/pagefind/")),
     ).toEqual([]);
 
-    const button = searchButton(page);
+    const button = searchButton(page, t);
     await button.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible({ timeout: 15_000 });
     const input = dialog.locator('input[type="search"]');
     await expect(input).toBeFocused();
-    await expect(input).toHaveAttribute("placeholder", "Buscar");
+    await expect(input).toHaveAttribute("placeholder", t.search.placeholder);
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
@@ -123,11 +127,11 @@ test.describe("busca [RF-15]", () => {
     await expect(input).toBeFocused();
   });
 
-  test("o atalho logo depois do Esc reabre a busca", async ({ page }) => {
+  test("o atalho logo depois do Esc reabre a busca", async ({ page, t }) => {
     // O `isOpen` do pagefind-modal só vira false no evento `close`, que chega
     // alguns ms depois de o <dialog> fechar (T-132).
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/");
+    await page.goto(t.paths.home);
     const dialog = page.getByRole("dialog");
     for (let round = 0; round < 2; round += 1) {
       await page.keyboard.press("ControlOrMeta+K");
@@ -143,31 +147,33 @@ test.describe("busca [RF-15]", () => {
 
   test("o corpo da fixture entra no índice e o que está fora fica de fora", async ({
     page,
+    t,
+    lang,
   }) => {
     test.setTimeout(30_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    const response = await page.goto("/");
+    const response = await page.goto(t.paths.home);
     expect(response?.status()).toBe(200);
-    await searchButton(page).click();
+    await searchButton(page, t).click();
     const dialog = page.getByRole("dialog");
     const input = dialog.locator('input[type="search"]');
     await expect(input).toBeFocused();
 
-    await input.fill(fixtureMd.bodyTerm);
-    const result = dialog.locator(`a[href="${fixtureMd.href}"]`);
+    await input.fill(fixtureMd.text[lang].bodyTerm);
+    const result = dialog.locator(`a[href="${fixtureMd.text[lang].href}"]`);
     await expect(result).toHaveCount(1, { timeout: 15_000 });
-    await expect(result).toContainText(fixtureMd.title);
+    await expect(result).toContainText(fixtureMd.text[lang].title);
     await expect(dialog.locator("mark").first()).toBeVisible();
 
-    await input.fill(fixtureMd.descriptionTerm);
+    await input.fill(fixtureMd.text[lang].descriptionTerm);
     await expect(dialog.locator("pagefind-summary")).toHaveText(
-      `Nenhum resultado encontrado para ${fixtureMd.descriptionTerm}`,
+      t.search.noResults(fixtureMd.text[lang].descriptionTerm),
       { timeout: 15_000 },
     );
     await expect(dialog.locator("a")).toHaveCount(0);
   });
 
-  test("abrir e buscar não pede fonte nova", async ({ page }) => {
+  test("abrir e buscar não pede fonte nova", async ({ page, t, lang }) => {
     test.setTimeout(30_000);
     const fonts = new Set<string>();
     page.on("request", (request) => {
@@ -175,7 +181,7 @@ test.describe("busca [RF-15]", () => {
       if (pathname.includes("/_astro/fonts/")) fonts.add(pathname);
     });
     await page.setViewportSize({ width: 1280, height: 800 });
-    const response = await page.goto("/");
+    const response = await page.goto(t.paths.home);
     expect(response?.status()).toBe(200);
     await page.waitForLoadState("networkidle");
     const before = new Set(fonts);
@@ -204,11 +210,13 @@ test.describe("busca [RF-15]", () => {
     });
     expect(semibold.length).toBeGreaterThan(0);
 
-    await searchButton(page).click();
+    await searchButton(page, t).click();
     const dialog = page.getByRole("dialog");
     const input = dialog.locator('input[type="search"]');
-    await input.fill(fixtureMd.bodyTerm);
-    await expect(dialog.locator(`a[href="${fixtureMd.href}"]`)).toHaveCount(1, {
+    await input.fill(fixtureMd.text[lang].bodyTerm);
+    await expect(
+      dialog.locator(`a[href="${fixtureMd.text[lang].href}"]`),
+    ).toHaveCount(1, {
       timeout: 15_000,
     });
     await page.waitForLoadState("networkidle");
@@ -219,11 +227,12 @@ test.describe("busca [RF-15]", () => {
 
   test("axe sem violações serious nem critical com o modal aberto", async ({
     page,
+    t,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    const response = await page.goto("/");
+    const response = await page.goto(t.paths.home);
     expect(response?.status()).toBe(200);
-    await searchButton(page).click();
+    await searchButton(page, t).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expectNoSeriousAxe(page);
   });
