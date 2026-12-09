@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { fixtureMdx, fixtureSemTitulos } from "./fixtures";
+import { BILINGUAL, expect, test } from "./i18n-test";
 import { blockGiscus } from "./giscus";
 import { nextFrames, open } from "./page-helpers";
 
@@ -72,11 +73,13 @@ async function postUrl(page: Page) {
   });
 }
 
-test.describe("bloco de voto e compartilhar [RF-23]", () => {
+test.describe("bloco de voto e compartilhar [RF-23]", BILINGUAL, () => {
   test("forma: fio, voto, Compartilhar e um link por linha", async ({
     page,
+    t,
+    lang,
   }) => {
-    await openPost(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.text[lang].href);
     await scrollPastHeader(page);
     const block = rail(page);
     await expect(block).toHaveAttribute("data-shown", "");
@@ -88,15 +91,15 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     const surface = await resolveColor(page, "--color-surface");
     await expect(block).toHaveCSS("background-color", surface);
 
-    await expect(block.getByRole("button", { name: "Votar" })).toBeVisible();
     await expect(
-      block.getByText("Compartilhar", { exact: true }),
+      block.getByRole("button", { name: t.votes.button }),
     ).toBeVisible();
+    await expect(block.getByText(t.post.share, { exact: true })).toBeVisible();
 
     const url = await postUrl(page);
-    const title = fixtureMdx.title;
+    const title = fixtureMdx.text[lang].title;
     const links = block.locator("[data-share-links] a");
-    await expect(links).toHaveText(["X.com", "LinkedIn", "E-mail"]);
+    await expect(links).toHaveText(t.post.shareLinks);
     await expect(links.nth(0)).toHaveAttribute(
       "href",
       `https://x.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`,
@@ -110,17 +113,15 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
       `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`,
     );
 
-    const copy = block.getByRole("button", { name: "Copiar link" });
+    const copy = block.getByRole("button", { name: t.post.copyLink.idle });
     await expect(copy).toBeVisible();
 
     // Os quatro numa linha, nesta ordem, dentro da largura do bloco, em
     // caixa normal; Compartilhar em mono 12 px, grafite.
     const items = block.locator("[data-share-links] > *");
     await expect(items).toHaveText([
-      "X.com",
-      "LinkedIn",
-      "E-mail",
-      "Copiar link",
+      ...t.post.shareLinks,
+      t.post.copyLink.idle,
     ]);
     const boxes = await items.evaluateAll((elements) =>
       elements.map((element) => {
@@ -169,9 +170,10 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
 
   test("aparece depois do filete, some no topo e escondido não recebe foco", async ({
     page,
+    lang,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await openPost(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.text[lang].href);
     const block = rail(page);
     await expect(block).not.toHaveAttribute("data-shown");
     await expect(block).toHaveCSS("visibility", "hidden");
@@ -205,9 +207,10 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
 
   test("movimento: fade e deslize de 8 px em 0,25 s; sem animação com reduced motion", async ({
     page,
+    lang,
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await openPost(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.text[lang].href);
     const block = rail(page);
     await expect(block).toHaveCSS("opacity", "0");
     await expect(block).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 8)");
@@ -235,16 +238,18 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
   test("Copiar link grava a URL e vira Copiado por 1,5 s", async ({
     page,
     context,
+    t,
+    lang,
   }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await openPost(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.text[lang].href);
     await scrollPastHeader(page);
     const block = rail(page);
     const copy = block.locator("[data-share-copy]");
-    await expect(copy).toHaveText("Copiar link");
-    await expect(copy).toHaveAttribute("aria-label", "Copiar link");
+    await expect(copy).toHaveText(t.post.copyLink.idle);
+    await expect(copy).toHaveAttribute("aria-label", t.post.copyLink.idle);
     await copy.click();
-    await expect(copy).toHaveText("Copiado");
+    await expect(copy).toHaveText(t.post.copyLink.done);
     // Copiado não quebra a linha dos links.
     const tops = await block
       .locator("[data-share-links] > *")
@@ -252,19 +257,20 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
         elements.map((element) => element.getBoundingClientRect().top),
       );
     expect(new Set(tops).size).toBe(1);
-    await expect(copy).toHaveAttribute("aria-label", "Link copiado");
+    await expect(copy).toHaveAttribute("aria-label", t.post.copyLink.doneName);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       await postUrl(page),
     );
-    await expect(copy).toHaveText("Copiar link", { timeout: 3000 });
-    await expect(copy).toHaveAttribute("aria-label", "Copiar link");
+    await expect(copy).toHaveText(t.post.copyLink.idle, { timeout: 3000 });
+    await expect(copy).toHaveAttribute("aria-label", t.post.copyLink.idle);
   });
 
   test("preso embaixo na leitura; no fim, para na coluna e o índice sobe 40 px acima", async ({
     page,
+    lang,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await openPost(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.text[lang].href);
     const viewport = 800;
 
     // No meio do texto, o bloco encosta na borda de baixo da tela.
@@ -308,9 +314,10 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
 
   test("post curto, sem índice: aparece com o fim do texto na tela e fica no fim da coluna", async ({
     page,
+    lang,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await openPost(page, fixtureSemTitulos.href);
+    await openPost(page, fixtureSemTitulos.text[lang].href);
     await expect(page.locator("[data-post-toc]")).toHaveCount(0);
     // O filete continua na tela, mas o fim do texto também: o bloco aparece.
     const header = await rect(page, "[data-post-header]");
@@ -326,11 +333,14 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     expect(Math.abs(block.bottom - proseBottom)).toBeLessThanOrEqual(1.5);
   });
 
-  test("o estado do carregamento entra sem animação", async ({ page }) => {
+  test("o estado do carregamento entra sem animação", async ({
+    page,
+    lang,
+  }) => {
     // Post curto: o bloco já aparece no carregamento. Sem o fade, nenhuma
     // leitura (axe, leitor) o pega com opacidade parcial.
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await openPost(page, fixtureSemTitulos.href);
+    await openPost(page, fixtureSemTitulos.text[lang].href);
     const opacity = await page.evaluate(
       () =>
         new Promise<string>((resolve) => {
@@ -359,9 +369,10 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
 
   test("aparecer e sumir não move nenhum elemento fora do bloco", async ({
     page,
+    lang,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await openPost(page, fixtureMdx.href);
+    await openPost(page, fixtureMdx.text[lang].href);
     await scrollPastHeader(page);
     const block = rail(page);
     await expect(block).toHaveAttribute("data-shown", "");
@@ -390,9 +401,11 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
 
   test("abaixo de lg: no fim do texto, parado, sem animação", async ({
     page,
+    t,
+    lang,
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await openPost(page, fixtureMdx.href, 360);
+    await openPost(page, fixtureMdx.text[lang].href, 360);
     await expect(rail(page)).toBeHidden();
     const block = end(page);
     await expect(block).toBeVisible();
@@ -400,12 +413,12 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
     await expect(block).toHaveCSS("opacity", "1");
     await expect(block).toHaveCSS("transform", "none");
     await expect(block).toHaveCSS("transition-duration", "0s");
-    await expect(block.getByRole("button", { name: "Votar" })).toBeVisible();
-    await expect(block.locator("[data-share-links] a")).toHaveText([
-      "X.com",
-      "LinkedIn",
-      "E-mail",
-    ]);
+    await expect(
+      block.getByRole("button", { name: t.votes.button }),
+    ).toBeVisible();
+    await expect(block.locator("[data-share-links] a")).toHaveText(
+      t.post.shareLinks,
+    );
     await expect(block.locator("[data-share-copy]")).toHaveCount(1);
 
     const gap = await block.evaluate((element) => {
@@ -423,20 +436,20 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
   // lápis; de sm em diante, numa linha, sem ele.
   test("abaixo de sm: um link por linha, com o └; de sm em diante, numa linha", async ({
     page,
+    t,
+    lang,
   }) => {
     for (const [width, stacked] of [
       [360, true],
       [640, false],
     ] as const) {
       await test.step(`${width}px`, async () => {
-        await openPost(page, fixtureMdx.href, width);
+        await openPost(page, fixtureMdx.text[lang].href, width);
         const pencil = await resolveColor(page, "--color-pencil");
         const items = end(page).locator("[data-share-links] > *");
         await expect(items).toHaveText([
-          "X.com",
-          "LinkedIn",
-          "E-mail",
-          "Copiar link",
+          ...t.post.shareLinks,
+          t.post.copyLink.idle,
         ]);
         const boxes = await items.evaluateAll((elements) =>
           elements.map((element) => {
@@ -473,7 +486,10 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
           end(page).getByRole("link", { name: "X.com", exact: true }),
         ).toHaveCount(1);
         await expect(
-          end(page).getByRole("button", { name: "Copiar link", exact: true }),
+          end(page).getByRole("button", {
+            name: t.post.copyLink.idle,
+            exact: true,
+          }),
         ).toHaveCount(1);
       });
     }
@@ -481,8 +497,8 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
 
   // RF-23: depois do texto, o bloco (abaixo de lg), o apêndice, a newsletter,
   // os relacionados, os comentários e o footer.
-  test("abaixo de lg: a ordem do fim do post", async ({ page }) => {
-    await openPost(page, fixtureMdx.href, 360);
+  test("abaixo de lg: a ordem do fim do post", async ({ page, lang }) => {
+    await openPost(page, fixtureMdx.text[lang].href, 360);
     const sequence = [
       "article > .prose",
       '[data-post-actions="end"]',
@@ -514,18 +530,18 @@ test.describe("bloco de voto e compartilhar [RF-23]", () => {
 
     test("a 1280, parado abaixo do índice, com o aviso e os três links", async ({
       page,
+      t,
+      lang,
     }) => {
-      await openPost(page, fixtureMdx.href);
+      await openPost(page, fixtureMdx.text[lang].href);
       const block = rail(page);
       await expect(block).toBeVisible();
       await expect(block).toHaveCSS("opacity", "1");
-      await expect(block).toContainText("O voto precisa de JavaScript.");
-      await expect(block.locator("[data-share-links] a")).toHaveText([
-        "X.com",
-        "LinkedIn",
-        "E-mail",
-      ]);
-      await expect(block.getByText("Copiar link")).toHaveCount(0);
+      await expect(block).toContainText(t.votes.needsJs);
+      await expect(block.locator("[data-share-links] a")).toHaveText(
+        t.post.shareLinks,
+      );
+      await expect(block.getByText(t.post.copyLink.idle)).toHaveCount(0);
 
       const toc = await rect(page, "[data-post-toc]");
       const box = await rect(page, '[data-post-actions="rail"]');

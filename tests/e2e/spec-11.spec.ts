@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import {
   effectiveHeaders,
@@ -22,6 +22,7 @@ import {
   fixtureSemTitulos,
 } from "./fixtures";
 import { diskPosts } from "./disk-posts";
+import { BILINGUAL, expect, test } from "./i18n-test";
 import { englishPages, pagesForTheme, publishedPosts } from "./published-posts";
 import { blockGiscus } from "./giscus";
 
@@ -30,28 +31,28 @@ test.beforeEach(async ({ page }) => {
   await blockGiscus(page);
 });
 
-test.describe("Caderno no molab [RF-08, RNF-03]", () => {
-  test("post sem caderno não carrega runtime", async ({ page }) => {
-    const requested = await pageRequests(page, fixtureMd.href);
+test.describe("Caderno no molab [RF-08, RNF-03]", BILINGUAL, () => {
+  test("post sem caderno não carrega runtime", async ({ page, lang }) => {
+    const requested = await pageRequests(page, fixtureMd.text[lang].href);
     await expect(molabLinks(page)).toHaveCount(0);
     expect(requested.filter((url) => RUNTIME.test(url))).toEqual([]);
   });
 
-  test("post com caderno não carrega runtime", async ({ page }) => {
-    const requested = await pageRequests(page, fixtureMdx.href);
+  test("post com caderno não carrega runtime", async ({ page, lang }) => {
+    const requested = await pageRequests(page, fixtureMdx.text[lang].href);
     await expect(molabLinks(page)).toHaveCount(2);
     expect(requested.filter((url) => RUNTIME.test(url))).toEqual([]);
   });
 
-  test("o botão aponta para o molab", async ({ page }) => {
-    const response = await page.goto(fixtureMdx.href);
+  test("o botão aponta para o molab", async ({ page, t, lang }) => {
+    const response = await page.goto(fixtureMdx.text[lang].href);
     expect(response?.status()).toBe(200);
     await expect(molabLinks(page)).toHaveCount(2);
     await expect(
-      page.getByRole("link", { name: "Abrir no marimo", exact: true }),
+      page.getByRole("link", { name: t.post.notebook.open, exact: true }),
     ).toHaveAttribute("href", `${fixtureMdx.notebook}/wasm`);
     await expect(
-      page.getByRole("link", { name: "Abrir com GPU", exact: true }),
+      page.getByRole("link", { name: t.post.notebook.openGpu, exact: true }),
     ).toHaveAttribute("href", fixtureMdx.notebook);
   });
 });
