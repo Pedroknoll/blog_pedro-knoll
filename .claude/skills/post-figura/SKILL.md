@@ -45,7 +45,8 @@ const { number } = Astro.props;
 
 A figura serve aos dois idiomas num arquivo só (SPEC §8). O desenho e os dados são um, e o `index.en.mdx` importa o mesmo `figs/<Nome>.astro`.
 
-- O texto do autor fica nos dois idiomas no próprio arquivo, escolhido com `byLocale({ "pt-br": {…}, en: {…} }, Astro.currentLocale)` de `~/i18n/locales`. Isso vale para `caption`, `title`, `summary`, os rótulos que não vêm dos dados e as colunas do "Ver dados".
+- O texto fica nos dois idiomas no próprio arquivo, escolhido com `byLocale({ "pt-br": {…}, en: {…} }, Astro.currentLocale)` de `~/i18n/locales`. Isso vale para `caption`, `title`, `summary`, os rótulos que não vêm dos dados e as colunas do "Ver dados".
+- O `pt-br` é o texto do autor. O `en` segue a seção "Figuras" da skill `post-traducao`, e a lista de revisão dela vai ao autor ao fim da figura; depois, a `/post-traducao` do post atualiza o `en` quando o `pt-br` mudar.
 - O island recebe `locale={toLocale(Astro.currentLocale)}`, e o `stepTable` ou o `heatmapTable` recebe o mesmo `locale`.
 - Um rótulo que vem dos dados fica como está.
 - Modelo: `src/content/posts/fixture-mdx/figs/Passos.astro`.
