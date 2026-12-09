@@ -1,48 +1,57 @@
-import { expect, test } from "@playwright/test";
-
 import { fixtureMd } from "./fixtures";
+import { BILINGUAL, expect, test, type Lang, type Literals } from "./i18n-test";
 import { isPostPath, pagesForTheme } from "./published-posts";
 import { siteTitle } from "./site-literals";
 import { open } from "./page-helpers";
 
 // O title e o h1 de cada página estão no seo.spec; o footer, no
 // header-footer.spec.
-for (const path of ["/", fixtureMd.href]) {
-  test(`layout de ${path} [RNF-04, RNF-05]`, async ({ page }) => {
-    await open(page, path, 1280);
-    await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-    await expect(page.locator('meta[name="viewport"]')).toHaveCount(1);
-    const banner = page.getByRole("banner");
-    await expect(banner).toHaveCount(1);
-    await expect(banner.locator("h1")).toHaveCount(0);
-    await expect(page.locator("main#conteudo")).toHaveCount(1);
-    await expect(page.getByRole("main").locator("h1")).toHaveCount(1);
-    await expect(page.getByRole("contentinfo")).toHaveCount(1);
-    await expect(
-      banner.getByRole("link", { name: siteTitle, exact: true }),
-    ).toHaveAttribute("href", "/");
+// O nome do teste fica com o caminho do pt-BR; o projeto `en` abre o par.
+const LAYOUT_PAGES: [string, (t: Literals, lang: Lang) => string][] = [
+  ["/", (t) => t.paths.home],
+  [fixtureMd.href, (_, lang) => fixtureMd.text[lang].href],
+];
 
-    // O primeiro Tab foca o link de pular, que só aparece com o foco.
-    const skip = page.getByRole("link", {
-      name: "Pular para o conteúdo",
-      exact: true,
-    });
-    await expect(skip).toHaveCount(1);
-    expect((await skip.boundingBox())?.width).toBeLessThanOrEqual(1);
-    await page.keyboard.press("Tab");
-    await expect(skip).toBeFocused();
-    await expect(skip).toHaveAttribute("href", "#conteudo");
-    expect((await skip.boundingBox())?.width).toBeGreaterThan(1);
+for (const [name, pathOf] of LAYOUT_PAGES) {
+  test(
+    `layout de ${name} [RNF-04, RNF-05]`,
+    BILINGUAL,
+    async ({ page, t, lang }) => {
+      await open(page, pathOf(t, lang), 1280);
+      await expect(page.locator("html")).toHaveAttribute("lang", t.htmlLang);
+      await expect(page.locator('meta[name="viewport"]')).toHaveCount(1);
+      const banner = page.getByRole("banner");
+      await expect(banner).toHaveCount(1);
+      await expect(banner.locator("h1")).toHaveCount(0);
+      await expect(page.locator("main#conteudo")).toHaveCount(1);
+      await expect(page.getByRole("main").locator("h1")).toHaveCount(1);
+      await expect(page.getByRole("contentinfo")).toHaveCount(1);
+      await expect(
+        banner.getByRole("link", { name: siteTitle, exact: true }),
+      ).toHaveAttribute("href", t.paths.home);
 
-    // Sem rolagem horizontal a 360 px.
-    await page.setViewportSize({ width: 360, height: 800 });
-    const overflows = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth,
-    );
-    expect(overflows).toBe(false);
-  });
+      // O primeiro Tab foca o link de pular, que só aparece com o foco.
+      const skip = page.getByRole("link", {
+        name: t.skipToContent,
+        exact: true,
+      });
+      await expect(skip).toHaveCount(1);
+      expect((await skip.boundingBox())?.width).toBeLessThanOrEqual(1);
+      await page.keyboard.press("Tab");
+      await expect(skip).toBeFocused();
+      await expect(skip).toHaveAttribute("href", "#conteudo");
+      expect((await skip.boundingBox())?.width).toBeGreaterThan(1);
+
+      // Sem rolagem horizontal a 360 px.
+      await page.setViewportSize({ width: 360, height: 800 });
+      const overflows = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      );
+      expect(overflows).toBe(false);
+    },
+  );
 }
 
 test("home, listas e tags só com o script do item [RNF-02]", async ({

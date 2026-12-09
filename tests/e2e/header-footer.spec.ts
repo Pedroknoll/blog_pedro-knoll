@@ -1,4 +1,6 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+
+import { BILINGUAL, expect, test, type Literals } from "./i18n-test";
 
 import {
   authorGithub,
@@ -9,20 +11,16 @@ import {
 } from "./site-literals";
 import { firstFamily, open, tokenColor, variableFamily } from "./page-helpers";
 
-const startHere = "/comece-aqui/";
-const articles = "/artigos/";
-const prototypes = "/prototipos/";
-
-function principal(page: Page) {
+function principal(page: Page, t: Literals) {
   return page
     .getByRole("banner")
-    .getByRole("navigation", { name: "Principal", exact: true });
+    .getByRole("navigation", { name: t.nav.label, exact: true });
 }
 
-function themeGroup(page: Page) {
+function themeGroup(page: Page, t: Literals) {
   return page
     .getByRole("banner")
-    .getByRole("group", { name: "Tema", exact: true });
+    .getByRole("group", { name: t.theme.label, exact: true });
 }
 
 function signature(page: Page) {
@@ -59,8 +57,10 @@ async function gapBetween(links: Locator): Promise<number> {
   return boxes[1].left - boxes[0].right;
 }
 
-function searchButton(page: Page) {
-  return page.getByRole("banner").getByRole("button", { name: /^Buscar/ });
+function searchButton(page: Page, t: Literals) {
+  return page
+    .getByRole("banner")
+    .getByRole("button", { name: t.search.buttonStart });
 }
 
 // O filete entre a busca e o tema é decorativo (aria-hidden): não tem papel.
@@ -94,25 +94,25 @@ async function contentRight(node: Locator): Promise<number> {
   });
 }
 
-test.describe("header e footer", () => {
-  test("HF1 nav Principal", async ({ page }) => {
-    await open(page, "/", 1280);
-    const nav = principal(page);
+test.describe("header e footer", BILINGUAL, () => {
+  test("HF1 nav Principal", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
+    const nav = principal(page, t);
     await expect(nav).toHaveCount(1);
     const links = nav.getByRole("link");
-    await expect(links).toHaveText(["Comece aqui", "Artigos", "Protótipos"]);
-    await expect(links.nth(0)).toHaveAttribute("href", startHere);
-    await expect(links.nth(1)).toHaveAttribute("href", articles);
-    await expect(links.nth(2)).toHaveAttribute("href", prototypes);
+    await expect(links).toHaveText(t.nav.items);
+    await expect(links.nth(0)).toHaveAttribute("href", t.paths.startHere);
+    await expect(links.nth(1)).toHaveAttribute("href", t.paths.articles);
+    await expect(links.nth(2)).toHaveAttribute("href", t.paths.prototypes);
   });
 
-  test("HF2 página atual", async ({ page }) => {
+  test("HF2 página atual", async ({ page, t }) => {
     const ink = { current: "" };
 
     async function expectCurrent(path: string, current: string | null) {
       await open(page, path, 1280);
       if (!ink.current) ink.current = await tokenColor(page, "--color-ink");
-      const links = principal(page).getByRole("link");
+      const links = principal(page, t).getByRole("link");
       const count = await links.count();
       expect(count).toBeGreaterThan(0);
       let marked = 0;
@@ -137,17 +137,18 @@ test.describe("header e footer", () => {
       expect(marked).toBe(current === null ? 0 : 1);
     }
 
-    await expectCurrent(startHere, "Comece aqui");
-    await expectCurrent(articles, "Artigos");
-    await expectCurrent(prototypes, "Protótipos");
-    await expectCurrent("/", null);
+    const [startHere, articles, prototypes] = t.nav.items;
+    await expectCurrent(t.paths.startHere, startHere ?? "");
+    await expectCurrent(t.paths.articles, articles ?? "");
+    await expectCurrent(t.paths.prototypes, prototypes ?? "");
+    await expectCurrent(t.paths.home, null);
   });
 
-  test("HF3 estilo dos links", async ({ page }) => {
-    await open(page, "/", 1280);
+  test("HF3 estilo dos links", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
     const mono = await variableFamily(page, "--font-plex-mono");
     const muted = await tokenColor(page, "--color-muted");
-    const links = principal(page).getByRole("link");
+    const links = principal(page, t).getByRole("link");
     const count = await links.count();
     expect(count).toBe(3);
     for (let index = 0; index < count; index += 1) {
@@ -156,15 +157,15 @@ test.describe("header e footer", () => {
     expect(await gapBetween(links)).toBeCloseTo(24, 0);
   });
 
-  test("HF4 uma linha a partir de md", async ({ page }) => {
+  test("HF4 uma linha a partir de md", async ({ page, t }) => {
     for (const width of [768, 1280]) {
-      await open(page, "/", width);
+      await open(page, t.paths.home, width);
       const mark = await signature(page).boundingBox();
-      const link = await principal(page)
+      const link = await principal(page, t)
         .getByRole("link")
         .first()
         .boundingBox();
-      const nav = await principal(page).boundingBox();
+      const nav = await principal(page, t).boundingBox();
       expect(mark, String(width)).not.toBeNull();
       expect(link, String(width)).not.toBeNull();
       expect(nav, String(width)).not.toBeNull();
@@ -172,14 +173,14 @@ test.describe("header e footer", () => {
       const markCenter = mark.y + mark.height / 2;
       const linkCenter = link.y + link.height / 2;
       expect(Math.abs(linkCenter - markCenter), String(width)).toBeLessThan(1);
-      const right = await contentRight(principal(page));
+      const right = await contentRight(principal(page, t));
       const search = await page
         .getByRole("banner")
-        .getByRole("button", { name: /^Buscar/ })
+        .getByRole("button", { name: t.search.buttonStart })
         .boundingBox();
       // O tema vem depois da busca, e o seletor de idioma fecha a linha
       // (SPEC §3, Elementos comuns; T-24 e T-189).
-      const theme = await themeGroup(page).boundingBox();
+      const theme = await themeGroup(page, t).boundingBox();
       const language = await languageSwitch(page).boundingBox();
       expect(search, String(width)).not.toBeNull();
       expect(theme, String(width)).not.toBeNull();
@@ -201,11 +202,11 @@ test.describe("header e footer", () => {
     }
   });
 
-  test("HF5 duas linhas abaixo de md", async ({ page }) => {
+  test("HF5 duas linhas abaixo de md", async ({ page, t }) => {
     for (const width of [360, 767]) {
-      await open(page, "/", width);
+      await open(page, t.paths.home, width);
       const mark = await signature(page).boundingBox();
-      const nav = principal(page);
+      const nav = principal(page, t);
       const navBox = await nav.boundingBox();
       expect(mark, String(width)).not.toBeNull();
       expect(navBox, String(width)).not.toBeNull();
@@ -215,7 +216,7 @@ test.describe("header e footer", () => {
       );
       // T-24 e T-189: a busca, o tema e o idioma ficam na linha de cima,
       // com a assinatura.
-      const theme = await themeGroup(page).boundingBox();
+      const theme = await themeGroup(page, t).boundingBox();
       const language = await languageSwitch(page).boundingBox();
       expect(theme, String(width)).not.toBeNull();
       expect(language, String(width)).not.toBeNull();
@@ -239,16 +240,16 @@ test.describe("header e footer", () => {
     }
   });
 
-  test("HF7 busca separada dos links e do tema", async ({ page }) => {
-    await open(page, "/", 1280);
+  test("HF7 busca separada dos links e do tema", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
     const lastLink = await box(
-      principal(page).getByRole("link").last(),
+      principal(page, t).getByRole("link").last(),
       "link",
     );
-    const lens = await box(searchButton(page).locator("svg"), "lupa");
+    const lens = await box(searchButton(page, t).locator("svg"), "lupa");
     expect(lens.x - (lastLink.x + lastLink.width)).toBeCloseTo(24, 0);
     for (const width of [1280, 360]) {
-      await open(page, "/", width);
+      await open(page, t.paths.home, width);
       const rule = divider(page);
       await expect(rule, String(width)).toBeVisible();
       await expect(rule, String(width)).toHaveAttribute("aria-hidden", "true");
@@ -261,10 +262,10 @@ test.describe("header e footer", () => {
       expect(ruleBox.width, String(width)).toBeCloseTo(1, 0);
       expect(ruleBox.height, String(width)).toBeCloseTo(16, 0);
       const shortcut = await box(
-        searchButton(page).locator("[data-search-shortcut]"),
+        searchButton(page, t).locator("[data-search-shortcut]"),
         "atalho",
       );
-      const theme = await box(themeGroup(page), "tema");
+      const theme = await box(themeGroup(page, t), "tema");
       const before = ruleBox.x - (shortcut.x + shortcut.width);
       const after = theme.x - (ruleBox.x + ruleBox.width);
       expect(before, String(width)).toBeCloseTo(12, 0);
@@ -275,13 +276,13 @@ test.describe("header e footer", () => {
     }
   });
 
-  test("HF9 seletor de idioma depois do tema", async ({ page }) => {
+  test("HF9 seletor de idioma depois do tema", async ({ page, t }) => {
     for (const width of [1280, 360]) {
-      await open(page, "/", width);
+      await open(page, t.paths.home, width);
       const mono = await variableFamily(page, "--font-plex-mono");
       const muted = await tokenColor(page, "--color-muted");
       const link = languageSwitch(page);
-      await expect(link, String(width)).toHaveText("EN");
+      await expect(link, String(width)).toHaveText(t.switcher.text);
       await expectLinkStyle(link, mono, muted);
       const rule = languageDivider(page);
       await expect(rule, String(width)).toBeVisible();
@@ -294,7 +295,7 @@ test.describe("header e footer", () => {
       const ruleBox = await box(rule, "filete do idioma");
       expect(ruleBox.width, String(width)).toBeCloseTo(1, 0);
       expect(ruleBox.height, String(width)).toBeCloseTo(16, 0);
-      const theme = await box(themeGroup(page), "tema");
+      const theme = await box(themeGroup(page, t), "tema");
       // A 0,75rem do controle e do texto do link (SPEC §3).
       const text = await link.evaluate((node) => {
         const range = document.createRange();
@@ -308,9 +309,9 @@ test.describe("header e footer", () => {
     }
   });
 
-  test("HF6 rodapé", async ({ page }) => {
+  test("HF6 rodapé", async ({ page, t }) => {
     const year = new Date().getFullYear();
-    await open(page, "/", 1280);
+    await open(page, t.paths.home, 1280);
     const footer = page.getByRole("contentinfo");
     await expect(footer).toHaveCount(1);
     await expect(footer).toHaveCSS("padding-top", "24px");
@@ -340,7 +341,7 @@ test.describe("header e footer", () => {
 
     const links = footer.getByRole("list").getByRole("link");
     await expect(links).toHaveText(["RSS", "GitHub", "LinkedIn", "YouTube"]);
-    await expect(links.nth(0)).toHaveAttribute("href", "/rss.xml");
+    await expect(links.nth(0)).toHaveAttribute("href", t.paths.rss);
     await expect(links.nth(1)).toHaveAttribute("href", authorGithub);
     await expect(links.nth(2)).toHaveAttribute("href", authorLinkedin);
     await expect(links.nth(3)).toHaveAttribute("href", authorYoutube);
@@ -362,7 +363,7 @@ test.describe("header e footer", () => {
     const right = await contentRight(footer.locator("p"));
     expect(listBox.x + listBox.width).toBeCloseTo(right, 0);
 
-    await open(page, "/", 360);
+    await open(page, t.paths.home, 360);
     const narrowName = await page
       .getByRole("contentinfo")
       .locator("p")
@@ -381,11 +382,9 @@ test.describe("header e footer", () => {
 
   test("HF10 o RSS do rodapé leva ao feed do idioma [RF-10]", async ({
     page,
+    t,
   }) => {
-    for (const [path, feed] of [
-      ["/", "/rss.xml"],
-      ["/en/", "/en/rss.xml"],
-    ]) {
+    for (const [path, feed] of [[t.paths.home, t.paths.rss]]) {
       await open(page, path, 1280);
       await expect(
         page
@@ -397,12 +396,12 @@ test.describe("header e footer", () => {
   });
 });
 
-test.describe("header sem JavaScript", () => {
+test.describe("header sem JavaScript", BILINGUAL, () => {
   test.use({ javaScriptEnabled: false });
 
-  test("HF8 o filete some com a busca e o tema", async ({ page }) => {
-    await open(page, "/", 1280);
-    await expect(searchButton(page)).toBeHidden();
+  test("HF8 o filete some com a busca e o tema", async ({ page, t }) => {
+    await open(page, t.paths.home, 1280);
+    await expect(searchButton(page, t)).toBeHidden();
     await expect(divider(page)).toHaveCSS("visibility", "hidden");
     // O seletor de idioma não usa JavaScript, e o filete dele fica.
     await expect(languageSwitch(page)).toBeVisible();
